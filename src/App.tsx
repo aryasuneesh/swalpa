@@ -63,7 +63,7 @@ export default function App() {
   const q = QUESTIONS.indexOf(step);
 
   return (
-    <div className={`app ${step}`}>
+    <div className={`app s-${step}`}>
       <header>
         <button className="brand" onClick={() => go("home")} aria-label="Swalpa, go to start">Swalpa</button>
         {step === "street" && <button className="quiet" onClick={() => go("city")}>Change city</button>}
@@ -100,7 +100,7 @@ export default function App() {
           )}
 
           {step === "letters" && <Letters key={profile.city} city={profile.city} hint={profile.hint} next={() => go("build")} />}
-          {step === "build" && <Build key={profile.city} city={profile.city} built={built} setBuilt={setBuilt} next={() => { go("order"); speak("greeting"); }} />}
+          {step === "build" && <Build key={profile.city} city={profile.city} hint={profile.hint} built={built} setBuilt={setBuilt} next={() => { go("order"); speak("greeting"); }} />}
 
           {step === "order" && (
             <Order city={profile.city} profile={profile} served={served}
@@ -170,7 +170,7 @@ function Letters({ city, hint, next }: { city: City; hint: Hint; next: () => voi
     <>
       <h1 tabIndex={-1}>This sign needs {c.letters.length} pieces.</h1>
       <p className="lead">Tap each one to hear it.</p>
-      <div className="letters">
+      <div className="letters" style={{ gridTemplateColumns: `repeat(${c.letters.length === 3 ? 3 : 2}, 1fr)` }}>
         {c.letters.map((l) => (
           <button key={l.id} className={heard.includes(l.id) ? "heard" : ""} onClick={() => { clip(city, "l-" + l.id); setHeard((h) => (h.includes(l.id) ? h : [...h, l.id])); }}>
             <b lang={city}>{l.glyph}</b>
@@ -183,7 +183,7 @@ function Letters({ city, hint, next }: { city: City; hint: Hint; next: () => voi
   );
 }
 
-function Build({ city, built, setBuilt, next }: { city: City; built: number; setBuilt: (n: number) => void; next: () => void }) {
+function Build({ city, hint, built, setBuilt, next }: { city: City; hint: Hint; built: number; setBuilt: (n: number) => void; next: () => void }) {
   const c = CITIES[city];
   const [tiles] = useState(() => [...c.letters].sort((a, b) => a.roman.localeCompare(b.roman) || 0).reverse());
   const [wrong, setWrong] = useState("");
@@ -193,10 +193,10 @@ function Build({ city, built, setBuilt, next }: { city: City; built: number; set
     <>
       <h1 tabIndex={-1}>{want ? "Now paint the sign." : `You just read “${c.sign.en.toLowerCase()}”.`}</h1>
       <p className="lead" aria-live="polite">
-        {want ? <>Find <strong>{want.roman}</strong>{attaches ? ". It joins the letter before it." : "."}</> : <><span lang={city}>{c.sign.text}</span> is <strong>{c.sign.roman}</strong>. The shop is open.</>}
+        {want ? <>Find <strong lang={hint}>{hint === "hi" ? want.hi : want.roman}</strong>{attaches ? ". It joins the letter before it." : "."}</> : <><span lang={city}>{c.sign.text}</span> is <strong lang={hint}>{hint === "hi" ? c.sign.hi : c.sign.roman}</strong>. The shop is open.</>}
       </p>
       {want ? (
-        <div className="tiles">
+        <div className="tiles" style={{ gridTemplateColumns: `repeat(${c.letters.length === 3 ? 3 : 2}, 1fr)` }}>
           {tiles.map((l) => {
             const used = c.letters.indexOf(l) < built;
             return (
@@ -204,6 +204,7 @@ function Build({ city, built, setBuilt, next }: { city: City; built: number; set
                 onClick={() => {
                   clip(city, "l-" + l.id);
                   if (l !== want) return setWrong(l.id);
+                  setWrong("");
                   setBuilt(built + 1);
                   if (built + 1 === c.letters.length) setTimeout(() => clip(city, "sign"), 700);
                 }}>{l.glyph}</button>

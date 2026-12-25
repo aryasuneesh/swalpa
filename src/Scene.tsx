@@ -74,13 +74,6 @@ export default function Scene({ city, sign, en, lit, open, served, talking, labe
           <ellipse className="mouth" cx="400" cy="387" rx="9" ry="6" fill="#5d2c20" />
         </g>
       </g>
-      <g clipPath="url(#door)"><g className="shutter"><rect x="130" y="238" width="540" height="272" fill="url(#slats)" /><rect x="130" y="494" width="540" height="16" fill="#59686e" /><rect x="372" y="484" width="56" height="8" rx="4" fill="#39464b" /></g></g>
-      <rect x="122" y="228" width="556" height="12" fill="#4b5659" /><rect x="120" y="232" width="10" height="280" fill="#6d7a7d" /><rect x="670" y="232" width="10" height="280" fill="#6d7a7d" />
-
-      {/* counter */}
-      <rect x="96" y="506" width="608" height="18" rx="3" fill="#cfd7d9" /><rect x="96" y="506" width="608" height="5" rx="2" fill="#f4f8f8" />
-      <rect x="110" y="524" width="580" height="106" className="counter" />
-      <path d="M255 524v106M400 524v106M545 524v106" stroke="#000" strokeOpacity=".12" strokeWidth="2" />
       <g className="onCounter">
         <g transform="translate(170 428)">
           <path className="steam" d="M34 0c-10-12 10-18 0-32M56 2c-10-12 10-18 0-32" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
@@ -99,7 +92,13 @@ export default function Scene({ city, sign, en, lit, open, served, talking, labe
           )}
         </g>
       </g>
+      <g clipPath="url(#door)"><g className="shutter"><rect x="130" y="238" width="540" height="272" fill="url(#slats)" /><rect x="130" y="494" width="540" height="16" fill="#59686e" /><rect x="372" y="484" width="56" height="8" rx="4" fill="#39464b" /></g></g>
+      <rect x="122" y="228" width="556" height="12" fill="#4b5659" /><rect x="120" y="232" width="10" height="280" fill="#6d7a7d" /><rect x="670" y="232" width="10" height="280" fill="#6d7a7d" />
 
+      {/* counter */}
+      <rect x="96" y="506" width="608" height="18" rx="3" fill="#cfd7d9" /><rect x="96" y="506" width="608" height="5" rx="2" fill="#f4f8f8" />
+      <rect x="110" y="524" width="580" height="106" className="counter" />
+      <path d="M255 524v106M400 524v106M545 524v106" stroke="#000" strokeOpacity=".12" strokeWidth="2" />
       {/* street */}
       <rect y="610" width="800" height="26" fill="#aeb4b3" /><rect x="110" y="524" width="580" height="106" fill="none" />
       <path d="M0 636h800v64H0z" fill="#6e7475" />
@@ -110,8 +109,8 @@ export default function Scene({ city, sign, en, lit, open, served, talking, labe
       <path d="M190 74v24M610 74v24" stroke="#4b5659" strokeWidth="6" />
       <rect x="126" y="92" width="548" height="134" rx="4" fill="#000" opacity=".16" transform="translate(5 7)" />
       <rect x="126" y="92" width="548" height="134" rx="4" className="board" /><rect x="133" y="99" width="534" height="120" rx="2" fill="none" className="rim" strokeWidth="3" />
-      <text x="400" y="176" textAnchor="middle" className="signText" lang={ml ? "ml" : "kn"}>{sign}</text>
-      <text x="400" y="209" textAnchor="middle" className="signEn">{en}</text>
+      <text x="400" y={ml ? 176 : 163} textAnchor="middle" className="signText" lang={ml ? "ml" : "kn"}>{sign}</text>
+      <text x="400" y={ml ? 209 : 212} textAnchor="middle" className="signEn">{en}</text>
       {[142, 658].map((x) => [108, 210].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="3.500" fill="#7d8789" />))}
 
       {/* leaves */}

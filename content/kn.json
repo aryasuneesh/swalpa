@@ -17,7 +17,7 @@
   "phrases": [
     { "id": "one", "text": "ಒಂದು ಕಾಫಿ ಕೊಡಿ", "roman": "Ondu kaafi kodi", "en": "One coffee, please", "hi": "एक कॉफ़ी दीजिए" },
     { "id": "less", "text": "ಸಕ್ಕರೆ ಕಡಿಮೆ", "roman": "Sakkare kadime", "en": "Less sugar", "hi": "चीनी कम" },
-    { "id": "howmuch", "text": "ಎಷ್ಟಾಯ್ತು?", "roman": "Eshtaaytu?", "en": "How much is it?", "hi": "कितना हुआ?" }
+    { "id": "howmuch", "text": "ಎಷ್ಟಾಯ್ತು?", "roman": "Eshtaaythu?", "en": "How much is it?", "hi": "कितना हुआ?" }
   ],
-  "demoReply": { "id": "reply", "text": "ತಗೊಳ್ಳಿ, ಕಾಫಿ.", "roman": "Tagolli, kaafi.", "en": "Here, your coffee.", "hi": "लीजिए, कॉफ़ी।" }
+  "demoReply": { "id": "reply", "text": "ತಗೊಳ್ಳಿ, ಕಾಫಿ.", "roman": "Thagolli, kaafi.", "en": "Here, your coffee.", "hi": "लीजिए, कॉफ़ी।" }
 }

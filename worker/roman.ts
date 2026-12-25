@@ -21,7 +21,11 @@ export function roman(text: string) {
     const o = cp & 0x7f;
     const next = s[i + 1]?.codePointAt(0) ?? 0;
     const inWord = (next >= 0xd00 && next <= 0xd7f) || (next >= 0xc80 && next <= 0xcff);
-    const voiced = ml && o === 0x1f && s[i - 2] === "ണ" && s[i - 1] === "്"; // written nt, spoken nd
+    // Malayalam writes t but says d after ണ്, and for a single ട inside a word.
+    const prev = s[i - 1]?.codePointAt(0) ?? 0;
+    const soft = ml && o === 0x1f && prev >= 0xd00 && prev <= 0xd7f && (next & 0x7f) !== 0x4d && (s[i - 1] !== "്" || s[i - 2] === "ണ");
+    const afterNN = ml && o === 0x1f && s[i - 1] === "്" && s[i - 2] === "ണ";
+    const voiced = soft || afterNN;
     if (C[o]) out += (voiced ? "d" : C[o]) + (inWord && (SIGN[next & 0x7f] || (next & 0x7f) === 0x4d) ? "" : "a");
     else if (o === 0x4d) out += ml && !inWord ? "u" : ""; // a final chandrakkala is a short u in Malayalam
     else if (o === 0x02) out += !ml && inWord && !/^[pfbm]/.test(C[next & 0x7f] ?? "m") ? "n" : "m";

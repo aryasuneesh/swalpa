@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { roman, pieces } from "../worker/roman.ts";
 import { reads } from "../worker/match.ts";
 import { META, PLACES } from "../content/places.ts";
+import { allUnits, clipOf, plan, soundOf, unitsOf, wrongFor } from "../src/letters.ts";
 const known = {
   "പന്ത്രണ്ട് രൂപ": "Panthrandu roopa", "എന്താ വേണ്ടത്?": "Enthaa vendathu?", "ചായ": "Chaaya", "മരുന്ന്": "Marunnu", "പഴം": "Pazham",
   "പഞ്ചസാര കുറച്ച്": "Panchasaara kuracchu", "ഞാൻ": "Njaan", "എടുക്കാം": "Edukkaam", "ഓട്ടോ": "Otto", "ടോക്കൺ": "Tokkan", "ഇപ്പോൾ": "Ippol",
@@ -16,8 +17,19 @@ for (const lang of ["ml", "kn"]) {
   assert.equal(c.letters.map((l) => l.glyph.replace("◌", "")).join(""), c.sign.text, "letters must build the sign");
   for (const id of [...c.letters.map((l) => "l-" + l.id), ...c.phrases.map((p) => "p-" + p.id), "sign", "greeting", "reply"]) assert(existsSync(`public/audio/${lang}/${id}.mp3`), `${lang} ${id} audio missing`);
   assert(reads(c.sign.text + ".", c.sign.text) && !reads("", c.sign.text) && !reads(c.greeting.text, c.sign.text));
+  for (const u of allUnits(lang)) {
+    assert(existsSync(`public/audio/${lang}/${clipOf(u)}.mp3`), `${lang} ${u} audio missing`);
+    for (const hint of ["en", "hi"]) {
+      const sounds = [u, ...wrongFor(u, lang, [])].map((x) => soundOf(x, hint));
+      assert(sounds.length === 3 && new Set(sounds).size === 3 && sounds.every(Boolean), `${lang} ${u} needs three different answers: ${sounds}`);
+    }
+  }
   for (const { id } of META) {
     const p = PLACES[lang][id];
+    const l = plan(lang, id, () => false), taught = [...l.sign, ...l.words.flatMap((w) => w.units)];
+    assert(new Set(taught).size === taught.length, "a letter is taught once per visit");
+    for (const t of [p.sign, ...l.asks.map((i) => p.words[i]), ...l.aloud.map((i) => p.words[i])]) assert(unitsOf(t[0]).every((u) => taught.includes(u)), `${lang} ${id} asks for ${t[0]} before teaching it`);
+    assert(!plan(lang, id, () => true).words.length && new Set(l.asks).size === 3 && new Set(l.aloud).size === 2);
     assert.deepEqual([p.words.length, p.board.length, p.goals.length, p.asks.length], [6, 5, 3, 2], `${lang} ${id} shape`);
     assert(p.asks.every(([row]) => p.board[row]) && (!p.prices || p.prices.length === 5), `${lang} ${id} board`);
     for (const f of ["sign", "greet", ...p.words.map((_, i) => "w" + i), ...p.board.map((_, i) => "b" + i), ...p.goals.map((_, i) => "g" + i)]) assert(existsSync(`public/audio/${lang}/${id}/${f}.mp3`), `${lang} ${id} ${f} audio missing`);

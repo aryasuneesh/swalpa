@@ -3,17 +3,17 @@ import ml from "../content/ml.json";
 import kn from "../content/kn.json";
 import { META, PLACES, type PlaceId } from "../content/places.ts";
 import { FullScreen, Preview, type Flight } from "./Fly";
-import { Alphabet } from "./Learn";
-import { allUnits, unitsOf } from "./letters.ts";
+import { Alphabet, Practice } from "./Learn";
+import { allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import Scene from "./Scene";
-import { Aloud, Board, Lesson, Look, ReadSign, Talk, Won, metaOf, newVisit, type TripStep, type Visit } from "./Trip";
+import { Aloud, Board, Lesson, Look, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
 import { clip, record } from "./voice";
 
 export const CITIES = { ml, kn };
 type City = keyof typeof CITIES;
 type Hint = "en" | "hi";
-type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | TripStep;
-export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[] };
+type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | TripStep;
+export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past> }; // weak: right answers still needed
 export type Line = { text: string; roman: string; en: string; hi: string };
 
 const KEY = "swalpa";
@@ -42,7 +42,13 @@ export default function App() {
 
   // The first demo teaches the letters of its own sign, so those count as known.
   const known = new Set([...unitsOf(c.sign.text), ...(profile.known ?? [])]);
-  const learned = (units: string[]) => setProfile((old) => { const p = { ...old, known: [...new Set([...(old.known ?? []), ...units])] }; save(p); return p; });
+  const keep = (change: (old: Profile) => Partial<Profile>) => setProfile((old) => { const p = { ...old, ...change(old) }; save(p); return p; });
+  const learned = (units: string[]) => keep((old) => ({ known: [...new Set([...(old.known ?? []), ...units])] }));
+  // A missed letter has to be answered right on two later occasions before it stops coming back.
+  const miss = (units: string[]) => keep((old) => ({ weak: { ...old.weak, ...Object.fromEntries(units.map((u) => [u, 2])) } }));
+  const gotIt = (u: string) => keep((old) => { const { [u]: n = 0, ...weak } = old.weak ?? {}; return { weak: n > 1 ? { ...weak, [u]: n - 1 } : weak }; });
+  const weakIn = Object.keys(profile.weak ?? {}).filter((u) => allUnits(profile.city).includes(u));
+  const [slips, setSlips] = useState<number[]>([]); // labels missed on this visit
   const fly = (place: PlaceId, opening: boolean, then: () => void, card?: HTMLElement) => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return then();
     const stage = stageBox.current!.getBoundingClientRect();
@@ -51,9 +57,9 @@ export default function App() {
     setFlight({ place, opening, from, radius: seen ? parseFloat(getComputedStyle(stageBox.current!).borderRadius) || 0 : 12, then });
   };
   const enter = (place: PlaceId, card?: HTMLElement) => {
-    const v = newVisit(place, profile.city, known);
-    setPeek(place);
-    fly(place, false, () => go(v.sign.length ? "learn" : "read", v), card);
+    const v = newVisit(place, profile.city, known, weakIn, profile.past?.[`${profile.city}:${place}`]);
+    setPeek(place); setSlips([]);
+    fly(place, false, () => go(v.warm.length ? "warm" : v.sign.length ? "learn" : "read", v), card);
   };
 
   // Each step is a history entry, so the phone's back gesture works.
@@ -91,11 +97,12 @@ export default function App() {
   const done = built === c.letters.length;
   const partial = c.letters.slice(0, built).map((l) => l.glyph.replace("◌", "")).join("");
   const q = QUESTIONS.indexOf(step);
-  const away = ["learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
-  const closeUp = step === "learn" || step === "more" || step === "look" || step === "aloud" || step === "board";
-  const finish = () => {
-    const p = { ...profile, done: [...new Set([...(profile.done ?? []), `${profile.city}:${visit.place}`])] };
-    setProfile(p); save(p); go("won");
+  const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
+  const closeUp = step === "warm" || step === "practice" || step === "learn" || step === "more" || step === "look" || step === "aloud" || step === "board";
+  const finish = (said: number[]) => {
+    const id = `${profile.city}:${visit.place}`;
+    keep((old) => ({ done: [...new Set([...(old.done ?? []), id])], past: { ...old.past, [id]: { visits: (old.past?.[id]?.visits ?? 0) + 1, said, missed: slips } } }));
+    go("won");
   };
   const trip = { profile, visit, setStage };
 
@@ -176,13 +183,14 @@ export default function App() {
             <>
               <h1 tabIndex={-1}>Hello, {profile.name}. Where to?</h1>
               <button className="quiet" onClick={() => go("alphabet")}>Your letters: {allUnits(profile.city).filter((u) => known.has(u)).length} of {allUnits(profile.city).length}</button>
+              {weakIn.length > 0 && <button className="recall" onClick={() => go("practice")}><b lang={profile.city} aria-hidden="true">{weakIn.slice(0, 3).map((u) => <span key={u}>{shownUnit(u)}</span>)}</b><span>Practise {weakIn.length === 1 ? "a letter" : `${weakIn.length} letters`} you missed</span></button>}
               {GROUPS.map((g) => (
                 <section className="group" key={g}>
                   <h2>{g}</h2>
                   <ul className="shops">
                     {META.filter((m) => m.group === g).map((m) => {
-                      const seen = profile.done?.includes(`${profile.city}:${m.id}`);
-                      return <li key={m.id}><button onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(m.id)} onFocus={() => setPeek(m.id)} onClick={(e) => enter(m.id, e.currentTarget)}><b lang={profile.city}>{PLACES[profile.city][m.id].sign[0]}</b><small>{m.en}{seen && <span className="seen"> Visited</span>}</small></button></li>;
+                      const id = `${profile.city}:${m.id}`, seen = profile.done?.includes(id), n = profile.past?.[id]?.visits ?? 1;
+                      return <li key={m.id}><button onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(m.id)} onFocus={() => setPeek(m.id)} onClick={(e) => enter(m.id, e.currentTarget)}><b lang={profile.city}>{PLACES[profile.city][m.id].sign[0]}</b><small>{m.en}{seen && <span className="seen"> {n > 1 ? `${n} visits` : "Visited"}</span>}</small></button></li>;
                     })}
                   </ul>
                 </section>
@@ -191,14 +199,16 @@ export default function App() {
             </>
           )}
           {step === "alphabet" && <Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />}
-          {step === "learn" && <Lesson {...trip} step="learn" onKnown={learned} next={() => go("read")} />}
+          {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setStage={setStage} onMiss={miss} onRight={gotIt} next={() => go("street")} />}
+          {step === "warm" && <Warm {...trip} onMiss={miss} onRight={gotIt} next={() => go(visit.sign.length ? "learn" : "read")} />}
+          {step === "learn" && <Lesson {...trip} step="learn" onKnown={learned} onMiss={miss} next={() => go("read")} />}
           {step === "read" && <ReadSign {...trip} next={() => fly(visit.place, true, () => go(visit.words.length ? "more" : "look"))} />}
-          {step === "more" && <Lesson {...trip} step="more" onKnown={learned} next={() => go("look")} />}
-          {step === "look" && <Look {...trip} next={() => go("aloud")} />}
+          {step === "more" && <Lesson {...trip} step="more" onKnown={learned} onMiss={miss} next={() => go("look")} />}
+          {step === "look" && <Look {...trip} onSlip={(i) => setSlips((s) => [...new Set([...s, i])])} next={() => go("aloud")} />}
           {step === "aloud" && <Aloud {...trip} next={() => go("board")} />}
-          {step === "board" && <Board {...trip} next={() => { go("talk"); speak(`${visit.place}/greet`); }} />}
+          {step === "board" && <Board {...trip} next={() => { go("talk"); speak(`${visit.place}/${helloOf(visit)}`); }} />}
           {step === "talk" && <Talk profile={profile} visit={visit} serve={() => setServed(true)} setTalking={setTalking} leave={finish} />}
-          {step === "won" && <Won profile={profile} visit={visit} again={() => enter(visit.place)} leave={() => go("street")} />}
+          {step === "won" && <Won profile={profile} visit={visit} weak={weakIn} slips={slips} again={() => enter(visit.place)} leave={() => go("street")} />}
         </section>
       </main>
       {flight && <FullScreen city={profile.city} flight={flight} done={() => setFlight(null)} />}

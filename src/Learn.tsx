@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { pieces, roman } from "../worker/roman.ts";
 import type { Profile } from "./App";
 import { allUnits, clipOf, deva, kindOf, partsOf, shown, soundOf, tipOf, unitsOf, wrongFor, type City, type Kind } from "./letters.ts";
@@ -20,7 +20,7 @@ const cardsFor = (items: Item[]) => items.flatMap((item) => {
 const spell = (t: string, hint: Hint) => (hint === "hi" ? deva(t) : roman(t).toLowerCase());
 const TITLE: Record<Kind, string> = { letter: "This letter says", mark: "This mark says", join: "Joined, these say", ending: "This ending says" };
 
-export function Learn({ city, hint, items, progress, setStage, onKnown, next }: { city: City; hint: Hint; items: Item[]; progress: ReactNode; setStage: (n: ReactNode) => void; onKnown: (u: string[]) => void; next: () => void }) {
+export function Learn({ city, hint, items, progress, setStage, onKnown, onMiss, next }: { city: City; hint: Hint; items: Item[]; progress: ReactNode; setStage: (n: ReactNode) => void; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void; next: () => void }) {
   const [cards, setCards] = useState(() => cardsFor(items));
   const [at, setAt] = useState(0);
   const card = cards[at]!;
@@ -37,8 +37,8 @@ export function Learn({ city, hint, items, progress, setStage, onKnown, next }: 
       {progress}
       <div className="card" key={at}>
         {card.kind === "meet" && <Meet {...common} next={forward} />}
-        {card.kind === "check" && <Check {...common} missed={again} next={() => { onKnown([card.unit]); forward(); }} />}
-        {card.kind === "build" && <BuildWord {...common} last={at + 1 === cards.length} next={forward} />}
+        {card.kind === "check" && <Check {...common} missed={() => { onMiss([card.unit]); again(); }} next={() => { onKnown([card.unit]); forward(); }} />}
+        {card.kind === "build" && <BuildWord {...common} onMiss={onMiss} last={at + 1 === cards.length} next={forward} />}
       </div>
       {left > 0 && (
         <div className="row"><span className="quiet still">{left} new {left === 1 ? "letter" : "letters"} left</span>
@@ -79,7 +79,7 @@ function Meet({ city, hint, card: { item, unit }, setStage, next }: CardProps) {
   );
 }
 
-function Check({ city, hint, card: { item, unit }, setStage, missed, next }: CardProps & { missed: () => void }) {
+function Check({ city, hint, card: { item, unit }, setStage, missed, next }: Omit<CardProps, "card"> & { card: { unit: string; item: { units: string[] } } } & { missed: () => void }) {
   const [options] = useState(() => mix([unit, ...wrongFor(unit, city, item.units)]));
   const [picked, setPicked] = useState("");
   useLayoutEffect(() => setStage(<div className="glyph" key={"c" + unit}><b lang={city}>{shown(unit)}</b></div>), []);
@@ -98,7 +98,7 @@ function Check({ city, hint, card: { item, unit }, setStage, missed, next }: Car
   );
 }
 
-function BuildWord({ city, hint, card: { item }, setStage, last, next }: CardProps & { last: boolean }) {
+function BuildWord({ city, hint, card: { item }, setStage, last, onMiss, next }: CardProps & { last: boolean; onMiss: (u: string[]) => void }) {
   const [list] = useState(() => pieces(item.text));
   const [tiles] = useState(() => mix(list.map((_, i) => i)));
   const [used, setUsed] = useState<number[]>([]);
@@ -128,12 +128,47 @@ function BuildWord({ city, hint, card: { item }, setStage, last, next }: CardPro
         {tiles.map((i) => (
           <button key={i} lang={city} disabled={used.includes(i)} className={wrong === i ? "wrong" : ""}
             onClick={() => {
-              if (list[i]!.text !== want.text) return setWrong(i);
+              if (list[i]!.text !== want.text) { onMiss(unitsOf(want.text).filter((u) => !unitsOf(list[i]!.text).includes(u))); return setWrong(i); }
               setWrong(-1); setUsed([...used, i]);
               if (used.length + 1 === list.length) clip(city, item.audio);
             }}>{list[i]!.text}</button>
         ))}
       </div>
+    </>
+  );
+}
+
+/** Letters missed earlier, asked again. One that is missed here comes back at the end. */
+export function Practice({ city, hint, units, progress, setStage, onMiss, onRight, next }: { city: City; hint: Hint; units: string[]; progress?: ReactNode; setStage: (n: ReactNode) => void; onMiss: (u: string[]) => void; onRight: (u: string) => void; next: () => void }) {
+  const [queue, setQueue] = useState(units);
+  const [at, setAt] = useState(0);
+  const slipped = useRef(false);
+  const unit = queue[at];
+  const left = queue.length - at;
+  useLayoutEffect(() => {
+    slipped.current = false;
+    if (!unit) setStage(<div className="glyph"><p className="recalled" lang={city}>{units.map((u) => <b key={u}>{shown(u)}</b>)}</p></div>);
+  }, [at]);
+  if (!unit) return (
+    <>
+      <h1 tabIndex={-1}>That's all of them for now.</h1>
+      <p className="lead">Letters leave this list once you get them right on two separate tries.</p>
+      <button className="main" onClick={next}>Back to the street</button>
+    </>
+  );
+  return (
+    <>
+      {progress}
+      <div className="card" key={at}>
+        <Check city={city} hint={hint} setStage={setStage} card={{ unit, item: { units } }}
+          missed={() => { if (slipped.current) return; slipped.current = true; onMiss([unit]); setQueue((q) => [...q, unit]); }}
+          next={() => {
+            if (!slipped.current && !queue.slice(0, at).includes(unit)) onRight(unit);
+            if (progress && left === 1) return next();
+            setAt(at + 1);
+          }} />
+      </div>
+      <div className="row"><span className="quiet still">You missed {left === 1 ? "this one" : "these"} before. {left} left</span><button className="quiet" onClick={next}>Skip</button></div>
     </>
   );
 }

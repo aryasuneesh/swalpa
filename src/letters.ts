@@ -84,7 +84,7 @@ export function sayOf(u: string) {
 export const allUnits = (city: City) => [...new Set(META.flatMap(({ id }) => [PLACES[city][id].sign, ...PLACES[city][id].words].flatMap((w) => unitsOf(w[0]))))];
 
 /** Which letters to teach for a visit, word by word, and which labels to read once they are known. */
-export function plan(city: City, place: PlaceId, known: (u: string) => boolean) {
+export function plan(city: City, place: PlaceId, known: (u: string) => boolean, missed: number[] = []) {
   const p = PLACES[city][place];
   const have = new Set<string>();
   const fresh = (text: string) => [...new Set(unitsOf(text))].filter((u) => !known(u) && !have.has(u));
@@ -93,7 +93,8 @@ export function plan(city: City, place: PlaceId, known: (u: string) => boolean) 
   const left = p.words.map((_, i) => i).sort(() => Math.random() - 0.5);
   const asks: number[] = [], words: { i: number; units: string[] }[] = [];
   while (asks.length < 3) {
-    left.sort((a, b) => fresh(p.words[a]![0]).length - fresh(p.words[b]![0]).length); // fewest new letters first
+    const last = (i: number) => (missed.includes(i) ? 0 : 1); // labels missed on the last visit are asked again
+    left.sort((a, b) => last(a) - last(b) || fresh(p.words[a]![0]).length - fresh(p.words[b]![0]).length); // fewest new letters first
     const i = left.shift()!;
     asks.push(i);
     const units = take(p.words[i]![0]);

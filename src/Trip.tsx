@@ -3,25 +3,29 @@ import { META, PLACES, type PlaceId, type Text } from "../content/places.ts";
 import { pieces, roman } from "../worker/roman.ts";
 import { CITIES, Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
 import { Good } from "./Goods";
-import { Learn } from "./Learn";
-import { plan, type City } from "./letters.ts";
+import { Learn, Practice } from "./Learn";
+import { plan, shown, type City } from "./letters.ts";
 import { ask, clip, play, type Reply } from "./voice";
 
-// One visit: letters of the sign, sign, letters of the labels, shelf, two labels aloud, board, conversation.
-export const TRIP = ["learn", "read", "more", "look", "aloud", "board", "talk"] as const;
+// One visit: letters missed before, letters of the sign, sign, letters of the labels, shelf, two labels aloud, board, conversation.
+export const TRIP = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk"] as const;
 export type TripStep = (typeof TRIP)[number] | "won";
-export type Visit = { place: PlaceId; shelf: number[]; order: number[]; sign: string[]; words: { i: number; units: string[] }[] };
+export type Visit = { place: PlaceId; shelf: number[]; order: number[]; sign: string[]; words: { i: number; units: string[] }[]; warm: string[]; past: Past | null };
+/** What the person behind the counter remembers: visits, things you said (0 to 2) and labels you missed (0 to 5). */
+export type Past = { visits: number; said: number[]; missed: number[] };
 const shuffle = (n: number) => {
   const a = Array.from({ length: n }, (_, i) => i);
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
   return a;
 };
-export const newVisit = (place: PlaceId, city: City, known: Set<string>): Visit => {
-  const { asks, aloud, sign, words } = plan(city, place, (u) => known.has(u));
-  return { place, shelf: shuffle(6), order: [...asks, ...aloud], sign, words };
+export const newVisit = (place: PlaceId, city: City, known: Set<string>, weak: string[] = [], past: Past | null = null): Visit => {
+  const { asks, aloud, sign, words } = plan(city, place, (u) => known.has(u), past?.missed);
+  return { warm: weak.slice(0, 3), past, place, shelf: shuffle(6), order: [...asks, ...aloud], sign, words };
 };
 // Letter lessons drop out once their letters are known.
-const stepsOf = (v: Visit) => TRIP.filter((t) => (t !== "learn" || v.sign.length > 0) && (t !== "more" || v.words.length > 0));
+const stepsOf = (v: Visit) => TRIP.filter((t) => (t !== "warm" || v.warm.length > 0) && (t !== "learn" || v.sign.length > 0) && (t !== "more" || v.words.length > 0));
+/** The last order is only mentioned if you made it. */
+export const helloOf = (v: Visit) => (v.past?.said.includes(0) ? "back" : "greet");
 export const metaOf = (id: PlaceId) => META.find((m) => m.id === id)!;
 const meant = (t: Text, p: Profile) => <span lang={p.hint}>{p.hint === "hi" ? t[2] : t[1]}</span>;
 const lineOf = (t: Text): Line => ({ text: t[0], roman: roman(t[0]), en: t[1], hi: t[2] });
@@ -69,11 +73,15 @@ function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { te
 }
 
 /** The letters needed for the sign, or for the labels you will be asked to find. */
-export function Lesson({ profile, visit, next, setStage, step, onKnown }: Props & { step: "learn" | "more"; onKnown: (u: string[]) => void }) {
+export function Lesson({ profile, visit, next, setStage, step, onKnown, onMiss }: Props & { step: "learn" | "more"; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void }) {
   const p = PLACES[profile.city][visit.place];
   const item = (t: Text, audio: string, units: string[]) => ({ text: t[0], audio: `${visit.place}/${audio}`, meaning: profile.hint === "hi" ? t[2] : t[1], units });
   const items = step === "learn" ? [item(p.sign, "sign", visit.sign)] : visit.words.map((w) => item(p.words[w.i]!, "w" + w.i, w.units));
-  return <Learn city={profile.city} hint={profile.hint} items={items} progress={<Progress step={step} visit={visit} />} setStage={setStage} onKnown={onKnown} next={next} />;
+  return <Learn city={profile.city} hint={profile.hint} items={items} progress={<Progress step={step} visit={visit} />} setStage={setStage} onKnown={onKnown} onMiss={onMiss} next={next} />;
+}
+
+export function Warm({ profile, visit, next, setStage, onMiss, onRight }: Props & { onMiss: (u: string[]) => void; onRight: (u: string) => void }) {
+  return <Practice city={profile.city} hint={profile.hint} units={visit.warm} progress={<Progress step="warm" visit={visit} />} setStage={setStage} onMiss={onMiss} onRight={onRight} next={next} />;
 }
 
 export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
@@ -91,7 +99,7 @@ export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
 
 const Label = ({ text, city }: { text: string; city: Profile["city"] }) => <b lang={city}>{text}</b>;
 
-export function Look({ profile, visit, next, setStage }: Props) {
+export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSlip: (i: number) => void }) {
   const { city } = profile;
   const p = PLACES[city][visit.place];
   const meta = metaOf(visit.place);
@@ -106,7 +114,7 @@ export function Look({ profile, visit, next, setStage }: Props) {
     const w = p.words[i]!;
     if (want === undefined || i === want) setOpen((o) => [...new Set([...o, i])]);
     if (want === undefined) return;
-    if (i !== want) { setWrong(i); return setNote(<>That one says <strong>{meant(w, profile)}</strong>. Keep looking.</>); }
+    if (i !== want) { onSlip(want); setWrong(i); return setNote(<>That one says <strong>{meant(w, profile)}</strong>. Keep looking.</>); }
     setWrong(-1); setNote(<>Yes, that says <strong>{meant(w, profile)}</strong>.</>); setRound(round + 1);
   };
   useEffect(() => {
@@ -129,7 +137,7 @@ export function Look({ profile, visit, next, setStage }: Props) {
     <>
       <Progress step="look" visit={visit} />
       <h1 tabIndex={-1}>{w ? <>Find “{meant(w, profile)}”.</> : "You found all three."}</h1>
-      <p className="lead">{w ? `Read ${meta.shelf} and tap the right one.` : "Tap any other label to see what it says."}</p>
+      <p className="lead">{w ? `${visit.past?.missed.includes(want!) ? "You missed this one last time. " : ""}Read ${meta.shelf} and tap the right one.` : "Tap any other label to see what it says."}</p>
       <p className="note" role="status">{note}</p>
       {w ? (
         <div className="row"><span className="quiet still">{round + 1} of 3</span><button className="quiet" onClick={() => clip(city, `${visit.place}/w${want}`)}>Hear the word</button></div>
@@ -215,11 +223,13 @@ export function Board({ profile, visit, next, setStage }: Props) {
   );
 }
 
-export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Profile; visit: Visit; serve: () => void; setTalking: (b: boolean) => void; leave: () => void }) {
+export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Profile; visit: Visit; serve: () => void; setTalking: (b: boolean) => void; leave: (said: number[]) => void }) {
   const { city } = profile;
   const p = PLACES[city][visit.place];
   const meta = metaOf(visit.place);
-  const [line, setLine] = useState<Line>(lineOf(p.greet));
+  const { past } = visit;
+  const hello = helloOf(visit) === "back" ? p.back : p.greet;
+  const [line, setLine] = useState<Line>(lineOf(hello));
   const [heard, setHeard] = useState("");
   const [done, setDone] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -228,13 +238,14 @@ export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Pr
   const last = useRef("");
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const history = useRef([{ role: "assistant", content: p.greet[0] }]);
+  const history = useRef([{ role: "assistant", content: hello[0] }]);
   const finished = done.length === 3;
+  const bye = () => leave(done.map((d) => Number(d[1])));
 
   const turn = async (input: Blob | string) => {
     setBusy(true); setNote("");
     const text = typeof input === "string";
-    const r: Reply = await ask("/turn", { city, place: visit.place, hint: profile.hint, history: JSON.stringify(history.current.slice(-6)), ...(text && { text: input }) }, text ? undefined : input);
+    const r: Reply = await ask("/turn", { city, place: visit.place, hint: profile.hint, history: JSON.stringify(history.current.slice(-12)), ...(past && { back: "1", said: past.said.join(), missed: past.missed.join() }), ...(text && { text: input }) }, text ? undefined : input);
     if (!alive.current) return;
     setBusy(false);
     if (r.error) return setNote(PROBLEM[r.error] ?? PROBLEM.busy!);
@@ -252,7 +263,7 @@ export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Pr
     <>
       <h1 tabIndex={-1} className="hush">Conversation with the {meta.who.toLowerCase()}</h1>
       <Progress step="talk" visit={visit} />
-      <div className="line" aria-live="polite"><Caption key={line.text} line={line} profile={profile} who={meta.who} reading /><button className="quiet" onClick={() => (last.current ? play(last.current) : clip(city, `${visit.place}/greet`))}>Hear again</button></div>
+      <div className="line" aria-live="polite"><Caption key={line.text} line={line} profile={profile} who={hello === p.back ? `${meta.who}, who remembers you` : meta.who} reading /><button className="quiet" onClick={() => (last.current ? play(last.current) : clip(city, `${visit.place}/${helloOf(visit)}`))}>Hear again</button></div>
       {heard && <p className="heardYou">You said <b lang={city}>{heard}</b></p>}
       <div className="ask"><h2>Say these to the {meta.who.toLowerCase()}</h2><p>{done.length} of 3</p></div>
       <ul className="goals">
@@ -265,23 +276,24 @@ export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Pr
           </li>
         ))}
       </ul>
-      {finished ? <button className="main" onClick={leave}>Finish</button> : typing ? (
+      {finished ? <button className="main" onClick={bye}>Finish</button> : typing ? (
         <form className="type" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const t = String(new FormData(f).get("t")).trim(); if (t) { f.reset(); turn(t); } }}>
           <label htmlFor="t" className="hush">What you want to say</label><input id="t" name="t" maxLength={200} autoComplete="off" placeholder={roman(p.goals[0]![0])} /><button className="main" disabled={busy}>{busy ? "Sending…" : "Say it"}</button>
         </form>
       ) : <Mic label="Start speaking" busy={busy} onAudio={turn} onFail={() => { setNote(PROBLEM.mic!); setTyping(true); }} />}
       <p className="note" role="status">{note}</p>
-      {!finished && <div className="row"><button className="quiet" onClick={() => setTyping(!typing)}>{typing ? "Use my voice" : "Type instead"}</button><button className="quiet" onClick={leave}>Finish here</button></div>}
+      {!finished && <div className="row"><button className="quiet" onClick={() => setTyping(!typing)}>{typing ? "Use my voice" : "Type instead"}</button><button className="quiet" onClick={bye}>Finish here</button></div>}
     </>
   );
 }
 
-export function Won({ profile, visit, again, leave }: { profile: Profile; visit: Visit; again: () => void; leave: () => void }) {
+export function Won({ profile, visit, weak, slips, again, leave }: { profile: Profile; visit: Visit; weak: string[]; slips: number[]; again: () => void; leave: () => void }) {
   const p = PLACES[profile.city][visit.place];
   return (
     <>
       <h1 tabIndex={-1}>Words from this visit</h1>
       <p className="lead">You will see them on real signs in {CITIES[profile.city].city}. Tap one to hear it.</p>
+      {(weak.length > 0 || slips.length > 0) && <p className="later">Coming back next time: {[...weak.slice(0, 3).map(shown), ...slips.map((i) => p.words[i]![0])].map((t, i) => <span key={t}>{i > 0 && ", "}<b lang={profile.city}>{t}</b></span>)}</p>}
       <ul className="words">
         {[p.sign, ...p.words].map((w, i) => <li key={i}><button onClick={() => clip(profile.city, `${visit.place}/${i ? "w" + (i - 1) : "sign"}`)}><b lang={profile.city}>{w[0]}</b><small>{meant(w, profile)}</small></button></li>)}
       </ul>

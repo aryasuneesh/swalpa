@@ -1,10 +1,10 @@
 # Swalpa
 
-Learn to read shop signs and talk to people in a new Indian city.
+For people who speak an Indian language but can't read it. Learn from the signs, labels and boards you meet every day.
 
-You learn the letters on a shop's sign, read it, and the shutter opens. Then you order out loud, and the shopkeeper answers.
+Each place has five steps: read the sign aloud, find items on the shelf, read two labels aloud, use the notice board, then talk to the person there.
 
-Two shops work today: a tea shop in Kochi (Malayalam) and a coffee counter in Bengaluru (Kannada).
+There are 13 places each in Kochi (Malayalam) and Bengaluru (Kannada): tea shop, bakery, juice shop, shawarma shop, fruit stall, vegetable stall, bus, auto stand, petrol station, bank, medical shop, clothing store and fancy store.
 
 ## How Sarvam is used
 
@@ -30,6 +30,7 @@ You need Node 22.18 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-
 
 - `npm run check`: spelling rules and content. Free, works offline.
 - `npm run check:api`: real Sarvam calls through the local server. Costs about 1 rupee.
+- `npm run check:places read` or `talk`: every label or every conversation goal. Uses more credits; add place names to `talk` to limit it, such as `talk tea,bus`.
 
 ## Privacy
 

@@ -1,0 +1,277 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { META, PLACES, type PlaceId, type Text } from "../content/places.ts";
+import { pieces, roman } from "../worker/roman.ts";
+import { CITIES, Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
+import { Good } from "./Goods";
+import { ask, clip, play, type Reply } from "./voice";
+
+// One visit to a place: sign, shelf, two labels aloud, board, conversation.
+export const TRIP = ["read", "look", "aloud", "board", "talk"] as const;
+export type TripStep = (typeof TRIP)[number] | "won";
+export type Visit = { place: PlaceId; shelf: number[]; order: number[] };
+const shuffle = (n: number) => {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
+  return a;
+};
+export const newVisit = (place: PlaceId): Visit => ({ place, shelf: shuffle(6), order: shuffle(6) });
+export const metaOf = (id: PlaceId) => META.find((m) => m.id === id)!;
+const meant = (t: Text, p: Profile) => <span lang={p.hint}>{p.hint === "hi" ? t[2] : t[1]}</span>;
+const lineOf = (t: Text): Line => ({ text: t[0], roman: roman(t[0]), en: t[1], hi: t[2] });
+
+type Props = { profile: Profile; visit: Visit; next: () => void; setStage: (n: ReactNode) => void };
+
+function Progress({ step }: { step: (typeof TRIP)[number] }) {
+  const n = TRIP.indexOf(step) + 1;
+  return <div className="progress"><p>Step {n} of 5</p><span aria-hidden="true">{TRIP.map((t, i) => <i key={t} className={i < n ? "on" : ""} />)}</span></div>;
+}
+
+// The word split into the pieces a reader sounds out.
+function Pieces({ text, city }: { text: string; city: Profile["city"] }) {
+  return <ul className="pieces">{pieces(text).map((p, i) => <li key={i}><b lang={city}>{p.text}</b><small>{p.sound}</small></li>)}</ul>;
+}
+
+function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { text: string; audio: string; word: string; profile: Profile; visit: Visit; label: string; onRight: () => void; skip: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [split, setSplit] = useState(false);
+  const [note, setNote] = useState<ReactNode>(null);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const check = async (rec: Blob) => {
+    setBusy(true); setNote(null);
+    const r = await ask("/read", { city: profile.city, place: visit.place, word }, rec);
+    if (!alive.current) return;
+    setBusy(false);
+    if (r.error) setNote(PROBLEM[r.error] ?? PROBLEM.busy);
+    else if (r.ok) onRight();
+    else if (r.heard) { setNote(<>We heard <b lang={profile.city}>{r.heard}</b>. Try it piece by piece.</>); setSplit(true); }
+    else setNote("We didn't hear anything. Try a little closer to the phone.");
+  };
+  return (
+    <>
+      {split && <Pieces text={text} city={profile.city} />}
+      <Mic label={label} busy={busy} onAudio={check} onFail={() => setNote(PROBLEM.mic)} />
+      <p className="note" role="status">{note}</p>
+      <div className="row">
+        <button className="quiet" aria-expanded={split} onClick={() => setSplit(!split)}>{split ? "Hide the pieces" : "Break it up"}</button>
+        <button className="quiet" onClick={() => clip(profile.city, audio)}>Hear it</button>
+        <button className="quiet" onClick={skip}>Skip</button>
+      </div>
+    </>
+  );
+}
+
+export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
+  const p = PLACES[profile.city][visit.place];
+  return (
+    <>
+      <Progress step="read" />
+      <h1 tabIndex={-1}>Read the sign aloud.</h1>
+      <p className="lead">Get it right to go in. Stuck? Break it into pieces.</p>
+      <SayIt text={p.sign[0]} audio={`${visit.place}/sign`} word="sign" profile={profile} visit={visit} label="Start reading" onRight={next} skip={next} />
+      <p className="small">Your recording is sent to Sarvam AI to be understood. We don't keep it.</p>
+    </>
+  );
+}
+
+const Label = ({ text, city }: { text: string; city: Profile["city"] }) => <b lang={city}>{text}</b>;
+
+export function Look({ profile, visit, next, setStage }: Props) {
+  const { city } = profile;
+  const p = PLACES[city][visit.place];
+  const meta = metaOf(visit.place);
+  const asks = visit.order.slice(0, 3);
+  const [round, setRound] = useState(0);
+  const [open, setOpen] = useState<number[]>([]);
+  const [wrong, setWrong] = useState(-1);
+  const [note, setNote] = useState<ReactNode>(null);
+  const want = asks[round];
+  const pick = (i: number) => {
+    clip(city, `${visit.place}/w${i}`);
+    const w = p.words[i]!;
+    if (want === undefined || i === want) setOpen((o) => [...new Set([...o, i])]);
+    if (want === undefined) return;
+    if (i !== want) { setWrong(i); return setNote(<>That one says <strong>{meant(w, profile)}</strong>. Keep looking.</>); }
+    setWrong(-1); setNote(<>Yes, that says <strong>{meant(w, profile)}</strong>.</>); setRound(round + 1);
+  };
+  useEffect(() => {
+    setStage(
+      <div className={`shelf f-${meta.form}`} role="group" aria-label={`Labels on ${meta.shelf}`}>
+        {visit.shelf.map((i) => {
+          const sign = meta.form === "plate" || meta.form === "route";
+          return (
+            <button key={i} className={`${open.includes(i) ? "open" : ""} ${wrong === i ? "wrong" : ""}`} onAnimationEnd={() => setWrong(-1)} onClick={() => pick(i)}>
+              {!sign && <svg viewBox="0 0 44 66" aria-hidden="true"><Good form={meta.form} i={i} /></svg>}
+              <span className="label"><Label text={p.words[i]![0]} city={city} />{open.includes(i) && <small>{meant(p.words[i]!, profile)}</small>}</span>
+            </button>
+          );
+        })}
+      </div>,
+    );
+  }, [open, wrong, round]);
+  const w = want === undefined ? null : p.words[want]!;
+  return (
+    <>
+      <Progress step="look" />
+      <h1 tabIndex={-1}>{w ? <>Find “{meant(w, profile)}”.</> : "You found all three."}</h1>
+      <p className="lead">{w ? `Read ${meta.shelf} and tap the right one.` : "Tap any other label to see what it says."}</p>
+      <p className="note" role="status">{note}</p>
+      {w ? (
+        <div className="row"><span className="quiet still">{round + 1} of 3</span><button className="quiet" onClick={() => clip(city, `${visit.place}/w${want}`)}>Hear the word</button></div>
+      ) : <button className="main" onClick={next}>Now read two aloud</button>}
+    </>
+  );
+}
+
+export function Aloud({ profile, visit, next, setStage }: Props) {
+  const { city } = profile;
+  const p = PLACES[city][visit.place];
+  const meta = metaOf(visit.place);
+  const picks = visit.order.slice(3, 5);
+  const [at, setAt] = useState(0);
+  const [right, setRight] = useState(false);
+  const i = picks[at]!;
+  const w = p.words[i]!;
+  useEffect(() => {
+    const sign = meta.form === "plate" || meta.form === "route";
+    setStage(
+      <div className={`close f-${meta.form}`} key={i}>
+        {!sign && <svg viewBox="0 0 44 66" aria-hidden="true"><Good form={meta.form} i={i} /></svg>}
+        <span className="label"><Label text={w[0]} city={city} /></span>
+      </div>,
+    );
+  }, [i]);
+  const forward = () => { if (at === 1) return next(); setAt(1); setRight(false); };
+  return (
+    <>
+      <Progress step="aloud" />
+      <h1 tabIndex={-1}>{right ? "You read it." : "Read this one aloud."}</h1>
+      {right ? (
+        <>
+          <p className="lead"><span lang={city}>{w[0]}</span> means <strong>{meant(w, profile)}</strong>.</p>
+          <button className="main" onClick={forward}>{at === 0 ? "One more" : "Go to the board"}</button>
+        </>
+      ) : (
+        <>
+          <p className="lead">Label {at + 1} of 2. Take it slowly.</p>
+          <SayIt key={i} text={w[0]} audio={`${visit.place}/w${i}`} word={`w${i}`} profile={profile} visit={visit} label="Start reading" onRight={() => { clip(city, `${visit.place}/w${i}`); setRight(true); }} skip={() => setRight(true)} />
+        </>
+      )}
+    </>
+  );
+}
+
+export function Board({ profile, visit, next, setStage }: Props) {
+  const { city } = profile;
+  const p = PLACES[city][visit.place];
+  const meta = metaOf(visit.place);
+  const [round, setRound] = useState(0);
+  const [open, setOpen] = useState<number[]>([]);
+  const [note, setNote] = useState<ReactNode>(null);
+  const q = p.asks[round];
+  const pick = (i: number) => {
+    clip(city, `${visit.place}/b${i}`);
+    setOpen((o) => [...new Set([...o, i])]);
+    if (!q) return;
+    const says = <strong>{meant(p.board[i]!, profile)}</strong>;
+    if (i !== q[0]) return setNote(<>That line says {says}. Try another.</>);
+    setNote(<>Right. It says {says}.</>); setRound(round + 1);
+  };
+  useEffect(() => {
+    setStage(
+      <div className="notice" role="group" aria-label={meta.board}>
+        <p lang={city}>{p.sign[0]}</p>
+        {p.board.map((b, i) => (
+          <button key={i} className={open.includes(i) ? "open" : ""} onClick={() => pick(i)}>
+            <span><Label text={b[0]} city={city} />{open.includes(i) && <small>{meant(b, profile)}</small>}</span>{p.prices?.[i] && <em>{p.prices[i]}</em>}
+          </button>
+        ))}
+      </div>,
+    );
+  }, [open, round]);
+  return (
+    <>
+      <Progress step="board" />
+      <h1 tabIndex={-1} lang={q ? profile.hint : "en"}>{q ? (profile.hint === "hi" ? q[2] : q[1]) : "You can use this board."}</h1>
+      <p className="lead">{q ? "Which line on the board helps you? Tap it." : "Tap any line you haven't read yet, or go and talk."}</p>
+      <p className="note" role="status">{note}</p>
+      {!q && <button className="main" onClick={next}>Talk to the {meta.who.toLowerCase()}</button>}
+    </>
+  );
+}
+
+export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Profile; visit: Visit; serve: () => void; setTalking: (b: boolean) => void; leave: () => void }) {
+  const { city } = profile;
+  const p = PLACES[city][visit.place];
+  const meta = metaOf(visit.place);
+  const [line, setLine] = useState<Line>(lineOf(p.greet));
+  const [heard, setHeard] = useState("");
+  const [done, setDone] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [typing, setTyping] = useState(false);
+  const last = useRef("");
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const history = useRef([{ role: "assistant", content: p.greet[0] }]);
+  const finished = done.length === 3;
+
+  const turn = async (input: Blob | string) => {
+    setBusy(true); setNote("");
+    const text = typeof input === "string";
+    const r: Reply = await ask("/turn", { city, place: visit.place, hint: profile.hint, history: JSON.stringify(history.current.slice(-6)), ...(text && { text: input }) }, text ? undefined : input);
+    if (!alive.current) return;
+    setBusy(false);
+    if (r.error) return setNote(PROBLEM[r.error] ?? PROBLEM.busy!);
+    if (r.silent || !r.line) return setNote("We didn't hear anything. Try a little closer to the phone.");
+    history.current.push({ role: "user", content: r.heard! }, { role: "assistant", content: r.line.text });
+    setHeard(r.heard!);
+    setLine({ text: r.line.text, roman: r.line.roman, en: r.line.meaning, hi: r.line.meaning });
+    setDone((d) => [...new Set([...d, ...r.line!.done])]);
+    if (r.line.done.includes("g0")) serve();
+    last.current = "data:audio/mpeg;base64," + r.audio;
+    setTalking(true); play(last.current); setTimeout(() => setTalking(false), 2200);
+  };
+
+  return (
+    <>
+      <h1 tabIndex={-1} className="hush">Conversation with the {meta.who.toLowerCase()}</h1>
+      <Progress step="talk" />
+      <div className="line" aria-live="polite"><Caption key={line.text} line={line} profile={profile} who={meta.who} reading /><button className="quiet" onClick={() => (last.current ? play(last.current) : clip(city, `${visit.place}/greet`))}>Hear again</button></div>
+      {heard && <p className="heardYou">You said <b lang={city}>{heard}</b></p>}
+      <div className="ask"><h2>Say these to the {meta.who.toLowerCase()}</h2><p>{done.length} of 3</p></div>
+      <ul className="goals">
+        {p.goals.map((g, i) => (
+          <li key={i} className={done.includes("g" + i) ? "done" : ""}>
+            <button onClick={() => clip(city, `${visit.place}/g${i}`)}>
+              <span><strong>{meant(g, profile)}</strong><i aria-hidden="true" />{done.includes("g" + i) && <span className="hush">, said</span>}<small lang={profile.speaks ? city : undefined}>{profile.speaks ? g[0] : roman(g[0])}</small></span>
+              <em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>Hear it</em>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {finished ? <button className="main" onClick={leave}>Finish</button> : typing ? (
+        <form className="type" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const t = String(new FormData(f).get("t")).trim(); if (t) { f.reset(); turn(t); } }}>
+          <label htmlFor="t" className="hush">What you want to say</label><input id="t" name="t" maxLength={200} autoComplete="off" placeholder={roman(p.goals[0]![0])} /><button className="main" disabled={busy}>{busy ? "Sending…" : "Say it"}</button>
+        </form>
+      ) : <Mic label="Start speaking" busy={busy} onAudio={turn} onFail={() => { setNote(PROBLEM.mic!); setTyping(true); }} />}
+      <p className="note" role="status">{note}</p>
+      {!finished && <div className="row"><button className="quiet" onClick={() => setTyping(!typing)}>{typing ? "Use my voice" : "Type instead"}</button><button className="quiet" onClick={leave}>Finish here</button></div>}
+    </>
+  );
+}
+
+export function Won({ profile, visit, again, leave }: { profile: Profile; visit: Visit; again: () => void; leave: () => void }) {
+  const p = PLACES[profile.city][visit.place];
+  return (
+    <>
+      <h1 tabIndex={-1}>Words from this visit</h1>
+      <p className="lead">You will see them on real signs in {CITIES[profile.city].city}. Tap one to hear it.</p>
+      <ul className="words">
+        {[p.sign, ...p.words].map((w, i) => <li key={i}><button onClick={() => clip(profile.city, `${visit.place}/${i ? "w" + (i - 1) : "sign"}`)}><b lang={profile.city}>{w[0]}</b><small>{meant(w, profile)}</small></button></li>)}
+      </ul>
+      <button className="main" onClick={leave}>Back to the street</button>
+      <div className="row"><button className="quiet" onClick={again}>Practise again</button></div>
+    </>
+  );
+}

@@ -1,43 +1,51 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ml from "../content/ml.json";
 import kn from "../content/kn.json";
+import { META, PLACES, type PlaceId } from "../content/places.ts";
 import Scene from "./Scene";
-import { ask, clip, play, record, type Reply } from "./voice";
+import { Aloud, Board, Look, ReadSign, Talk, Won, metaOf, newVisit, type TripStep, type Visit } from "./Trip";
+import { clip, record } from "./voice";
 
-const CITIES = { ml, kn };
+export const CITIES = { ml, kn };
 type City = keyof typeof CITIES;
 type Hint = "en" | "hi";
-type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "read" | "talk";
-type Profile = { city: City; hint: Hint; speaks: boolean; name: string };
-type Line = { text: string; roman: string; en: string; hi: string };
+type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | TripStep;
+export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[] };
+export type Line = { text: string; roman: string; en: string; hi: string };
 
 const KEY = "swalpa";
 const load = (): Profile | null => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; }
 };
+const save = (p: Profile) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode: works until the tab closes */ } };
+const GROUPS = [...new Set(META.map((m) => m.group))];
 const QUESTIONS: Step[] = ["city", "level", "hint"];
 
 export default function App() {
-  const [profile, setProfile] = useState<Profile>(() => load() ?? { city: "ml", hint: "en", speaks: false, name: "" });
+  const [profile, setProfile] = useState<Profile>(() => load() ?? { city: "ml", hint: "en", speaks: true, name: "" });
   const [step, setStep] = useState<Step>(() => (load()?.name ? "street" : "home"));
   const [built, setBuilt] = useState(0);
   const [served, setServed] = useState(false);
   const [talking, setTalking] = useState(false);
+  const [visit, setVisit] = useState<Visit>(() => newVisit("tea"));
+  const [stage, setStage] = useState<ReactNode>(null); // the close-up that replaces the street scene
   const panel = useRef<HTMLElement>(null);
   const c = CITIES[profile.city];
   const set = (p: Partial<Profile>) => setProfile((old) => ({ ...old, ...p }));
 
   // Each step is a history entry, so the phone's back gesture works.
-  const show = (s: Step) => {
+  const show = (s: Step, v?: Visit) => {
+    if (v) setVisit(v);
+    setStage(null);
     if (s === "letters" || s === "build") setBuilt(0);
-    if (s !== "save") setServed(false);
+    if (s !== "save" && s !== "won") setServed(false);
     setStep(s);
     window.scrollTo({ top: 0 });
   };
-  const go = (s: Step) => { history.pushState({ step: s }, ""); show(s); };
+  const go = (s: Step, v = visit) => { history.pushState({ step: s, visit: v }, ""); show(s, v); };
   useEffect(() => {
-    history.replaceState({ step }, "");
-    const back = (e: PopStateEvent) => show(e.state?.step ?? "home");
+    history.replaceState({ step, visit }, "");
+    const back = (e: PopStateEvent) => show(e.state?.step ?? "home", e.state?.visit);
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
   }, []);
@@ -60,6 +68,13 @@ export default function App() {
   const done = built === c.letters.length;
   const partial = c.letters.slice(0, built).map((l) => l.glyph.replace("◌", "")).join("");
   const q = QUESTIONS.indexOf(step);
+  const away = ["read", "look", "aloud", "board", "talk", "won"].includes(step);
+  const closeUp = step === "look" || step === "aloud" || step === "board";
+  const finish = () => {
+    const p = { ...profile, done: [...new Set([...(profile.done ?? []), `${profile.city}:${visit.place}`])] };
+    setProfile(p); save(p); go("won");
+  };
+  const trip = { profile, visit, setStage };
 
   return (
     <div className={`app s-${step}`}>
@@ -69,21 +84,24 @@ export default function App() {
         {!["home", "street"].includes(step) && <button className="quiet" onClick={() => history.back()}>Back</button>}
       </header>
       <main>
-        <div className="stage">
-          {(["ml", "kn"] as const).map((k) => {
+        <div className={`stage ${closeUp ? "closeUp" : ""}`}>
+          {closeUp ? stage : (["ml", "kn"] as const).map((k) => {
             const x = CITIES[k];
+            const place = away && k === shown ? visit.place : "tea";
+            if (away && k !== shown) return null;
+            const sign = PLACES[k][place].sign;
             return (
-              <Scene key={k} city={k} current={k === shown} sign={making ? (k === shown ? partial : "") : x.sign.text} en={making && !done ? "" : x.sign.en.toUpperCase()} lit={!making || done}
-                open={(!making || done) && step !== "read"} served={served} talking={talking} label={`A ${x.shop.name} in ${x.city}`} />
+              <Scene key={k + place} city={k} place={place} current={k === shown} sign={making ? (k === shown ? partial : "") : sign[0]} en={(making && !done) || step === "read" ? "" : sign[1].toUpperCase()} lit={!making || done}
+                open={(!making || done) && step !== "read"} served={served} talking={talking} label={`${metaOf(place).en} in ${x.city}`} />
             );
           })}
           {step === "home" && <button className="hear" onClick={() => { clip(shown, "sign"); setHero(shown); }}>Hear this sign</button>}
         </div>
-        <section className="panel" ref={panel} key={step}>
+        <section className="panel" ref={panel} key={step + visit.place}>
           {step === "home" && (
             <>
-              <h1 tabIndex={-1}>New city. New script. Start with one sign.</h1>
-              <p className="lead">Learn to read what is on the street and talk to the people behind the counter, one shop at a time.</p>
+              <h1 tabIndex={-1}>You speak it. Now learn to read it.</h1>
+              <p className="lead">Shop signs, bus boards, price lists. Practise the ones you meet every day in Kochi and Bengaluru.</p>
               <button className="main" onClick={() => go("city")}>Read your first sign</button>
               <p className="small">Takes about two minutes. No account needed.</p>
             </>
@@ -91,12 +109,12 @@ export default function App() {
 
           {q >= 0 && <p className="count">Question {q + 1} of 3</p>}
           {step === "city" && (
-            <Choice title="Where are you moving?" value={profile.city} pick={(city) => set({ city })} next={() => go("level")}
+            <Choice title="Which city are you in?" value={profile.city} pick={(city) => set({ city })} next={() => go("level")}
               options={[["ml", "Kochi", "Malayalam"], ["kn", "Bengaluru", "Kannada"]]} />
           )}
           {step === "level" && (
             <Choice title={`How much ${c.language} do you know?`} value={profile.speaks ? "some" : "none"} pick={(v) => set({ speaks: v === "some" })} next={() => go("hint")}
-              options={[["none", "None yet", "We will show how every line sounds"], ["some", "I follow it, but can't read it", "We will keep the spelling hints hidden"]]} />
+              options={[["some", "I speak or follow it, but can't read it", "Script comes first, with hints one tap away"], ["none", "I'm new to it", "We will also show how every line sounds"]]} />
           )}
           {step === "hint" && (
             <Choice title="Which language should we explain in?" value={profile.hint} pick={(hint) => set({ hint })} next={() => go("letters")}
@@ -119,11 +137,11 @@ export default function App() {
               if (!name) return;
               const p = { ...profile, name };
               setProfile(p);
-              try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode: works until the tab closes */ }
+              save(p);
               go("street");
             }}>
               <h1 tabIndex={-1}>You read a sign and placed an order.</h1>
-              <p className="lead">Next, do it with your own voice. What should we call you?</p>
+              <p className="lead">Next come shelves, bus boards and notices. What should we call you?</p>
               <label htmlFor="name">Your name</label>
               <input id="name" name="name" autoComplete="given-name" maxLength={40} required defaultValue={profile.name} />
               <button className="main">Save and continue</button>
@@ -134,15 +152,26 @@ export default function App() {
           {step === "street" && (
             <>
               <h1 tabIndex={-1}>Hello, {profile.name}. Where to?</h1>
-              <ul className="shops">
-                <li><button onClick={() => go("read")}><b lang={profile.city}>{c.sign.text}</b><span><strong>{c.sign.en} shop</strong><small>Read the sign, then order aloud</small></span></button></li>
-                {["Auto stand", "Fruit stall", "Medical shop"].map((s) => <li key={s} className="closed"><span><strong>{s}</strong><small>Not open yet</small></span></li>)}
-              </ul>
+              {GROUPS.map((g) => (
+                <section className="group" key={g}>
+                  <h2>{g}</h2>
+                  <ul className="shops">
+                    {META.filter((m) => m.group === g).map((m) => {
+                      const seen = profile.done?.includes(`${profile.city}:${m.id}`);
+                      return <li key={m.id}><button onClick={() => go("read", newVisit(m.id))}><b lang={profile.city}>{PLACES[profile.city][m.id].sign[0]}</b><small>{m.en}{seen && <span className="seen"> Visited</span>}</small></button></li>;
+                    })}
+                  </ul>
+                </section>
+              ))}
               {!c.checked && <p className="small">{c.language} lines are waiting for a check by a native speaker.</p>}
             </>
           )}
-          {step === "read" && <ReadSign city={profile.city} next={() => { go("talk"); speak("greeting"); }} />}
-          {step === "talk" && <Talk key={profile.city} profile={profile} serve={() => setServed(true)} setTalking={setTalking} leave={() => go("street")} />}
+          {step === "read" && <ReadSign {...trip} next={() => go("look")} />}
+          {step === "look" && <Look {...trip} next={() => go("aloud")} />}
+          {step === "aloud" && <Aloud {...trip} next={() => go("board")} />}
+          {step === "board" && <Board {...trip} next={() => { go("talk"); speak(`${visit.place}/greet`); }} />}
+          {step === "talk" && <Talk profile={profile} visit={visit} serve={() => setServed(true)} setTalking={setTalking} leave={finish} />}
+          {step === "won" && <Won profile={profile} visit={visit} again={() => go("read", newVisit(visit.place))} leave={() => go("street")} />}
         </section>
       </main>
     </div>
@@ -225,13 +254,15 @@ function Build({ city, hint, built, setBuilt, next }: { city: City; hint: Hint; 
   );
 }
 
-function Caption({ line, profile, who }: { line: Line; profile: Profile; who?: string }) {
+// While practising, people who follow the language get the script alone first.
+export function Caption({ line, profile, who, reading }: { line: Line; profile: Profile; who?: string; reading?: boolean }) {
+  const [hidden, setHidden] = useState(!!reading && profile.speaks);
   return (
     <div className="caption">
       {who && <small>{who}</small>}
       <b lang={profile.city}>{line.text}</b>
       {!profile.speaks && <span>{line.roman}</span>}
-      <span className="meaning" lang={profile.hint}>{line[profile.hint]}</span>
+      {hidden ? <button className="quiet" onClick={() => setHidden(false)}>Show meaning</button> : <span className="meaning" lang={profile.hint}>{line[profile.hint]}</span>}
     </div>
   );
 }
@@ -259,14 +290,14 @@ function Order({ city, profile, served, say, reply, again, next }: { city: City;
   );
 }
 
-const PROBLEM: Record<string, string> = {
+export const PROBLEM: Record<string, string> = {
   offline: "We couldn't reach the shopkeeper. Please try again in a moment.",
   busy: "That didn't go through. Please try once more.",
   limit: "Today's free conversations are used up. They come back tomorrow.",
   mic: "Your microphone is off. Allow it in your browser, or type instead.",
 };
 
-function Mic({ label, busy, onAudio, onFail }: { label: string; busy: boolean; onAudio: (b: Blob) => void; onFail: () => void }) {
+export function Mic({ label, busy, onAudio, onFail }: { label: string; busy: boolean; onAudio: (b: Blob) => void; onFail: () => void }) {
   const [on, setOn] = useState(false);
   const stop = useRef<null | (() => Promise<Blob>)>(null);
   const since = useRef(0);
@@ -296,82 +327,5 @@ function Mic({ label, busy, onAudio, onFail }: { label: string; busy: boolean; o
       </span>
       {busy ? "Listening back…" : on ? "Tap when you finish" : label}
     </button>
-  );
-}
-
-function ReadSign({ city, next }: { city: City; next: () => void }) {
-  const c = CITIES[city];
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<ReactNode>(null);
-  const check = async (audio: Blob) => {
-    setBusy(true); setNote(null);
-    const r = await ask("/read", { city }, audio);
-    setBusy(false);
-    if (r.error) setNote(PROBLEM[r.error] ?? PROBLEM.busy);
-    else if (r.ok) next();
-    else setNote(r.heard ? <>We heard <b lang={city}>{r.heard}</b>. Listen once, then try again.</> : "We didn't hear anything. Try a little closer to the phone.");
-  };
-  return (
-    <>
-      <h1 tabIndex={-1}>Read the sign aloud to open the shop.</h1>
-      <p className="lead">Look for the letters you know.</p>
-      <Mic label="Start reading" busy={busy} onAudio={check} onFail={() => setNote(PROBLEM.mic)} />
-      <p className="note" role="status">{note}</p>
-      <div className="row"><button className="quiet" onClick={() => clip(city, "sign")}>Hear it first</button><button className="quiet" onClick={next}>Skip for now</button></div>
-      <p className="small">Your recording is sent to Sarvam AI to be understood. We don't keep it.</p>
-    </>
-  );
-}
-
-function Talk({ profile, serve, setTalking, leave }: { profile: Profile; serve: () => void; setTalking: (b: boolean) => void; leave: () => void }) {
-  const c = CITIES[profile.city];
-  const [line, setLine] = useState<Line>(c.greeting);
-  const [heard, setHeard] = useState("");
-  const [done, setDone] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [typing, setTyping] = useState(false);
-  const last = useRef("");
-  const history = useRef([{ role: "assistant", content: c.greeting.text }]);
-  const finished = done.length === c.phrases.length;
-
-  const turn = async (input: Blob | string) => {
-    setBusy(true); setNote("");
-    const text = typeof input === "string";
-    const r: Reply = await ask("/turn", { city: profile.city, hint: profile.hint, history: JSON.stringify(history.current.slice(-6)), ...(text && { text: input }) }, text ? undefined : input);
-    setBusy(false);
-    if (r.error) return setNote(PROBLEM[r.error] ?? PROBLEM.busy!);
-    if (r.silent || !r.line) return setNote("We didn't hear anything. Try a little closer to the phone.");
-    history.current.push({ role: "user", content: r.heard! }, { role: "assistant", content: r.line.text });
-    setHeard(r.heard!);
-    setLine({ text: r.line.text, roman: r.line.roman, en: r.line.meaning, hi: r.line.meaning });
-    setDone((d) => [...new Set([...d, ...r.line!.done])]);
-    if (r.line.done.includes("one")) serve();
-    last.current = "data:audio/mpeg;base64," + r.audio;
-    setTalking(true); play(last.current); setTimeout(() => setTalking(false), 2200);
-  };
-
-  return (
-    <>
-      <h1 tabIndex={-1} className="hush">{c.sign.en} shop conversation</h1>
-      <div className="line" aria-live="polite"><Caption line={line} profile={profile} who="Shopkeeper" /><button className="quiet" onClick={() => (last.current ? play(last.current) : clip(profile.city, "greeting"))}>Hear again</button></div>
-      {heard && <p className="heardYou">You said <b lang={profile.city}>{heard}</b></p>}
-      <div className="ask"><h2>Say these to the shopkeeper</h2><p>{done.length} of {c.phrases.length}</p></div>
-      <ul className="goals">
-        {c.phrases.map((p) => (
-          <li key={p.id} className={done.includes(p.id) ? "done" : ""}>
-            <button onClick={() => clip(profile.city, "p-" + p.id)}><span><strong lang={profile.hint}>{p[profile.hint]}</strong><i aria-hidden="true" />{done.includes(p.id) && <span className="hush">, said</span>}<small lang={profile.speaks ? profile.city : undefined}>{profile.speaks ? p.text : p.roman}</small></span>
-              <em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>Hear it</em></button>
-          </li>
-        ))}
-      </ul>
-      {finished ? <button className="main" onClick={leave}>All done. Back to the street</button> : typing ? (
-        <form className="type" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const t = String(new FormData(f).get("t")).trim(); if (t) { f.reset(); turn(t); } }}>
-          <label htmlFor="t" className="hush">What you want to say</label><input id="t" name="t" maxLength={200} autoComplete="off" placeholder={c.phrases[0]!.roman} /><button className="main" disabled={busy}>{busy ? "Sending…" : "Say it"}</button>
-        </form>
-      ) : <Mic label="Start speaking" busy={busy} onAudio={turn} onFail={() => { setNote(PROBLEM.mic!); setTyping(true); }} />}
-      <p className="note" role="status">{note}</p>
-      {!finished && <div className="row"><button className="quiet" onClick={() => setTyping(!typing)}>{typing ? "Use my voice" : "Type instead"}</button></div>}
-    </>
   );
 }

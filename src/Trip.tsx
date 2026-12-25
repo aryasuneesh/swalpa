@@ -4,9 +4,10 @@ import { pieces, roman } from "../worker/roman.ts";
 import { CITIES, Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
 import { Good } from "./Goods";
 import { Learn, Practice } from "./Learn";
-import { plan, shown, type City } from "./letters.ts";
+import { deva, plan, shown, soFarClip, type City } from "./letters.ts";
 import type { Mood } from "./face.ts";
 import { ask, clip, file, say, type Reply } from "./voice";
+import type { Writing } from "./world";
 
 // One visit: letters missed before, letters of the sign, sign, letters of the labels, shelf, two labels aloud, board, conversation.
 export const TRIP = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk"] as const;
@@ -31,6 +32,7 @@ export const metaOf = (id: PlaceId) => META.find((m) => m.id === id)!;
 const meant = (t: Text, p: Profile) => <span lang={p.hint}>{p.hint === "hi" ? t[2] : t[1]}</span>;
 const lineOf = (t: Text): Line => ({ text: t[0], roman: roman(t[0]), en: t[1], hi: t[2] });
 
+type Sign = { setSign: (w: Writing) => void };
 type Props = { profile: Profile; visit: Visit; next: () => void; setStage: (n: ReactNode) => void };
 
 function Progress({ step, visit }: { step: (typeof TRIP)[number]; visit: Visit }) {
@@ -39,9 +41,27 @@ function Progress({ step, visit }: { step: (typeof TRIP)[number]; visit: Visit }
 }
 
 // The word split into the pieces a reader sounds out.
-function Pieces({ text, city }: { text: string; city: Profile["city"] }) {
-  return <ul className="pieces">{pieces(text).map((p, i) => <li key={i}><b lang={city}>{p.text}</b><small>{p.sound}</small></li>)}</ul>;
+const saidAs = (p: { text: string; sound: string }, hint: Profile["hint"]) => (hint === "hi" ? deva(p.text) : p.sound);
+
+function Pieces({ text, audio, city, hint }: { text: string; audio: string; city: Profile["city"]; hint: Profile["hint"] }) {
+  return <ul className="pieces">{pieces(text).map((p, i) => <li key={i}><button onClick={() => clip(city, soFarClip(text, audio, i))}><b lang={city}>{p.text}</b><small lang={hint}>{saidAs(p, hint)}</small></button></li>)}</ul>;
 }
+
+/** Lettering you can sound out: point at a piece, or tap it, to see and hear it. Pieces already heard keep their sound showing. */
+function Bits({ text, audio, city, hint }: { text: string; audio: string; city: Profile["city"]; hint: Profile["hint"] }) {
+  const [heard, setHeard] = useState<number[]>([]);
+  const hear = (i: number) => { clip(city, soFarClip(text, audio, i)); setHeard((h) => [...new Set([...h, i])]); };
+  let n = 0;
+  return (
+    <span className="bits">{text.split(/\s+/).map((word, w) => (
+      <span key={w}>{pieces(word).map((p) => {
+        const i = n++;
+        return <button key={i} className={heard.includes(i) ? "heard" : ""} onPointerEnter={(e) => { if (e.pointerType === "mouse") hear(i); }} onClick={() => hear(i)}><b lang={city}>{p.text}</b><small lang={hint}>{saidAs(p, hint)}</small></button>;
+      })}</span>
+    ))}</span>
+  );
+}
+const SoundOut = ({ on, set, back }: { on: boolean; set: (on: boolean) => void; back: string }) => <button className="quiet" aria-pressed={on} onClick={() => set(!on)}>{on ? back : "Sound it out"}</button>;
 
 function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { text: string; audio: string; word: string; profile: Profile; visit: Visit; label: string; onRight: () => void; skip: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -61,7 +81,7 @@ function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { te
   };
   return (
     <>
-      {split && <Pieces text={text} city={profile.city} />}
+      {split && <Pieces text={text} audio={audio} city={profile.city} hint={profile.hint} />}
       <Mic label={label} busy={busy} onAudio={check} onFail={() => setNote(PROBLEM.mic)} />
       <p className="note" role="status">{note}</p>
       <div className="row">
@@ -74,15 +94,15 @@ function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { te
 }
 
 /** The letters needed for the sign, or for the labels you will be asked to find. */
-export function Lesson({ profile, visit, next, setStage, step, onKnown, onMiss }: Props & { step: "learn" | "more"; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void }) {
+export function Lesson({ profile, visit, next, setSign, step, onKnown, onMiss }: Omit<Props, "setStage"> & Sign & { step: "learn" | "more"; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void }) {
   const p = PLACES[profile.city][visit.place];
   const item = (t: Text, audio: string, units: string[]) => ({ text: t[0], audio: `${visit.place}/${audio}`, meaning: profile.hint === "hi" ? t[2] : t[1], units });
   const items = step === "learn" ? [item(p.sign, "sign", visit.sign)] : visit.words.map((w) => item(p.words[w.i]!, "w" + w.i, w.units));
-  return <Learn city={profile.city} hint={profile.hint} items={items} progress={<Progress step={step} visit={visit} />} setStage={setStage} onKnown={onKnown} onMiss={onMiss} next={next} />;
+  return <Learn city={profile.city} hint={profile.hint} items={items} progress={<Progress step={step} visit={visit} />} setSign={setSign} onKnown={onKnown} onMiss={onMiss} next={next} />;
 }
 
-export function Warm({ profile, visit, next, setStage, onMiss, onRight }: Props & { onMiss: (u: string[]) => void; onRight: (u: string) => void }) {
-  return <Practice city={profile.city} hint={profile.hint} units={visit.warm} progress={<Progress step="warm" visit={visit} />} setStage={setStage} onMiss={onMiss} onRight={onRight} next={next} />;
+export function Warm({ profile, visit, next, setSign, onMiss, onRight }: Omit<Props, "setStage"> & Sign & { onMiss: (u: string[]) => void; onRight: (u: string) => void }) {
+  return <Practice city={profile.city} hint={profile.hint} units={visit.warm} progress={<Progress step="warm" visit={visit} />} setSign={setSign} onMiss={onMiss} onRight={onRight} next={next} />;
 }
 
 export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
@@ -91,13 +111,14 @@ export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
     <>
       <Progress step="read" visit={visit} />
       <h1 tabIndex={-1}>Read the sign aloud.</h1>
-      <p className="lead">Get it right to go in. Stuck? Break it into pieces.</p>
+      <p className="lead">Stuck? Break it into pieces.</p>
       <SayIt text={p.sign[0]} audio={`${visit.place}/sign`} word="sign" profile={profile} visit={visit} label="Start reading" onRight={next} skip={next} />
       <p className="small">Your recording is sent to Sarvam AI to be understood. We don't keep it.</p>
     </>
   );
 }
 
+const HOW = "Point at any letter, or tap it, to hear how it is said.";
 const Label = ({ text, city }: { text: string; city: Profile["city"] }) => <b lang={city}>{text}</b>;
 
 export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSlip: (i: number) => void }) {
@@ -108,6 +129,7 @@ export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSli
   const [round, setRound] = useState(0);
   const [open, setOpen] = useState<number[]>([]);
   const [wrong, setWrong] = useState(-1);
+  const [sounding, setSounding] = useState(false);
   const [note, setNote] = useState<ReactNode>(null);
   const want = asks[round];
   const pick = (i: number) => {
@@ -123,8 +145,9 @@ export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSli
       <div className={`shelf f-${meta.form}`} role="group" aria-label={`Labels on ${meta.shelf}`}>
         {visit.shelf.map((i) => {
           const sign = meta.form === "plate" || meta.form === "route";
+          if (sounding) return <div key={i} className="item"><Bits text={p.words[i]![0]} audio={`${visit.place}/w${i}`} city={city} hint={profile.hint} /></div>;
           return (
-            <button key={i} className={`${open.includes(i) ? "open" : ""} ${wrong === i ? "wrong" : ""}`} onAnimationEnd={() => setWrong(-1)} onClick={() => pick(i)}>
+            <button key={i} className={`item ${open.includes(i) ? "open" : ""} ${wrong === i ? "wrong" : ""}`} onAnimationEnd={() => setWrong(-1)} onClick={() => pick(i)}>
               {!sign && <svg viewBox="0 0 44 66" aria-hidden="true"><Good form={meta.form} i={i} /></svg>}
               <span className="label"><Label text={p.words[i]![0]} city={city} />{open.includes(i) && <small>{meant(p.words[i]!, profile)}</small>}</span>
             </button>
@@ -132,16 +155,16 @@ export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSli
         })}
       </div>,
     );
-  }, [open, wrong, round]);
+  }, [open, wrong, round, sounding]);
   const w = want === undefined ? null : p.words[want]!;
   return (
     <>
       <Progress step="look" visit={visit} />
       <h1 tabIndex={-1}>{w ? <>Find “{meant(w, profile)}”.</> : "You found all three."}</h1>
-      <p className="lead">{w ? `${visit.past?.missed.includes(want!) ? "You missed this one last time. " : ""}Read ${meta.shelf} and tap the right one.` : "Tap any other label to see what it says."}</p>
+      <p className="lead">{sounding ? HOW : w ? `${visit.past?.missed.includes(want!) ? "You missed this one last time. " : ""}Read ${meta.shelf} and tap the right one.` : "Tap any other label to see what it says."}</p>
       <p className="note" role="status">{note}</p>
       {w ? (
-        <div className="row"><span className="quiet still">{round + 1} of 3</span><button className="quiet" onClick={() => clip(city, `${visit.place}/w${want}`)}>Hear the word</button></div>
+        <div className="row"><span className="quiet still">{round + 1} of 3</span><button className="quiet" onClick={() => clip(city, `${visit.place}/w${want}`)}>Hear the word</button><SoundOut on={sounding} set={setSounding} back="Back to choosing" /></div>
       ) : <button className="main" onClick={next}>Now read two aloud</button>}
     </>
   );
@@ -192,6 +215,7 @@ export function Board({ profile, visit, next, setStage }: Props) {
   const [round, setRound] = useState(0);
   const [open, setOpen] = useState<number[]>([]);
   const [note, setNote] = useState<ReactNode>(null);
+  const [sounding, setSounding] = useState(false);
   const q = p.asks[round];
   const pick = (i: number) => {
     clip(city, `${visit.place}/b${i}`);
@@ -205,21 +229,24 @@ export function Board({ profile, visit, next, setStage }: Props) {
     setStage(
       <div className="notice" role="group" aria-label={meta.board}>
         <p lang={city}>{p.sign[0]}</p>
-        {p.board.map((b, i) => (
-          <button key={i} className={open.includes(i) ? "open" : ""} onClick={() => pick(i)}>
+        {p.board.map((b, i) => sounding ? (
+          <div key={i} className="entry"><Bits text={b[0]} audio={`${visit.place}/b${i}`} city={city} hint={profile.hint} />{p.prices?.[i] && <em>{p.prices[i]}</em>}</div>
+        ) : (
+          <button key={i} className={`entry ${open.includes(i) ? "open" : ""}`} onClick={() => pick(i)}>
             <span><Label text={b[0]} city={city} />{open.includes(i) && <small>{meant(b, profile)}</small>}</span>{p.prices?.[i] && <em>{p.prices[i]}</em>}
           </button>
         ))}
       </div>,
     );
-  }, [open, round]);
+  }, [open, round, sounding]);
   return (
     <>
       <Progress step="board" visit={visit} />
       <h1 tabIndex={-1} lang={q ? profile.hint : "en"}>{q ? (profile.hint === "hi" ? q[2] : q[1]) : "You can use this board."}</h1>
-      <p className="lead">{q ? "Which line on the board helps you? Tap it." : "Tap any line you haven't read yet, or go and talk."}</p>
+      <p className="lead">{sounding ? HOW : q ? "Which line on the board helps you? Tap it." : "Tap any line you haven't read yet, or go and talk."}</p>
       <p className="note" role="status">{note}</p>
       {!q && <button className="main" onClick={next}>Talk to the {meta.who.toLowerCase()}</button>}
+      <div className="row"><SoundOut on={sounding} set={setSounding} back={q ? "Back to choosing" : "Hide the sounds"} /></div>
     </>
   );
 }

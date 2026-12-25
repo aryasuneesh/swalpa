@@ -12,9 +12,11 @@ import { SHOPS } from "./Shops";
 // z grows away from the road into the shops. Every picture is a flat card standing somewhere in that space.
 const PAVE = 626, ROAD = 650, KERB = -190;
 const HOME = -760, EYE = 392; // where you stand while walking
-/** street: walking along. sign: close to the board. counter: inside, facing the person. */
-export type Spot = "street" | "sign" | "counter";
-const SPOTS = { street: { z: HOME, y: EYE }, sign: { z: -600, y: 330 }, counter: { z: 96, y: EYE } };
+/** street: walking along. board: the lettering fills the view. sign: the whole shopfront. counter: inside, facing the person. */
+export type Spot = "street" | "board" | "sign" | "counter";
+/** What is painted on a board. whole: the word that text is the beginning of, so it stays put while it grows. below: the pieces of the word, or blanks. */
+export type Writing = { text: string; en?: string; lit?: boolean; whole?: string; below?: { t: string; on: boolean }[] };
+const SPOTS = { street: { z: HOME, y: EYE }, board: { z: -620, y: 205 }, sign: { z: -600, y: 330 }, counter: { z: 96, y: EYE } };
 
 type P3 = [number, number, number];
 type Quad = {
@@ -24,7 +26,7 @@ type Quad = {
 };
 type Block = { mid: number; near?: boolean; quads: Quad[] };
 type Look = { wall: string; top: number; roof: "tile" | "flat" | "balcony"; trim: string } | { open: [string, string] } | { yard: true };
-type Shop = { id: PlaceId; x: number; mid: number; face: Face; canvas: HTMLCanvasElement; faceTex: WebGLTexture; served: boolean; repaint: (text: string, en: string, lit: boolean) => void };
+type Shop = { id: PlaceId; x: number; mid: number; face: Face; canvas: HTMLCanvasElement; faceTex: WebGLTexture; served: boolean; repaint: (w: Writing, ink?: number) => void };
 type Pen = CanvasRenderingContext2D;
 
 export const ORDER: PlaceId[] = ["tea", "bakery", "medical", "fruit", "vegetable", "fancy", "juice", "bus", "auto", "petrol", "bank", "clothes", "shawarma"];
@@ -76,11 +78,11 @@ function pane(g: Pen, x: number, y: number, w: number, h: number, trim: string) 
   box(g, "#cfc9b8", x - 22, y - 28, w + 44, 14); box(g, "#0002", x - 22, y - 14, w + 44, 6);
 }
 /** Sizes to the ink of the letters, so there is always clear space above and below. */
-function lettering(g: Pen, font: string, text: string, x: number, y: number, w: number, h: number, color: string) {
+function lettering(g: Pen, font: string, text: string, x: number, y: number, w: number, h: number, color: string, whole = text) {
   if (!text) return;
   g.font = `650 100px ${font}`;
-  const m = g.measureText(text), a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent, k = Math.min(w / m.width, h / (a + d));
-  g.font = `650 ${100 * k}px ${font}`; g.fillStyle = color; g.textAlign = "center"; g.fillText(text, x + w / 2, y + (h - (a + d) * k) / 2 + a * k);
+  const m = g.measureText(whole), a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent, k = Math.min(w / m.width, h / (a + d));
+  g.font = `650 ${100 * k}px ${font}`; g.fillStyle = color; g.textAlign = whole === text ? "center" : "left"; g.fillText(text, whole === text ? x + w / 2 : x + (w - m.width * k) / 2, y + (h - (a + d) * k) / 2 + a * k);
 }
 const leafy = (g: Pen, w: number, base: number, n: number, r: number) => { for (let i = 0; i < n; i++) { g.fillStyle = ["#5f9a68", "#4f8a5a", "#74aa74"][i % 3]!; dot(g, (i * 389) % w, base - (i * 173) % 190, r + (i * 37) % 60); } };
 const HEAPS = ["#e39a35", "#d2452f", "#8fae4d", "#eeb12f", "#a8506a", "#c79a62", "#6b3f73"];
@@ -273,12 +275,18 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     const shop: Shop = { id, x, mid: x + 400, face: live, canvas: pad, faceTex, served: false, repaint: () => {} };
 
     // The board and the small one that hangs across the pavement.
-    const board = (text: string, en: string, lit: boolean) => sheet(548, 172, 2.6, (g) => {
+    const board = ({ text, en = "", lit = true, whole, below }: Writing, ink = 1) => sheet(548, 172, 2.6, (g) => {
       box(g, lit ? colours.board : "#dfe4e3", 0, 0, 548, 172); g.strokeStyle = lit ? colours.letter : "#a9b4b5"; g.lineWidth = 4; g.strokeRect(8, 8, 532, 156);
-      lettering(g, font, text, 44, 27, 460, 84, lit ? colours.letter : "#56646a"); g.font = '700 23px "Alte Haas"'; g.letterSpacing = "1.5px"; g.fillStyle = colours.en; g.textAlign = "center"; g.fillText(en, 274, 144);
+      g.globalAlpha = ink; lettering(g, font, text, 44, below ? 20 : 27, 460, below ? 90 : 84, lit ? colours.letter : "#56646a", whole); g.globalAlpha = 1;
+      if (below?.[0]?.t) { // the word this letter is from, with its piece picked out
+        g.font = `600 30px ${font}`; g.textAlign = "center"; const wide = below.map((b) => g.measureText(b.t).width + 18), all = wide.reduce((a, b) => a + b), k = Math.min(1, 490 / all);
+        g.translate(274 - all * k / 2, 141); g.scale(k, k); let bx = 0;
+        below.forEach((b, i) => { if (b.on) { g.fillStyle = colours.letter; g.beginPath(); g.roundRect(bx, -20, wide[i]!, 38, 7); g.fill(); } g.globalAlpha = b.on ? 1 : 0.6; g.fillStyle = b.on ? colours.board : colours.letter; g.fillText(b.t, bx + wide[i]! / 2, 8); g.globalAlpha = 1; bx += wide[i]!; });
+      } else below?.forEach((b, i) => { g.globalAlpha = b.on ? 1 : 0.25; box(g, colours.letter, 274 + (i - below.length / 2) * 42 + 5, 136, 32, 6); g.globalAlpha = 1; });
+      g.font = '700 23px "Alte Haas"'; g.letterSpacing = "1.5px"; g.fillStyle = colours.en; g.textAlign = "center"; g.fillText(en, 274, 144);
     });
-    const sign = upload(board(words[0], words[1].toUpperCase(), true));
-    shop.repaint = (text, en, lit) => { gl.bindTexture(gl.TEXTURE_2D, sign); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, board(text, en, lit)); gl.generateMipmap(gl.TEXTURE_2D); };
+    const sign = upload(board({ text: words[0], en: words[1].toUpperCase() }));
+    shop.repaint = (w, ink) => { gl.bindTexture(gl.TEXTURE_2D, sign); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, board(w, ink)); gl.generateMipmap(gl.TEXTURE_2D); };
     const flag = paint(130, 116, 2.4, (g) => { box(g, colours.letter, 0, 0, 130, 116); box(g, colours.board, 5, 5, 120, 106); lettering(g, font, words[0], 14, 28, 102, 60, colours.letter); });
 
     const personAt = (z: number) => q.push({ ...face(person, x + 296, 260, 208, 264, z, I), sway: shop }, { ...face(faceTex, x + FACE[0], FACE[1], FACE[2], FACE[3], z - 1, I), sway: shop });
@@ -380,7 +388,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   let mood: Mood = "calm", stroll = 0, active = false, leanTo = 0, lean = 0, inside = 0, now = 0, alive = true, detail = 1.75;
   // Critically damped spring: starts at once, never overshoots, and can change its mind halfway.
   const follow = (key: "x" | "y" | "z" | "yaw", to: number, time: number, dt: number) => { const w = 2 / time, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = cam[key] - to, t = (vel[key] + w * d) * dt; vel[key] = (vel[key] - w * t) * e; cam[key] = to + (d + t) * e; };
-  const aim = () => ({ f: 760 * Math.min(room.h / (stroll ? 920 : 800), room.w / (spot === "sign" ? 840 : 610)), cx: room.x + room.w / 2, cy: room.y + room.h / 2 });
+  const aim = () => ({ f: spot === "board" ? 590 * Math.min(room.w * 0.92 / 548, room.h / 330) : 760 * Math.min(room.h / (stroll ? 920 : 800), room.w / (spot === "sign" ? 840 : 610)), cx: room.x + room.w / 2, cy: room.y + room.h / 2 });
   Object.assign(lens, aim());
 
   function step(dt: number) {
@@ -458,8 +466,11 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       gl.drawArrays(gl.TRIANGLES, 6 + i * 6, 6);
     });
   }
+  const signs = new Map<PlaceId, Writing>();
+  let wet: { s: Shop; t: number } | null = null; // lettering that is still fading in
   const tick = (dt: number) => {
     step(dt); point();
+    if (wet) { const was = Math.floor(wet.t * 8); wet.t = Math.min(1, wet.t + dt / 0.25); if (Math.floor(wet.t * 8) > was) wet.s.repaint(signs.get(wet.s.id)!, wet.t); if (wet.t === 1) wet = null; }
     for (const s of shops) if (Math.abs(s.mid - cam.x) < 900 && feel(s.face, s.id === here && spot !== "street" ? mood : "calm", spot === "counter" && s.id === here, now, dt, calm)) {
       drawFace(s.canvas.getContext("2d")!, s.face);
       gl.bindTexture(gl.TEXTURE_2D, s.faceTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, s.canvas); gl.generateMipmap(gl.TEXTURE_2D);
@@ -515,9 +526,8 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   };
   scenery();
   const rush = [...ORDER].sort((a, b) => Math.abs(at[a] - at[first]) - Math.abs(at[b] - at[first]));
-  const signs = new Map<PlaceId, [string, string, boolean]>();
   let ordered: PlaceId | null = null;
-  const dress = (s: Shop) => { const want = signs.get(s.id); if (want) s.repaint(...want); s.served = ordered === s.id; };
+  const dress = (s: Shop) => { const want = signs.get(s.id); if (want) s.repaint(want); s.served = ordered === s.id; };
   const ready = (async () => {
     for (const id of rush) {
       if (!alive) return;
@@ -538,10 +548,12 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     amble: (yes: boolean) => { stroll = yes && !calm ? stroll || 1 : 0; if (yes) goal = cam.x; },
     nearest: () => ORDER.reduce((b, id) => (Math.abs(at[id] + 400 - cam.x) < Math.abs(at[b] + 400 - cam.x) ? id : b)),
     /** Repaint a board: part of a word while it is being learned, or without its English. */
-    paint: (id: PlaceId, text = PLACES[city][id].sign[0], en = PLACES[city][id].sign[1].toUpperCase(), lit = true) => {
-      const old = signs.get(id) ?? [PLACES[city][id].sign[0], PLACES[city][id].sign[1].toUpperCase(), true];
-      if (old[0] === text && old[1] === en && old[2] === lit) return;
-      signs.set(id, [text, en, lit]); const s = shops.find((v) => v.id === id); if (s) s.repaint(text, en, lit);
+    paint: (id: PlaceId, w: Partial<Writing> = {}) => {
+      const usual = { text: PLACES[city][id].sign[0], en: PLACES[city][id].sign[1].toUpperCase() }, old = signs.get(id) ?? usual, want = { ...usual, ...w };
+      if (JSON.stringify(old) === JSON.stringify(want)) return;
+      signs.set(id, want); const s = shops.find((v) => v.id === id); if (!s) return;
+      const fades = !calm && spot === "board" && want.text !== old.text && !want.whole; // a new letter fades in; the board itself never leaves
+      wet = fades ? { s, t: 0 } : null; s.repaint(want, fades ? 0 : 1);
     },
     serve: (id: PlaceId | null) => { ordered = id; for (const s of shops) s.served = s.id === id; },
     run: (s: number) => { for (let i = 0; i < s * 60; i++) step(1 / 60); for (let i = 0; i < 40; i++) tick(1 / 60); }, // skips ahead, for checking stills

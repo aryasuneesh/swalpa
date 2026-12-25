@@ -20,7 +20,8 @@ export function kindOf(u: string): Kind {
   const o = offset(u);
   return o >= 0x3e && o <= 0x4c || o === 0x57 ? "mark" : o < 0x05 || o === 0x4d || o >= 0x7a ? "ending" : "letter";
 }
-export const partsOf = (u: string) => u.split(JOINER);
+/** സ്റ്റ is സ and റ്റ: a doubled റ inside a longer join is one sound, so it stays together. */
+export const partsOf = (u: string) => { const p = u.split(JOINER); return p.length > 2 && p.at(-1) === "റ" && p.at(-2) === "റ" ? [...p.slice(0, -2), "റ്റ"] : p; };
 /** Marks are shown on a dotted circle that stands for "any letter". */
 export const shown = (u: string) => (kindOf(u) === "mark" || (kindOf(u) === "ending" && offset(u) < 0x7a) ? "◌" + u : u);
 
@@ -53,6 +54,9 @@ const VOWEL_OF: Record<number, number> = { 0x3e: 0x06, 0x3f: 0x07, 0x40: 0x08, 0
 export function tipOf(u: string): string {
   const o = offset(u), ml = isMl(u), parts = partsOf(u);
   if (kindOf(u) === "join") {
+    if (u === "റ്റ") return "One of these alone says ra. Doubled, it says tta.";
+    if (u.endsWith("റ്റ")) return "The doubled ra at the end sounds like ta.";
+    if (u === "ന്റ") return "The ra underneath sounds like ta here.";
     if (parts.length === 2 && parts[0] === parts[1]) return ml ? "The same letter twice, so hold it longer." : "A small copy sits underneath. Hold the sound longer.";
     if (!ml && parts[0] === "ರ") return "The hook at the end is r, but you say it first.";
     if (parts.at(-1) === (ml ? "ര" : "ರ")) return ml ? "The curve in front is r. Say it second." : "The small curl underneath is r. Say it second.";
@@ -71,15 +75,30 @@ export function tipOf(u: string): string {
 }
 
 export const clipOf = (u: string) => "u/" + [...u].map((c) => c.codePointAt(0)!.toString(16)).join("-");
-/** What the voice says for a unit. Endings and doubled letters need a vowel in front to be heard. */
-export function sayOf(u: string) {
-  const a = isMl(u) ? "അ" : "ಅ", o = offset(u);
-  if (kindOf(u) === "mark") return String.fromCodePoint((isMl(u) ? 0xd00 : 0xc80) + VOWEL_OF[o]!);
-  if (o === 0x4d && u.length === 1) return isMl(u) ? "അത്" : "ಅಲ್";
-  if (kindOf(u) === "ending") return a + u;
+/** Doubled sounds and endings cannot be said alone: with nothing in front, "tta" turns into "atta". */
+export function standsAlone(u: string) {
   const parts = partsOf(u);
-  return parts.length > 1 && (parts[0] === parts[1] || /[ങഞണനമಙಞಣನಮ]/.test(parts[0]!)) ? a + u : u;
+  return kindOf(u) !== "ending" && !(parts.length > 1 && (parts[0] === parts[1] || /[ങഞണനമಙಞಣನಮ]/.test(parts[0]!)));
 }
+export const sayOf = (u: string) => (kindOf(u) === "mark" ? String.fromCodePoint((isMl(u) ? 0xd00 : 0xc80) + VOWEL_OF[offset(u)]!) : u);
+
+const plain = (t: string) => t.normalize("NFC").replace(/[\u200b-\u200d]/g, "");
+/** The word being read, up to and including piece i: പ്ലേ, then പ്ലേറ്റ്. This is how a letter is heard in its word. */
+export function soFar(text: string, i: number) {
+  for (const word of plain(text).split(/\s+/)) { const p = pieces(word); if (i < p.length) return p.slice(0, i + 1).map((x) => x.text).join(""); i -= p.length; }
+  return plain(text);
+}
+export const soFarClip = (text: string, audio: string, i: number) => (soFar(text, i) === plain(text) ? audio : `${audio}-${i}`);
+export const pieceWith = (text: string, u: string) => pieces(text).findIndex((p) => unitsOf(p.text).includes(u));
+const wordsOf = (city: City) => META.flatMap(({ id }) => [{ text: PLACES[city][id].sign[0], audio: `${id}/sign` }, ...PLACES[city][id].words.map((w, i) => ({ text: w[0], audio: `${id}/w${i}` }))]);
+/** What to play for a letter: inside the word it is taught with, alone if it can be said alone, or in the shortest beginning that has it. */
+export function voiceOf(u: string, city: City, word?: { text: string; audio: string }) {
+  if (!word && standsAlone(u)) return clipOf(u);
+  const w = word ?? wordsOf(city).filter((x) => pieceWith(x.text, u) >= 0).sort((a, b) => soFar(a.text, pieceWith(a.text, u)).length - soFar(b.text, pieceWith(b.text, u)).length)[0]!;
+  return soFarClip(w.text, w.audio, pieceWith(w.text, u));
+}
+/** ട is ta at the start of a word but da inside one, so its sound comes from the piece it is in. */
+export const soundIn = (u: string, piece: { sound: string }, hint: "en" | "hi") => (/^ട(?!്)/.test(u) && piece.sound.startsWith("d") ? soundOf(u, hint).replace(/^t/, "d").replace(/^ट/, "ड") : soundOf(u, hint));
 
 export const allUnits = (city: City) => [...new Set(META.flatMap(({ id }) => [PLACES[city][id].sign, ...PLACES[city][id].words].flatMap((w) => unitsOf(w[0]))))];
 
@@ -107,8 +126,8 @@ export function plan(city: City, place: PlaceId, known: (u: string) => boolean, 
 
 const ALIKE = ["പവചഷ", "തനണ", "രറ", "ലളഴ", "കഫ", "സഡബ", "ടട", "ാീ", "ിീ", "ുൂ", "െേൈ", "ൊോ", "ൻൽൾർ", "ಪಷವಮ", "ಡದಟ", "ಸನಣ", "ರಠಥ", "ಬಚಜ", "ಅಆ", "ಲಯ", "ಗಶ", "ಾೀ", "ಿೀ", "ುೂ", "ೆೇೈ", "ೊೋ"];
 /** Two wrong answers: similar shapes first, never one that sounds the same as the right answer. */
-export function wrongFor(u: string, city: City, near: string[]) {
-  const same = kindOf(u), sounds = new Set([soundOf(u, "en").replace(/ \(.*/, "")]);
+export function wrongFor(u: string, city: City, near: string[], said = soundOf(u, "en")) {
+  const same = kindOf(u), sounds = new Set([soundOf(u, "en"), said].map((x) => x.replace(/ \(.*/, "")));
   const pool = allUnits(city).filter((x) => x !== u && (kindOf(x) === same)).sort(() => Math.random() - 0.5);
   const score = (x: string) => (ALIKE.some((g) => g.includes(u) && g.includes(x)) ? 0 : near.includes(x) ? 1 : 2);
   const out: string[] = [];

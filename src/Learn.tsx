@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { pieces, roman } from "../worker/roman.ts";
 import type { Profile } from "./App";
-import { allUnits, clipOf, deva, kindOf, partsOf, shown, soundOf, tipOf, unitsOf, wrongFor, type City, type Kind } from "./letters.ts";
+import { allUnits, deva, kindOf, partsOf, pieceWith, shown, soFarClip, soundIn, soundOf, tipOf, unitsOf, voiceOf, wrongFor, type City, type Kind } from "./letters.ts";
 import { clip } from "./voice";
+import type { Writing } from "./world";
 
 type Hint = Profile["hint"];
 export type Item = { text: string; audio: string; meaning: string; units: string[] };
@@ -18,9 +19,9 @@ const cardsFor = (items: Item[]) => items.flatMap((item) => {
   return [...out, { kind: "build" as const, item, unit: "" }];
 });
 const spell = (t: string, hint: Hint) => (hint === "hi" ? deva(t) : roman(t).toLowerCase());
-const TITLE: Record<Kind, string> = { letter: "This letter says", mark: "This mark says", join: "Joined, these say", ending: "This ending says" };
+const TITLE: Record<Kind, string> = { letter: "This letter says", mark: "With this mark, it says", join: "Joined, these say", ending: "With this ending, it says" };
 
-export function Learn({ city, hint, items, progress, setStage, onKnown, onMiss, next }: { city: City; hint: Hint; items: Item[]; progress: ReactNode; setStage: (n: ReactNode) => void; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void; next: () => void }) {
+export function Learn({ city, hint, items, progress, setSign, onKnown, onMiss, next }: { city: City; hint: Hint; items: Item[]; progress: ReactNode; setSign: (w: Writing) => void; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void; next: () => void }) {
   const [cards, setCards] = useState(() => cardsFor(items));
   const [at, setAt] = useState(0);
   const card = cards[at]!;
@@ -31,7 +32,7 @@ export function Learn({ city, hint, items, progress, setStage, onKnown, onMiss, 
     const end = all.findIndex((c, i) => i > at && c.kind === "build");
     return all.slice(at + 1, end).some((c) => c.kind === "check" && c.unit === card.unit) ? all : [...all.slice(0, end), card, ...all.slice(end)];
   });
-  const common = { city, hint, card, setStage };
+  const common = { city, hint, card, setSign };
   return (
     <>
       {progress}
@@ -48,49 +49,48 @@ export function Learn({ city, hint, items, progress, setStage, onKnown, onMiss, 
   );
 }
 
-type CardProps = { city: City; hint: Hint; card: Card; setStage: (n: ReactNode) => void; next: () => void };
+type CardProps = { city: City; hint: Hint; card: Card; setSign: (w: Writing) => void; next: () => void };
 
-// The word this letter came from, with its piece picked out.
-const Strip = ({ text, unit, city }: { text: string; unit: string; city: City }) => (
-  <p className="strip" lang={city} aria-hidden="true">{pieces(text).map((p, i) => <span key={i} className={unitsOf(p.text).includes(unit) ? "here" : ""}>{p.text}</span>)}</p>
-);
-
-function Meet({ city, hint, card: { item, unit }, setStage, next }: CardProps) {
+function Meet({ city, hint, card: { item, unit }, setSign, next }: CardProps) {
   const kind = kindOf(unit);
-  const piece = pieces(item.text).find((p) => unitsOf(p.text).includes(unit))!;
-  const rest = piece.text.replace(unit, "");
+  const piece = pieces(item.text)[pieceWith(item.text, unit)]!, cut = piece.text.lastIndexOf(unit); // the last one: a join can hold the same sign inside it
+  const rest = piece.text.slice(0, cut), made = piece.text.slice(0, cut + unit.length); // ഫ + ാ = ഫാ, even when the piece goes on to ഫാം
+  const whole = hint === "hi" ? deva(made) : made === piece.text ? piece.sound : roman(made).toLowerCase(), hear = () => clip(city, voiceOf(unit, city, item));
   // Joined letters show what they are made of; marks and endings show what they do to their letter.
   const sum: [string, string][] = kind === "join" ? [...partsOf(unit), unit].map((t) => [t, spell(t, hint)])
-    : kind !== "letter" && rest ? [[rest, spell(rest, hint)], [shown(unit), soundOf(unit, hint)], [piece.text, hint === "hi" ? deva(piece.text) : piece.sound]] : [];
+    : kind !== "letter" && rest ? [[rest, rest.length === 1 ? soundIn(rest, piece, hint) : spell(rest, hint)], [shown(unit), soundOf(unit, hint)], [made, whole]] : [];
   useLayoutEffect(() => {
-    clip(city, clipOf(unit));
-    setStage(<div className="glyph" key={"m" + unit}><b lang={city}>{shown(unit)}</b><Strip text={item.text} unit={unit} city={city} /><button className="hear" onClick={() => clip(city, clipOf(unit))}>Hear it</button></div>);
+    hear();
+    setSign({ text: shown(unit), below: pieces(item.text).map((p) => ({ t: p.text, on: unitsOf(p.text).includes(unit) })) });
   }, []);
   const tip = tipOf(unit);
   return (
     <>
-      <h1 tabIndex={-1}>{TITLE[kind]} <span lang={hint}>{soundOf(unit, hint)}</span>.</h1>
+      <h1 tabIndex={-1}>{TITLE[kind]} <span className="hush" lang={city}>{shown(unit)}</span> <span lang={hint}>{kind === "mark" || kind === "ending" ? whole : soundIn(unit, piece, hint)}</span>.</h1>
       {tip && <p className="lead">{tip}</p>}
       {sum.length > 0 && (
         <ul className="sum">{sum.map(([t, s], i) => <li key={i}><b lang={city}>{t}</b><small lang={hint}>{s}</small></li>)}</ul>
       )}
       <button className="main" onClick={next}>Next</button>
+      <div className="row"><button className="quiet" onClick={hear}>Hear it in the word</button></div>
     </>
   );
 }
 
-function Check({ city, hint, card: { item, unit }, setStage, missed, next }: Omit<CardProps, "card"> & { card: { unit: string; item: { units: string[] } } } & { missed: () => void }) {
-  const [options] = useState(() => mix([unit, ...wrongFor(unit, city, item.units)]));
+function Check({ city, hint, card: { item, unit }, setSign, missed, next }: Omit<CardProps, "card"> & { card: { unit: string; item: { units: string[]; text?: string; audio?: string } } } & { missed: () => void }) {
+  const word = item.text && item.audio ? { text: item.text, audio: item.audio } : undefined;
+  const label = (u: string, h = hint) => (u === unit && word ? soundIn(u, pieces(word.text)[pieceWith(word.text, u)]!, h) : soundOf(u, h));
+  const [options] = useState(() => mix([unit, ...wrongFor(unit, city, item.units, label(unit, "en"))]));
   const [picked, setPicked] = useState("");
-  useLayoutEffect(() => setStage(<div className="glyph" key={"c" + unit}><b lang={city}>{shown(unit)}</b></div>), []);
+  useLayoutEffect(() => setSign({ text: shown(unit), below: [] }), []);
   const right = picked === unit;
   return (
     <>
-      <h1 tabIndex={-1}>What does this say?</h1>
+      <h1 tabIndex={-1}>What does this say? <span className="hush" lang={city}>{shown(unit)}</span></h1>
       <div className="sounds">
         {options.map((u) => (
           <button key={u} lang={hint} className={picked === u ? (right ? "right" : "wrong") : ""} disabled={right}
-            onClick={() => { clip(city, clipOf(u)); setPicked(u); if (u === unit) setTimeout(next, 650); else missed(); }}>{soundOf(u, hint)}</button>
+            onClick={() => { clip(city, voiceOf(u, city, u === unit ? word : undefined)); setPicked(u); if (u === unit) setTimeout(next, 900); else missed(); }}>{label(u)}</button>
         ))}
       </div>
       <p className="note" role="status">{right ? "Yes." : picked && <>That sound is written <b lang={city}>{shown(picked)}</b>. Try again.</>}</p>
@@ -98,7 +98,7 @@ function Check({ city, hint, card: { item, unit }, setStage, missed, next }: Omi
   );
 }
 
-function BuildWord({ city, hint, card: { item }, setStage, last, onMiss, next }: CardProps & { last: boolean; onMiss: (u: string[]) => void }) {
+function BuildWord({ city, hint, card: { item }, setSign, last, onMiss, next }: CardProps & { last: boolean; onMiss: (u: string[]) => void }) {
   const [list] = useState(() => pieces(item.text));
   const [tiles] = useState(() => mix(list.map((_, i) => i)));
   const [used, setUsed] = useState<number[]>([]);
@@ -110,7 +110,7 @@ function BuildWord({ city, hint, card: { item }, setStage, last, onMiss, next }:
     const word = item.text.normalize("NFC").replace(/[\u200b-\u200d]/g, "");
     let end = 0;
     for (const p of list.slice(0, used.length)) end = word.indexOf(p.text, end) + p.text.length;
-    setStage(<div className="glyph word" key={"b" + item.text}><b lang={city}>{word.slice(0, end) || "\u00a0"}</b><p className="slots" aria-hidden="true">{list.map((_, i) => <i key={i} className={i < used.length ? "on" : ""} />)}</p></div>);
+    setSign({ text: word.slice(0, end), whole: word, below: list.map((_, i) => ({ t: "", on: i < used.length })) });
   }, [used]);
   if (!want) return (
     <>
@@ -130,7 +130,7 @@ function BuildWord({ city, hint, card: { item }, setStage, last, onMiss, next }:
             onClick={() => {
               if (list[i]!.text !== want.text) { onMiss(unitsOf(want.text).filter((u) => !unitsOf(list[i]!.text).includes(u))); return setWrong(i); }
               setWrong(-1); setUsed([...used, i]);
-              if (used.length + 1 === list.length) clip(city, item.audio);
+              clip(city, used.length + 1 === list.length ? item.audio : soFarClip(item.text, item.audio, used.length)); // the word grows as you hear it
             }}>{list[i]!.text}</button>
         ))}
       </div>
@@ -139,7 +139,7 @@ function BuildWord({ city, hint, card: { item }, setStage, last, onMiss, next }:
 }
 
 /** Letters missed earlier, asked again. One that is missed here comes back at the end. */
-export function Practice({ city, hint, units, progress, setStage, onMiss, onRight, next }: { city: City; hint: Hint; units: string[]; progress?: ReactNode; setStage: (n: ReactNode) => void; onMiss: (u: string[]) => void; onRight: (u: string) => void; next: () => void }) {
+export function Practice({ city, hint, units, progress, setSign, onMiss, onRight, next }: { city: City; hint: Hint; units: string[]; progress?: ReactNode; setSign: (w: Writing) => void; onMiss: (u: string[]) => void; onRight: (u: string) => void; next: () => void }) {
   const [queue, setQueue] = useState(units);
   const [at, setAt] = useState(0);
   const slipped = useRef(false);
@@ -147,7 +147,7 @@ export function Practice({ city, hint, units, progress, setStage, onMiss, onRigh
   const left = queue.length - at;
   useLayoutEffect(() => {
     slipped.current = false;
-    if (!unit) setStage(<div className="glyph"><p className="recalled" lang={city}>{units.map((u) => <b key={u}>{shown(u)}</b>)}</p></div>);
+    if (!unit) setSign({ text: units.slice(0, 6).map(shown).join("  ") });
   }, [at]);
   if (!unit) return (
     <>
@@ -160,7 +160,7 @@ export function Practice({ city, hint, units, progress, setStage, onMiss, onRigh
     <>
       {progress}
       <div className="card" key={at}>
-        <Check city={city} hint={hint} setStage={setStage} card={{ unit, item: { units } }}
+        <Check city={city} hint={hint} setSign={setSign} card={{ unit, item: { units } }}
           missed={() => { if (slipped.current) return; slipped.current = true; onMiss([unit]); setQueue((q) => [...q, unit]); }}
           next={() => {
             if (!slipped.current && !queue.slice(0, at).includes(unit)) onRight(unit);
@@ -184,7 +184,7 @@ export function Alphabet({ city, hint, known, back }: { city: City; hint: Hint; 
         <section className="group" key={k}>
           <h2>{name}</h2>
           <ul className="abc">{all.filter((u) => kindOf(u) === k).map((u) => (
-            <li key={u}><button className={known.has(u) ? "known" : ""} onClick={() => clip(city, clipOf(u))}><b lang={city}>{shown(u)}</b><small lang={hint}>{soundOf(u, hint)}{known.has(u) && <span className="hush">, learned</span>}</small></button></li>
+            <li key={u}><button className={known.has(u) ? "known" : ""} onClick={() => clip(city, voiceOf(u, city))}><b lang={city}>{shown(u)}</b><small lang={hint}>{soundOf(u, hint)}{known.has(u) && <span className="hush">, learned</span>}</small></button></li>
           ))}</ul>
         </section>
       ))}

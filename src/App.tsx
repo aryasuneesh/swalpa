@@ -8,7 +8,7 @@ import { allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
 import { Aloud, Board, Lesson, Look, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
 import { clip, file, hush, record, say } from "./voice";
-import { ORDER, type Spot } from "./world";
+import { ORDER, type Spot, type Writing } from "./world";
 
 export const CITIES = { ml, kn };
 type City = keyof typeof CITIES;
@@ -38,6 +38,7 @@ export default function App() {
   const street = useRef<StreetHandle>(null);
   const strip = useRef<HTMLUListElement>(null);
   const [stage, setStage] = useState<ReactNode>(null); // the close-up that replaces the street scene
+  const [writing, setWriting] = useState<Writing | null>(null);
   const panel = useRef<HTMLElement>(null);
   const c = CITIES[profile.city];
   const set = (p: Partial<Profile>) => setProfile((old) => ({ ...old, ...p }));
@@ -60,7 +61,7 @@ export default function App() {
   // Each step is a history entry, so the phone's back gesture works.
   const show = (s: Step, v?: Visit) => {
     if (v?.sign) setVisit(v);
-    setStage(null); setMood(s === "won" ? "pleased" : "calm"); hush();
+    setStage(null); setWriting(null); setMood(s === "won" ? "pleased" : "calm"); hush();
     if (s === "letters" || s === "build") setBuilt(0);
     if (s !== "save" && s !== "won") setServed(false);
     setStep(s);
@@ -85,11 +86,12 @@ export default function App() {
   const partial = c.letters.slice(0, built).map((l) => l.glyph.replace("◌", "")).join("");
   const q = QUESTIONS.indexOf(step);
   const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
-  const closeUp = ["warm", "practice", "learn", "more", "look", "aloud", "board"].includes(step);
-  const spot: Spot = making || step === "warm" || step === "learn" || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
-  const place = away ? visit.place : spot === "street" ? here : "tea";
+  const closeUp = ["look", "aloud", "board"].includes(step);
+  const lesson = ["warm", "practice", "learn", "more"].includes(step); // letters are painted on the shop's own board
+  const spot: Spot = lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
+  const place = away ? visit.place : spot === "street" || step === "practice" ? here : "tea";
   const board = PLACES[profile.city][place].sign;
-  const sign = making ? { text: partial, en: done ? undefined : "", lit: done } : spot === "sign" ? { en: "" } : {}; // no English while you are reading
+  const sign = lesson ? { en: "", ...writing } : making ? { text: partial, en: done ? undefined : "", lit: done } : spot === "sign" ? { en: "" } : {}; // no English while you are reading
   useEffect(() => { // keep the place you are walking to in view, but never slide the names away under the mouse
     const box = strip.current, card = box?.children[ORDER.indexOf(here)] as HTMLElement | undefined;
     if (box && card && !box.matches(":hover")) box.scrollTo({ left: card.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -112,7 +114,7 @@ export default function App() {
       </header>
       <main>
         <div ref={stageBox} className={`stage ${closeUp ? "closeUp" : ""}`}>
-          {closeUp ? stage : plain && <p className="plain" lang={profile.city}>{making ? partial : board[0]}</p>}
+          {closeUp ? stage : plain && <p className="plain" lang={profile.city}>{making ? partial : lesson && writing ? writing.text : board[0]}</p>}
           {step === "home" && !plain && <button className="hear" onClick={() => clip(profile.city, `${street.current!.nearest()}/sign`)}>Hear this sign</button>}
         </div>
         <section className="panel" ref={panel} key={step + visit.place}>
@@ -183,11 +185,11 @@ export default function App() {
             </>
           )}
           {step === "alphabet" && <><Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />{!c.checked && <p className="small">{c.language} lines are waiting for a check by a native speaker.</p>}</>}
-          {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setStage={setStage} onMiss={miss} onRight={gotIt} next={() => go("street")} />}
-          {step === "warm" && <Warm {...trip} onMiss={miss} onRight={gotIt} next={() => go(visit.sign.length ? "learn" : "read")} />}
-          {step === "learn" && <Lesson {...trip} step="learn" onKnown={learned} onMiss={miss} next={() => go("read")} />}
+          {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go("street")} />}
+          {step === "warm" && <Warm {...trip} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go(visit.sign.length ? "learn" : "read")} />}
+          {step === "learn" && <Lesson {...trip} setSign={setWriting} step="learn" onKnown={learned} onMiss={miss} next={() => go("read")} />}
           {step === "read" && <ReadSign {...trip} next={() => go(visit.words.length ? "more" : "look")} />}
-          {step === "more" && <Lesson {...trip} step="more" onKnown={learned} onMiss={miss} next={() => go("look")} />}
+          {step === "more" && <Lesson {...trip} setSign={setWriting} step="more" onKnown={learned} onMiss={miss} next={() => go("look")} />}
           {step === "look" && <Look {...trip} onSlip={(i) => setSlips((s) => [...new Set([...s, i])])} next={() => go("aloud")} />}
           {step === "aloud" && <Aloud {...trip} next={() => go("board")} />}
           {step === "board" && <Board {...trip} next={() => { go("talk"); speak(`${visit.place}/${helloOf(visit)}`); }} />}

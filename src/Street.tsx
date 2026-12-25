@@ -1,15 +1,15 @@
-import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import { type PlaceId } from "../content/places.ts";
 import type { Mood } from "./face.ts";
 import type { City } from "./letters.ts";
-import { createWorld, type Spot, type World } from "./world";
+import { createWorld, type Spot, type World, type Writing } from "./world";
 
 export type StreetHandle = { nearest: () => PlaceId };
 type Props = {
   city: City; spot: Spot; place: PlaceId; mood: Mood; served: boolean;
   walking: boolean; // the street belongs to the visitor: hover, drag, arrow keys and clicks move them
   ambling: boolean; // the landing page strolls by itself
-  sign: { text?: string; en?: string; lit?: boolean };
+  sign: Partial<Writing>;
   room: RefObject<HTMLElement | null>; // the part of the page left free for the street
   label: string; onMove: (p: PlaceId) => void; onEnter: (p: PlaceId) => void; onFail: () => void; onLost: () => void; ref?: Ref<StreetHandle>;
 };
@@ -45,11 +45,10 @@ export function Street({ city, spot, place, mood, served, walking, ambling, sign
   useEffect(() => { world?.feel(mood); }, [world, mood]);
   useEffect(() => { world?.serve(served ? place : null); }, [world, served, place]);
   useEffect(() => {
-    if (!world) return;
-    world.paint(place, sign.text, sign.en, sign.lit);
-    return () => world.paint(place);
-  }, [world, place, sign.text, sign.en, sign.lit]);
-  useEffect(() => {
+    world?.paint(place, sign);
+  }, [world, place, JSON.stringify(sign)]);
+  useEffect(() => () => world?.paint(place), [world, place]);
+  useLayoutEffect(() => { // before the next card is drawn, so it never shows, hides and shows again
     if (!world || ambling) return;
     const time = world.go(spot, place), box = room.current!;
     if (!time) return;

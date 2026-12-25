@@ -1,0 +1,35 @@
+// Spells Malayalam or Kannada in Latin letters, sound by sound.
+// Sarvam's chat and transliteration answers sometimes swapped in Hindi words, which would teach the wrong thing.
+// Unicode lays both scripts out in the same order, so one table by offset covers both.
+const C: Record<number, string> = {
+  0x15: "k", 0x16: "kh", 0x17: "g", 0x18: "gh", 0x19: "ng", 0x1a: "ch", 0x1b: "chh", 0x1c: "j", 0x1d: "jh", 0x1e: "nj",
+  0x1f: "t", 0x20: "th", 0x21: "d", 0x22: "dh", 0x23: "n", 0x24: "th", 0x25: "th", 0x26: "d", 0x27: "dh", 0x28: "n",
+  0x2a: "p", 0x2b: "f", 0x2c: "b", 0x2d: "bh", 0x2e: "m", 0x2f: "y", 0x30: "r", 0x31: "r", 0x32: "l", 0x33: "l", 0x34: "zh", 0x35: "v",
+  0x36: "sh", 0x37: "sh", 0x38: "s", 0x39: "h",
+};
+const V: Record<number, string> = { 0x05: "a", 0x06: "aa", 0x07: "i", 0x08: "ee", 0x09: "u", 0x0a: "oo", 0x0b: "ru", 0x0e: "e", 0x0f: "e", 0x10: "ai", 0x12: "o", 0x13: "o", 0x14: "au" };
+const SIGN: Record<number, string> = { 0x3e: "aa", 0x3f: "i", 0x40: "ee", 0x41: "u", 0x42: "oo", 0x43: "ru", 0x46: "e", 0x47: "e", 0x48: "ai", 0x4a: "o", 0x4b: "o", 0x4c: "au", 0x57: "au" };
+const FINAL: Record<number, string> = { 0x7a: "n", 0x7b: "n", 0x7c: "r", 0x7d: "l", 0x7e: "l", 0x7f: "k" };
+
+export function roman(text: string) {
+  const s = [...text.normalize("NFC").replace(/[\u200b-\u200d]/g, "")];
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const cp = s[i]!.codePointAt(0)!;
+    const ml = cp >= 0xd00 && cp <= 0xd7f;
+    if (!ml && !(cp >= 0xc80 && cp <= 0xcff)) { out += s[i]; continue; }
+    const o = cp & 0x7f;
+    const next = s[i + 1]?.codePointAt(0) ?? 0;
+    const inWord = (next >= 0xd00 && next <= 0xd7f) || (next >= 0xc80 && next <= 0xcff);
+    const voiced = ml && o === 0x1f && s[i - 2] === "ണ" && s[i - 1] === "്"; // written nt, spoken nd
+    if (C[o]) out += (voiced ? "d" : C[o]) + (inWord && (SIGN[next & 0x7f] || (next & 0x7f) === 0x4d) ? "" : "a");
+    else if (o === 0x4d) out += ml && !inWord ? "u" : ""; // a final chandrakkala is a short u in Malayalam
+    else if (o === 0x02) out += !ml && inWord && !/^[pfbm]/.test(C[next & 0x7f] ?? "m") ? "n" : "m";
+    else out += V[o] ?? SIGN[o] ?? FINAL[o] ?? "";
+  }
+  return out
+    .replace(/(ch|th|sh)\1/g, (_, d: string) => d[0] + d)
+    .replace(/(nj|ng)\1/g, "$1")
+    .replace(/njch/g, "nch").replace(/ngk/g, "nk")
+    .replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+}

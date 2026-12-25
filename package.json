@@ -6,7 +6,9 @@
     "dev": "vite",
     "worker": "wrangler dev --port 8787",
     "build": "tsc --noEmit && vite build",
-    "audio": "node --env-file=.env scripts/make-audio.mjs"
+    "audio": "node --env-file=.env scripts/make-audio.mjs",
+    "check:api": "node scripts/check-api.mjs",
+    "check": "node scripts/check-rules.mjs"
   },
   "license": "ISC",
   "type": "module",
@@ -20,6 +22,7 @@
     "sarvamai": "^1.1.25"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

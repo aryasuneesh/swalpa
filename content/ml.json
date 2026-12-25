@@ -1,0 +1,22 @@
+{
+  "code": "ml-IN",
+  "city": "Kochi",
+  "language": "Malayalam",
+  "checked": false,
+  "voice": "sreejith_ml_customer",
+  "teacher": "nimisha_ml_companion",
+  "shop": { "id": "tea", "name": "tea shop", "item": "tea", "price": 12 },
+  "sign": { "text": "ചായ", "roman": "chaaya", "en": "Tea", "hi": "चाय" },
+  "letters": [
+    { "id": "cha", "glyph": "ച", "say": "ച", "roman": "cha", "en": "as in chalk", "hi": "च" },
+    { "id": "aa", "glyph": "◌ാ", "say": "ആ", "roman": "aa", "en": "stretches the letter before it", "hi": "◌ा" },
+    { "id": "ya", "glyph": "യ", "say": "യ", "roman": "ya", "en": "as in yum", "hi": "य" }
+  ],
+  "greeting": { "id": "greeting", "text": "എന്താ വേണ്ടത്?", "roman": "Enthaa vendathu?", "en": "What would you like?", "hi": "क्या चाहिए?" },
+  "phrases": [
+    { "id": "one", "text": "ഒരു ചായ", "roman": "Oru chaaya", "en": "One tea", "hi": "एक चाय" },
+    { "id": "less", "text": "മധുരം കുറച്ച്", "roman": "Madhuram kurachu", "en": "Less sugar", "hi": "मीठा कम" },
+    { "id": "howmuch", "text": "എത്രയായി?", "roman": "Ethrayaayi?", "en": "How much is it?", "hi": "कितना हुआ?" }
+  ],
+  "demoReply": { "id": "reply", "text": "ദാ, ചായ.", "roman": "Daa, chaaya.", "en": "Here, your tea.", "hi": "लीजिए, चाय।" }
+}

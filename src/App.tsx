@@ -356,10 +356,12 @@ function Talk({ profile, serve, setTalking, leave }: { profile: Profile; serve: 
       <h1 tabIndex={-1} className="hush">{c.sign.en} shop conversation</h1>
       <div className="line" aria-live="polite"><Caption line={line} profile={profile} who="Shopkeeper" /><button className="quiet" onClick={() => (last.current ? play(last.current) : clip(profile.city, "greeting"))}>Hear again</button></div>
       {heard && <p className="heardYou">You said <b lang={profile.city}>{heard}</b></p>}
+      <div className="ask"><h2>Say these to the shopkeeper</h2><p>{done.length} of {c.phrases.length}</p></div>
       <ul className="goals">
         {c.phrases.map((p) => (
           <li key={p.id} className={done.includes(p.id) ? "done" : ""}>
-            <button onClick={() => clip(profile.city, "p-" + p.id)}><i aria-hidden="true" /><span><strong lang={profile.hint}>{p[profile.hint]}</strong><small>{profile.speaks ? p.text : p.roman}</small></span><em>{done.includes(p.id) ? "Done" : "Hear it"}</em></button>
+            <button onClick={() => clip(profile.city, "p-" + p.id)}><span><strong lang={profile.hint}>{p[profile.hint]}</strong><i aria-hidden="true" />{done.includes(p.id) && <span className="hush">, said</span>}<small lang={profile.speaks ? profile.city : undefined}>{profile.speaks ? p.text : p.roman}</small></span>
+              <em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>Hear it</em></button>
           </li>
         ))}
       </ul>

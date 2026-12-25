@@ -1,6 +1,6 @@
 // The shopfront. Drawn from photos of ordinary streets in Kochi and Bengaluru:
 // tin and acrylic boards, roller shutters, steel pots, ribbed glasses, biscuit jars, a payment stand.
-export type SceneProps = { city: "ml" | "kn"; sign: string; en: string; lit: boolean; open: boolean; served?: boolean; talking?: boolean; label: string };
+export type SceneProps = { city: "ml" | "kn"; sign: string; en: string; lit: boolean; open: boolean; served?: boolean; talking?: boolean; current: boolean; label: string };
 
 const Jar = ({ x, fill, lid }: { x: number; fill: string; lid: string }) => (
   <g transform={`translate(${x} 0)`}>
@@ -12,16 +12,16 @@ const Jar = ({ x, fill, lid }: { x: number; fill: string; lid: string }) => (
   </g>
 );
 
-export default function Scene({ city, sign, en, lit, open, served, talking, label }: SceneProps) {
+export default function Scene({ city, sign, en, lit, open, served, talking, current, label }: SceneProps) {
   const ml = city === "ml";
   return (
-    <svg className={`scene ${city} ${lit ? "lit" : ""} ${open ? "open" : ""} ${talking ? "talking" : ""} ${served ? "hasOrder" : ""}`} viewBox="0 0 800 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
+    <svg className={`scene ${city} ${lit ? "lit" : ""} ${open ? "open" : ""} ${talking ? "talking" : ""} ${served ? "hasOrder" : ""} ${current ? "current" : ""}`} aria-hidden={!current} viewBox="0 0 800 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
       <defs>
-        <clipPath id="door"><rect x="130" y="238" width="540" height="272" /></clipPath>
-        <pattern id="slats" width="20" height="17" patternUnits="userSpaceOnUse">
+        <clipPath id={`door-${city}`}><rect x="130" y="238" width="540" height="272" /></clipPath>
+        <pattern id={`slats-${city}`} width="20" height="17" patternUnits="userSpaceOnUse">
           <rect width="20" height="17" className="slat" /><rect width="20" height="4" fill="#fff" opacity=".28" /><rect y="14" width="20" height="3" fill="#000" opacity=".16" />
         </pattern>
-        <pattern id="tiles" width="34" height="26" patternUnits="userSpaceOnUse">
+        <pattern id={`tiles-${city}`} width="34" height="26" patternUnits="userSpaceOnUse">
           <rect width="34" height="26" fill="#a9563b" /><path d="M0 0v18a17 8 0 0 0 34 0V0" fill="#bd6748" /><path d="M0 18a17 8 0 0 0 34 0" fill="none" stroke="#7c3a27" strokeWidth="2" />
         </pattern>
       </defs>
@@ -30,7 +30,7 @@ export default function Scene({ city, sign, en, lit, open, served, talking, labe
       <rect width="800" height="610" className="wall" />
       {ml ? (
         <>
-          <rect y="0" width="800" height="52" fill="url(#tiles)" />
+          <rect y="0" width="800" height="52" fill={`url(#tiles-${city})`} />
           <rect y="52" width="800" height="9" fill="#5a4a40" />
           {[24, 704].map((x) => (
             <g key={x} transform={`translate(${x} 262)`}>
@@ -50,7 +50,7 @@ export default function Scene({ city, sign, en, lit, open, served, talking, labe
       <path d="M0 96C180 118 260 92 420 106S700 92 800 112" fill="none" stroke="#33393b" strokeWidth="2.5" opacity=".55" />
 
       {/* inside */}
-      <g clipPath="url(#door)">
+      <g clipPath={`url(#door-${city})`}>
         <rect x="130" y="238" width="540" height="272" className="inside" />
         <rect x="300" y="249" width="200" height="7" rx="3.5" fill="#fffef2" />
         <rect x="150" y="334" width="500" height="8" fill="#6b5442" />
@@ -92,7 +92,7 @@ export default function Scene({ city, sign, en, lit, open, served, talking, labe
           )}
         </g>
       </g>
-      <g clipPath="url(#door)"><g className="shutter"><rect x="130" y="238" width="540" height="272" fill="url(#slats)" /><rect x="130" y="494" width="540" height="16" fill="#59686e" /><rect x="372" y="484" width="56" height="8" rx="4" fill="#39464b" /></g></g>
+      <g clipPath={`url(#door-${city})`}><g className="shutter"><rect x="130" y="238" width="540" height="272" fill={`url(#slats-${city})`} /><rect x="130" y="494" width="540" height="16" fill="#59686e" /><rect x="372" y="484" width="56" height="8" rx="4" fill="#39464b" /></g></g>
       <rect x="122" y="228" width="556" height="12" fill="#4b5659" /><rect x="120" y="232" width="10" height="280" fill="#6d7a7d" /><rect x="670" y="232" width="10" height="280" fill="#6d7a7d" />
 
       {/* counter */}

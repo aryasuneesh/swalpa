@@ -56,7 +56,6 @@ export default function App() {
     return () => clearInterval(t);
   }, [step, hero]);
   const shown = step === "home" ? hero : profile.city;
-  const sc = CITIES[shown];
   const making = step === "letters" || step === "build";
   const done = built === c.letters.length;
   const partial = c.letters.slice(0, built).map((l) => l.glyph.replace("◌", "")).join("");
@@ -71,8 +70,13 @@ export default function App() {
       </header>
       <main>
         <div className="stage">
-          <Scene city={shown} sign={making ? partial : sc.sign.text} en={making && !done ? "" : sc.sign.en.toUpperCase()} lit={!making || done} open={(!making || done) && step !== "read"} served={served} talking={talking}
-            label={`A ${sc.shop.name} in ${sc.city}`} />
+          {(["ml", "kn"] as const).map((k) => {
+            const x = CITIES[k];
+            return (
+              <Scene key={k} city={k} current={k === shown} sign={making ? (k === shown ? partial : "") : x.sign.text} en={making && !done ? "" : x.sign.en.toUpperCase()} lit={!making || done}
+                open={(!making || done) && step !== "read"} served={served} talking={talking} label={`A ${x.shop.name} in ${x.city}`} />
+            );
+          })}
           {step === "home" && <button className="hear" onClick={() => { clip(shown, "sign"); setHero(shown); }}>Hear this sign</button>}
         </div>
         <section className="panel" ref={panel} key={step}>
@@ -187,13 +191,15 @@ function Build({ city, hint, built, setBuilt, next }: { city: City; hint: Hint; 
   const c = CITIES[city];
   const [tiles] = useState(() => [...c.letters].sort((a, b) => a.roman.localeCompare(b.roman) || 0).reverse());
   const [wrong, setWrong] = useState("");
+  const [missed, setMissed] = useState<(typeof c.letters)[number] | null>(null);
+  const name = (l: (typeof c.letters)[number]) => <strong lang={hint}>{hint === "hi" ? l.hi : l.roman}</strong>;
   const want = c.letters[built];
   const attaches = want?.glyph.startsWith("◌");
   return (
     <>
       <h1 tabIndex={-1}>{want ? "Now paint the sign." : `You just read “${c.sign.en.toLowerCase()}”.`}</h1>
       <p className="lead" aria-live="polite">
-        {want ? <>Find <strong lang={hint}>{hint === "hi" ? want.hi : want.roman}</strong>{attaches ? ". It joins the letter before it." : "."}</> : <><span lang={city}>{c.sign.text}</span> is <strong lang={hint}>{hint === "hi" ? c.sign.hi : c.sign.roman}</strong>. The shop is open.</>}
+        {want ? <>{missed && <>That one is {name(missed)}. </>}Find {name(want)}{attaches ? ". It joins the letter before it." : "."}</> : <><span lang={city}>{c.sign.text}</span> is <strong lang={hint}>{hint === "hi" ? c.sign.hi : c.sign.roman}</strong>. The shop is open.</>}
       </p>
       {want ? (
         <div className="tiles" style={{ gridTemplateColumns: `repeat(${c.letters.length === 3 ? 3 : 2}, 1fr)` }}>
@@ -203,7 +209,8 @@ function Build({ city, hint, built, setBuilt, next }: { city: City; hint: Hint; 
               <button key={l.id} lang={city} disabled={used} className={wrong === l.id ? "wrong" : ""} aria-label={l.roman} onAnimationEnd={() => setWrong("")}
                 onClick={() => {
                   clip(city, "l-" + l.id);
-                  if (l !== want) return setWrong(l.id);
+                  if (l !== want) { setMissed(l); return setWrong(l.id); }
+                  setMissed(null);
                   setWrong("");
                   setBuilt(built + 1);
                   if (built + 1 === c.letters.length) setTimeout(() => clip(city, "sign"), 700);
@@ -283,7 +290,10 @@ function Mic({ label, busy, onAudio, onFail }: { label: string; busy: boolean; o
   // Tap to start, tap to stop: easier than holding, and works with a keyboard.
   return (
     <button className={`mic ${on ? "on" : ""}`} disabled={busy} aria-pressed={on} onClick={() => (on ? end() : begin())}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+      <span className="icons" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className={on ? "" : "shown"}><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" /></svg>
+        <svg viewBox="0 0 24 24" className={on ? "shown" : ""}><rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor" /></svg>
+      </span>
       {busy ? "Listening back…" : on ? "Tap when you finish" : label}
     </button>
   );

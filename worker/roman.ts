@@ -12,7 +12,8 @@ const SIGN: Record<number, string> = { 0x3e: "aa", 0x3f: "i", 0x40: "ee", 0x41: 
 const FINAL: Record<number, string> = { 0x7a: "n", 0x7b: "n", 0x7c: "r", 0x7d: "l", 0x7e: "l", 0x7f: "k" };
 
 export function roman(text: string) {
-  const s = [...text.normalize("NFC").replace(/[\u200b-\u200d]/g, "")];
+  // Malayalam writes the t in "station", "meter" and "ente" with റ.
+  const s = [...text.normalize("NFC").replace(/[\u200b-\u200d]/g, "").replace(/സ്റ്റ/g, "സ്ട").replace(/റ്റ/g, "ട്ട").replace(/ന്റ/g, "ന്ട")];
   let out = "";
   for (let i = 0; i < s.length; i++) {
     const cp = s[i]!.codePointAt(0)!;
@@ -23,7 +24,7 @@ export function roman(text: string) {
     const inWord = (next >= 0xd00 && next <= 0xd7f) || (next >= 0xc80 && next <= 0xcff);
     // Malayalam writes t but says d after ണ്, and for a single ട inside a word.
     const prev = s[i - 1]?.codePointAt(0) ?? 0;
-    const soft = ml && o === 0x1f && prev >= 0xd00 && prev <= 0xd7f && (next & 0x7f) !== 0x4d && (s[i - 1] !== "്" || s[i - 2] === "ണ");
+    const soft = ml && o === 0x1f && prev >= 0xd00 && prev <= 0xd7f && ((next & 0x7f) !== 0x4d || !/[\u0d15-\u0d3a]/.test(s[i + 2] ?? "")) && (s[i - 1] !== "്" || s[i - 2] === "ണ");
     const afterNN = ml && o === 0x1f && s[i - 1] === "്" && s[i - 2] === "ണ";
     const voiced = soft || afterNN;
     if (C[o]) out += (voiced ? "d" : C[o]) + (inWord && (SIGN[next & 0x7f] || (next & 0x7f) === 0x4d) ? "" : "a");
@@ -36,4 +37,15 @@ export function roman(text: string) {
     .replace(/(nj|ng)\1/g, "$1")
     .replace(/njch/g, "nch").replace(/ngk/g, "nk")
     .replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+}
+
+// Splits a word into the pieces a reader sounds out: a letter with everything attached to it.
+export function pieces(text: string) {
+  const found = text.normalize("NFC").replace(/[\u200b-\u200d]/g, "").match(/[\u0d15-\u0d3a](?:\u0d4d[\u0d15-\u0d3a])*[\u0d3e-\u0d4d\u0d57\u0d02\u0d03]*[\u0d7a-\u0d7f]?|[\u0d05-\u0d14][\u0d02\u0d7a-\u0d7f]?|[\u0c95-\u0cb9](?:\u0ccd[\u0c95-\u0cb9])*[\u0cbe-\u0ccd\u0cd5\u0cd6\u0c82]*|[\u0c85-\u0c94]\u0c82?|\s+/g) ?? [];
+  return found.map((p, i) => {
+    let sound = roman(p).toLowerCase();
+    if (/^ട(?!്.)/.test(p) && i > 0 && found[i - 1]!.trim()) sound = sound.replace(/^t/, "d");
+    if (p.endsWith("ಂ") && /^[^ಪ-ಮ\s]/.test(found[i + 1] ?? "")) sound = sound.replace(/m$/, "n");
+    return { text: p.trim(), sound };
+  }).filter((p) => p.text);
 }

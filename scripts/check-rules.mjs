@@ -1,11 +1,13 @@
 // Free, offline checks: npm run check
 import assert from "node:assert";
 import { readFileSync, existsSync } from "node:fs";
-import { roman } from "../worker/roman.ts";
-import { readsSign } from "../worker/match.ts";
+import { roman, pieces } from "../worker/roman.ts";
+import { reads } from "../worker/match.ts";
+import { META, PLACES } from "../content/places.ts";
 const known = {
   "പന്ത്രണ്ട് രൂപ": "Panthrandu roopa", "എന്താ വേണ്ടത്?": "Enthaa vendathu?", "ചായ": "Chaaya", "മരുന്ന്": "Marunnu", "പഴം": "Pazham",
   "പഞ്ചസാര കുറച്ച്": "Panchasaara kuracchu", "ഞാൻ": "Njaan", "എടുക്കാം": "Edukkaam", "ഓട്ടോ": "Otto", "ടോക്കൺ": "Tokkan", "ഇപ്പോൾ": "Ippol",
+  "ഓട്ടോ സ്റ്റാൻഡ്": "Otto staandu", "കാക്കനാട്": "Kaakkanaadu", "മീറ്റർ": "Meettar", "ഫോർട്ട് കൊച്ചി": "Forttu kocchi",
   "ಒಂದು ಕಾಫಿ": "Ondu kaafi", "ಇಪ್ಪತ್ತು ರೂಪಾಯಿ": "Ippatthu roopaayi", "ಏನು ಬೇಕು?": "Enu beku?", "ಸಕ್ಕರೆ ಕಡಿಮೆ": "Sakkare kadime", "ಹಣ್ಣು": "Hannu",
 };
 for (const [t, r] of Object.entries(known)) assert.equal(roman(t), r);
@@ -13,7 +15,18 @@ for (const lang of ["ml", "kn"]) {
   const c = JSON.parse(readFileSync(`content/${lang}.json`, "utf8"));
   assert.equal(c.letters.map((l) => l.glyph.replace("◌", "")).join(""), c.sign.text, "letters must build the sign");
   for (const id of [...c.letters.map((l) => "l-" + l.id), ...c.phrases.map((p) => "p-" + p.id), "sign", "greeting", "reply"]) assert(existsSync(`public/audio/${lang}/${id}.mp3`), `${lang} ${id} audio missing`);
-  assert(readsSign(c.sign.text + ".", c.sign) && !readsSign("", c.sign) && !readsSign(c.greeting.text, c.sign));
+  assert(reads(c.sign.text + ".", c.sign.text) && !reads("", c.sign.text) && !reads(c.greeting.text, c.sign.text));
+  for (const { id } of META) {
+    const p = PLACES[lang][id];
+    assert.deepEqual([p.words.length, p.board.length, p.goals.length, p.asks.length], [6, 5, 3, 2], `${lang} ${id} shape`);
+    assert(p.asks.every(([row]) => p.board[row]) && (!p.prices || p.prices.length === 5), `${lang} ${id} board`);
+    for (const f of ["sign", "greet", ...p.words.map((_, i) => "w" + i), ...p.board.map((_, i) => "b" + i), ...p.goals.map((_, i) => "g" + i)]) assert(existsSync(`public/audio/${lang}/${id}/${f}.mp3`), `${lang} ${id} ${f} audio missing`);
+    for (const line of [p.sign, ...p.words, ...p.board]) {
+      assert(line.length === 3 && line.every((t) => t.trim()), `${lang} ${id} has an empty line`);
+      assert.equal(pieces(line[0]).map((x) => x.text).join(""), line[0].normalize("NFC").replace(/[\s\u200b-\u200d]/g, ""), "pieces must rebuild the word");
+    }
+    for (const w of p.words) for (const o of p.words) assert.equal(reads(o[0], w[0]), o === w, `${lang} ${id}: hearing ${o[0]} for ${w[0]}`);
+  }
   for (const l of [c.greeting, c.demoReply, ...c.phrases, c.sign]) console.log(lang, l.text, "|", roman(l.text), "| content says", l.roman);
 }
 console.log("all rules pass");

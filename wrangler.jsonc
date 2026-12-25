@@ -3,7 +3,7 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "vars": { "ORIGINS": "https://aryasuneesh.github.io,http://localhost:5173", "DAILY_TURNS": "120", "VISITOR_TURNS": "30" },
+  "vars": { "ORIGINS": "https://aryasuneesh.github.io,http://localhost:5173", "DAILY_TURNS": "300", "VISITOR_TURNS": "80" },
   "durable_objects": { "bindings": [{ "name": "CAP", "class_name": "Cap" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cap"] }]
 }

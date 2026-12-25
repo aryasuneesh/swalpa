@@ -21,6 +21,7 @@ await Promise.all(["ml", "kn"].map(async (lang) => {
       ...p.words.map((w, i) => ({ id: `${id}/w${i}`, text: w[0], speaker: c.teacher, pace: 0.85 })),
       ...p.board.map((w, i) => ({ id: `${id}/b${i}`, text: w[0], speaker: c.teacher, pace: 0.9 })),
       { id: `${id}/greet`, text: p.greet[0], speaker: c.voice, pace: 1 },
+      { id: `${id}/back`, text: p.back[0], speaker: c.voice, pace: 1 },
       ...p.goals.map((w, i) => ({ id: `${id}/g${i}`, text: w[0], speaker: c.teacher, pace: 0.9 })),
     ]),
   ].filter((l) => redo.includes(`${lang}/${l.id}`) || !existsSync(`public/audio/${lang}/${l.id}.mp3`));

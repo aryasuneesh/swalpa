@@ -9,6 +9,7 @@
     "audio": "node --env-file=.env scripts/make-audio.mjs",
     "check:api": "node scripts/check-api.mjs",
     "check:places": "node scripts/check-places.mjs",
+    "check:prices": "node scripts/check-prices.mjs",
     "check": "node scripts/check-rules.mjs"
   },
   "license": "ISC",

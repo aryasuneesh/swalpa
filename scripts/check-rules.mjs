@@ -3,8 +3,13 @@ import assert from "node:assert";
 import { readFileSync, existsSync } from "node:fs";
 import { roman, pieces } from "../worker/roman.ts";
 import { reads } from "../worker/match.ts";
+import { pricesOf, totalOf } from "../worker/prices.ts";
 import { META, PLACES } from "../content/places.ts";
 import { allUnits, clipOf, plan, soundOf, unitsOf, wrongFor } from "../src/letters.ts";
+const bakery = pricesOf("bakery", PLACES.ml.bakery), row = (l, name) => l.findIndex((x) => x[0].startsWith(name)) + 1;
+assert.equal(totalOf(`${row(bakery, "Egg puff")}x2`, bakery).total, 40);
+assert.equal(totalOf(`${row(bakery, "Egg puff")}x3, ${row(bakery, "Halwa")}x0.5`, bakery).total, 100);
+assert(!totalOf("", bakery) && !totalOf("99x1", bakery));
 const known = {
   "പന്ത്രണ്ട് രൂപ": "Panthrandu roopa", "എന്താ വേണ്ടത്?": "Enthaa vendathu?", "ചായ": "Chaaya", "മരുന്ന്": "Marunnu", "പഴം": "Pazham",
   "പഞ്ചസാര കുറച്ച്": "Panchasaara kuracchu", "ഞാൻ": "Njaan", "എടുക്കാം": "Edukkaam", "ഓട്ടോ": "Otto", "ടോക്കൺ": "Tokkan", "ഇപ്പോൾ": "Ippol",
@@ -26,13 +31,17 @@ for (const lang of ["ml", "kn"]) {
   }
   for (const { id } of META) {
     const p = PLACES[lang][id];
+    const list = pricesOf(id, p), names = list.map((x) => x[0].toLowerCase());
+    assert(new Set(names).size === names.length && list.every((x) => x[1] > 0), `${lang} ${id} lists a price twice`);
+    const redo = plan(lang, id, () => false, [5, 2, 4]).asks;
+    assert.deepEqual([...redo].sort(), [2, 4, 5], `${lang} ${id} must ask missed labels again`);
     const l = plan(lang, id, () => false), taught = [...l.sign, ...l.words.flatMap((w) => w.units)];
     assert(new Set(taught).size === taught.length, "a letter is taught once per visit");
     for (const t of [p.sign, ...l.asks.map((i) => p.words[i]), ...l.aloud.map((i) => p.words[i])]) assert(unitsOf(t[0]).every((u) => taught.includes(u)), `${lang} ${id} asks for ${t[0]} before teaching it`);
     assert(!plan(lang, id, () => true).words.length && new Set(l.asks).size === 3 && new Set(l.aloud).size === 2);
     assert.deepEqual([p.words.length, p.board.length, p.goals.length, p.asks.length], [6, 5, 3, 2], `${lang} ${id} shape`);
     assert(p.asks.every(([row]) => p.board[row]) && (!p.prices || p.prices.length === 5), `${lang} ${id} board`);
-    for (const f of ["sign", "greet", ...p.words.map((_, i) => "w" + i), ...p.board.map((_, i) => "b" + i), ...p.goals.map((_, i) => "g" + i)]) assert(existsSync(`public/audio/${lang}/${id}/${f}.mp3`), `${lang} ${id} ${f} audio missing`);
+    for (const f of ["sign", "greet", "back", ...p.words.map((_, i) => "w" + i), ...p.board.map((_, i) => "b" + i), ...p.goals.map((_, i) => "g" + i)]) assert(existsSync(`public/audio/${lang}/${id}/${f}.mp3`), `${lang} ${id} ${f} audio missing`);
     for (const line of [p.sign, ...p.words, ...p.board]) {
       assert(line.length === 3 && line.every((t) => t.trim()), `${lang} ${id} has an empty line`);
       assert.equal(pieces(line[0]).map((x) => x.text).join(""), line[0].normalize("NFC").replace(/[\s\u200b-\u200d]/g, ""), "pieces must rebuild the word");

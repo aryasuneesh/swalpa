@@ -260,7 +260,7 @@ function Order({ city, profile, served, say, reply, again, next }: { city: City;
 }
 
 const PROBLEM: Record<string, string> = {
-  offline: "We can't reach the shop right now. Check your connection and try again.",
+  offline: "We couldn't reach the shopkeeper. Please try again in a moment.",
   busy: "That didn't go through. Please try once more.",
   limit: "Today's free conversations are used up. They come back tomorrow.",
   mic: "Your microphone is off. Allow it in your browser, or type instead.",

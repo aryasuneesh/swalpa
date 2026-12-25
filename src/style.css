@@ -1,6 +1,6 @@
-/* Free stand-ins: TeX Gyre Adventor for ITC Avant Garde Gothic, Cooper* for Cooper BT. Licences are in src/fonts. */
-@font-face { font-family: "Adventor"; src: url("./fonts/adventor-regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Adventor"; src: url("./fonts/adventor-bold.otf") format("opentype"); font-weight: 600 700; font-display: swap; }
+/* Text: Alte Haas Grotesk (freeware, must travel with its licence note, also served from /fonts). Headings: Cooper* (OFL). Licences are in src/fonts. */
+@font-face { font-family: "Alte Haas"; src: url("./fonts/AlteHaasGroteskRegular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Alte Haas"; src: url("./fonts/AlteHaasGroteskBold.ttf") format("truetype"); font-weight: 600 700; font-display: swap; }
 @font-face { font-family: "Cooper"; src: url("./fonts/cooper.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 :root {
   --ink: #20292c; --soft: #56646a; --page: #f3f6f5; --card: #fff; --edge: #cbd5d6;
@@ -8,13 +8,13 @@
   --lift: 0 0 0 1px oklch(0 0 0 / .06), 0 1px 2px -1px oklch(0 0 0 / .06), 0 2px 4px 0 oklch(0 0 0 / .04);
   --lift-hover: 0 0 0 1px oklch(0 0 0 / .08), 0 1px 2px -1px oklch(0 0 0 / .08), 0 2px 4px 0 oklch(0 0 0 / .06);
   --swap: cubic-bezier(.2, 0, 0, 1);
-  font: 400 18px/1.5 "Adventor", "Anek Malayalam Variable", "Anek Kannada Variable", "Anek Devanagari Variable", system-ui, sans-serif;
+  font: 400 18px/1.5 "Alte Haas", "Anek Malayalam Variable", "Anek Kannada Variable", "Anek Devanagari Variable", system-ui, sans-serif;
   color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; margin: 0; }
 [lang="ml"] { font-family: "Anek Malayalam Variable", sans-serif; line-height: 1.6; }
 [lang="kn"] { font-family: "Anek Kannada Variable", sans-serif; line-height: 1.6; }
-[lang="hi"] { font-family: "Anek Devanagari Variable", "Adventor", sans-serif; }
+[lang="hi"] { font-family: "Anek Devanagari Variable", "Alte Haas", sans-serif; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale .15s ease-out; }
 button:disabled { cursor: default; }
@@ -170,7 +170,7 @@ input:not([type="radio"]) { width: 100%; min-height: 56px; margin-top: 8px; padd
 .signText { font-size: 92px; font-weight: 620; fill: #66757a; }
 .ml .signText { font-family: "Anek Malayalam Variable"; } .kn .signText { font-family: "Anek Kannada Variable"; font-size: 76px; } .kn .signEn { font-size: 21px; }
 .lit .signText { fill: var(--letter); }
-.signEn { font: 700 24px "Adventor"; letter-spacing: .06em; fill: var(--en); }
+.signEn { font: 700 24px "Alte Haas"; letter-spacing: .06em; fill: var(--en); }
 .shutter { transition: opacity .15s ease-out; }
 .open .shutter { opacity: 0; }
 .served { opacity: 0; transition: opacity .3s ease-out; }

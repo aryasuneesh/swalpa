@@ -40,4 +40,4 @@ The Malayalam and Kannada lines have not yet been checked by native speakers.
 
 ## Fonts
 
-Headings use Cooper* (SIL Open Font License). Text uses TeX Gyre Adventor (GUST Font License). Malayalam, Kannada and Hindi use Anek (SIL Open Font License). Licences are in `src/fonts`.
+Headings use Cooper* (SIL Open Font License). Text uses Alte Haas Grotesk by Yann Le Coroller (freeware, distributed with its licence note). Malayalam, Kannada and Hindi use Anek (SIL Open Font License). Licences are in `src/fonts`.

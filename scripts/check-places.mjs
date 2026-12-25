@@ -10,14 +10,14 @@ const jobs = Object.entries(PLACES).flatMap(([city, ps]) => META.filter((m) => !
   : ps[id].goals.map((g, i) => ({ city, place: id, text: g[0], want: "g" + i }))));
 const total = jobs.length;
 let bad = 0;
-await Promise.all(Array.from({ length: 8 }, async () => {
+await Promise.all(Array.from({ length: 3 }, async () => {
   for (let j; (j = jobs.shift());) {
     const f = new FormData();
     f.set("city", j.city); f.set("place", j.place);
     if (j.word) { f.set("word", j.word); f.set("audio", new File([readFileSync(`public/audio/${j.city}/${j.place}/${j.word}.mp3`)], "a.mp3", { type: "audio/mpeg" })); }
     else f.set("text", j.text);
     const r = await (await fetch(url + (j.word ? "/read" : "/turn"), { method: "POST", body: f, headers: { Origin: "http://localhost:5173" } })).json();
-    const ok = j.word ? r.ok : r.line?.done.includes(j.want);
+    const ok = j.word ? r.ok : r.line?.done.includes(j.want) && !r.lost; // a correct line must never puzzle the shopkeeper
     if (!ok) bad++;
     if (!ok || !j.word) console.log(ok ? "ok  " : "FAIL", j.city, j.place, j.want, "|", j.text ?? "", "|", r.error ?? (j.word ? r.heard : `${r.line.text} = ${r.line.meaning} [${r.line.done}]`));
   }

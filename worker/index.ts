@@ -41,11 +41,12 @@ const positions = (v: unknown, max: number) => [...new Set(String(v ?? "").match
 const schema = {
   type: "object",
   additionalProperties: false,
-  required: ["said_1", "said_2", "said_3", "order", "rupees", "text", "meaning"],
+  required: ["said_1", "said_2", "said_3", "unclear", "order", "rupees", "text", "meaning"],
   properties: {
     said_1: { type: "boolean" },
     said_2: { type: "boolean" },
     said_3: { type: "boolean" },
+    unclear: { type: "boolean" }, // the person looks puzzled
     order: { type: "string" },
     rupees: { type: "integer" }, // decided before the reply is written
     text: { type: "string" },
@@ -74,6 +75,7 @@ Return JSON. Judge said_1 to said_3 by meaning, only from their latest words, in
 - said_1: true if they said something like "${p.goals[0]![0]}" (${p.goals[0]![1]}), or said yes when you had just offered exactly that
 - said_2: true if they said something like "${p.goals[1]![0]}" (${p.goals[1]![1]})
 - said_3: true if they said something like "${p.goals[2]![0]}" (${p.goals[2]![1]})
+- unclear: true only if their latest words make no sense here or have nothing to do with your job. Greetings, thanks and small talk are clear
 - order: everything they have asked for in the whole conversation, as row number x quantity from the price list, like "2x1" or "4x3, 7x0.5". Choose the plain item unless they named a special kind. Less or no sugar, less ice or less spice changes an item already in the order, so it never adds a row or a quantity. If they only ask what something costs, use that row x1. Leave it empty if nothing on the list fits
 - rupees: the amount you are about to say, or 0 if your reply has no price
 - text: your reply in ${c.language} script
@@ -154,14 +156,14 @@ export default {
       // Only a wrong amount costs a second call. The fruit seller may already have taken ten rupees off.
       if (sum && sum.total !== line.rupees && !(meta.id === "fruit" && sum.total - 10 === line.rupees)) {
         const fixed = await reply(`\n\nThe price has been worked out for you: ${sum.lines} comes to exactly ${sum.total} rupees. Say ${sum.total} rupees and no other amount.`);
-        line = { ...fixed, said_1: line.said_1, said_2: line.said_2, said_3: line.said_3 };
+        line = { ...fixed, said_1: line.said_1, said_2: line.said_2, said_3: line.said_3, unclear: line.unclear };
       }
       if (typeof line.text !== "string" || !line.text || line.text.length > 200) throw new Error("bad reply");
       line.text = line.text.trim();
 
       const voice = await sarvam.textToSpeech.convert({ model: "bulbul:v4-flash", language_code: c.code as "ml-IN", text: line.text, speaker: c.voice as never, output_audio_codec: "mp3" });
       const done = ["g0", "g1", "g2"].filter((_, i) => line[`said_${i + 1}`] === true);
-      return send({ heard, line: { text: line.text, roman: roman(line.text), meaning: line.meaning, done }, audio: voice.audios[0] });
+      return send({ heard, lost: line.unclear === true, line: { text: line.text, roman: roman(line.text), meaning: line.meaning, done }, audio: voice.audios[0] });
     } catch (e) {
       const status = e instanceof SarvamAIError ? e.statusCode : undefined;
       console.error("sarvam failed", status, e instanceof Error ? e.message.slice(0, 200) : "");

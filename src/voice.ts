@@ -1,9 +1,39 @@
 const player = new Audio();
-export function play(src: string) {
+let speaking = ""; // the clip that belongs to the person in front of you, not to the teacher
+const start = (src: string) => {
   player.src = src;
   return player.play().catch(() => {}); // blocked or muted: captions carry the meaning
+};
+export const play = (src: string) => { speaking = ""; return start(src); };
+/** Same, but the person behind the counter is the one talking, so their mouth moves. */
+export const say = (src: string) => { speaking = src; shapes(src); return start(src); };
+export const hush = () => { speaking = ""; player.pause(); };
+export const file = (city: string, id: string) => `${import.meta.env.BASE_URL}audio/${city}/${id}.mp3`;
+export const clip = (city: string, id: string) => play(file(city, id));
+
+// How open and how wide a mouth should be, read from the recording itself, 60 times a second.
+const known = new Map<string, [number, number][]>();
+async function shapes(src: string) {
+  if (known.has(src)) return;
+  if (known.size > 40) known.clear();
+  known.set(src, []);
+  try {
+    const a = await new OfflineAudioContext(1, 24000, 24000).decodeAudioData(await (await fetch(src)).arrayBuffer()), d = a.getChannelData(0), hop = Math.floor(a.sampleRate / 60), out: [number, number][] = [];
+    for (let i = 0; i + hop * 2 < d.length; i += hop) { let sum = 0, cross = 0; for (let k = i; k < i + hop * 2; k++) { sum += d[k]! * d[k]!; if (d[k]! * d[k + 1]! < 0) cross++; } out.push([Math.sqrt(sum / hop / 2), (cross / (hop * 2)) * a.sampleRate / 2]); }
+    const loud = out.map((v) => v[0]).sort((x, y) => x - y)[Math.floor(out.length * 0.95)] || 1, fit = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    known.set(src, out.map(([v, hz], i) => {
+      const near = out.slice(Math.max(0, i - 9), i + 10).map((n) => n[0]), hi = Math.max(...near), lo = Math.min(...near);
+      const beat = hi - lo > loud * 0.12 ? (v - lo) / (hi - lo) : 0.6, o = Math.min(1, fit(v / loud * 1.05 - 0.08, 0, 1) * (0.25 + 0.75 * beat)) * 0.85;
+      return [hz > 3200 ? Math.min(o, 0.15) : o, fit((hz - 1000) / 900, -0.8, 1) * Math.min(1, o * 4)]; // hissing sounds keep the teeth together
+    }));
+  } catch { known.delete(src); }
 }
-export const clip = (city: string, id: string) => play(`${import.meta.env.BASE_URL}audio/${city}/${id}.mp3`);
+/** The mouth right now: open, wide, and whether the person is talking at all. */
+export function envelope(): [number, number, boolean] {
+  if (!speaking || player.paused || player.ended) return [0, 0, false];
+  const [open, wide] = known.get(speaking)?.[Math.floor((player.currentTime + 0.04) * 60)] ?? [0, 0];
+  return [open, wide, true];
+}
 
 const MAX_MS = 15_000;
 export async function record(onLimit: () => void) {
@@ -26,7 +56,7 @@ export async function record(onLimit: () => void) {
   };
 }
 
-export type Reply = { heard?: string; ok?: boolean; silent?: boolean; error?: string; audio?: string; line?: { text: string; roman: string; meaning: string; done: string[] } };
+export type Reply = { heard?: string; ok?: boolean; silent?: boolean; error?: string; audio?: string; lost?: boolean; line?: { text: string; roman: string; meaning: string; done: string[] } };
 export async function ask(path: "/read" | "/turn", fields: Record<string, string>, audio?: Blob): Promise<Reply> {
   const api = import.meta.env.VITE_API;
   if (!api) return { error: "offline" };

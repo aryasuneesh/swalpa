@@ -1,5 +1,19 @@
 import type { Meta } from "../content/places.ts";
 
+/** One hand of bananas hanging from its crown: tapered fruit, curved the same way, with dark tips. About 60 wide and 66 tall. */
+export const Bananas = () => (
+  <g strokeLinejoin="round">
+    {[[-46, "#d9a520"], [40, "#d9a520"], [-27, "#e8b92e"], [22, "#e8b92e"], [-3, "#f4cf47"]].map(([turn, fill]) => (
+      <g key={turn} transform={`rotate(${turn})`}>
+        <path d="M-3 0C-4 9-13 16-13 33c0 13 5 22 13 28l4-4c-3-6-4-13-3-22C2 21 5 11 3 0z" fill={fill as string} stroke="#a8780f" strokeWidth="1.500" />
+        <path d="M-8 22c-2 12 0 22 6 31" fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth="2" strokeLinecap="round" />
+        <path d="M0 61l4-4 2 4-3 3z" fill="#4a3620" />
+      </g>
+    ))}
+    <path d="M-6-9H6L8 5C4 9-4 9-8 5z" fill="#8a7a2e" stroke="#6b5b1c" strokeWidth="1.500" />
+  </g>
+);
+
 // One product, drawn on a 44 by 66 grid. Used small on the shop shelf and large in the close-up.
 export const TINTS = ["#d59a4a", "#a8683a", "#e3c27a", "#8f9e4c", "#c4533a", "#6f8fa8"];
 export function Good({ form, i }: { form: Meta["form"]; i: number }) {

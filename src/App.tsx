@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ml from "../content/ml.json";
 import kn from "../content/kn.json";
-import { META, PLACES, type PlaceId } from "../content/places.ts";
-import { FullScreen, Preview, type Flight } from "./Fly";
+import { PLACES, type PlaceId } from "../content/places.ts";
+import type { Mood } from "./face.ts";
 import { Alphabet, Practice } from "./Learn";
 import { allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
-import Scene from "./Scene";
+import { Street, type StreetHandle } from "./Street";
 import { Aloud, Board, Lesson, Look, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
-import { clip, record } from "./voice";
+import { clip, file, hush, record, say } from "./voice";
+import { ORDER, type Spot } from "./world";
 
 export const CITIES = { ml, kn };
 type City = keyof typeof CITIES;
@@ -21,7 +22,6 @@ const load = (): Profile | null => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; }
 };
 const save = (p: Profile) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode: works until the tab closes */ } };
-const GROUPS = [...new Set(META.map((m) => m.group))];
 const QUESTIONS: Step[] = ["city", "level", "hint"];
 
 export default function App() {
@@ -29,12 +29,14 @@ export default function App() {
   const [step, setStep] = useState<Step>(() => (load()?.name ? "street" : "home"));
   const [built, setBuilt] = useState(0);
   const [served, setServed] = useState(false);
-  const [talking, setTalking] = useState(false);
+  const [mood, setMood] = useState<Mood>("calm");
   const [visit, setVisit] = useState<Visit>(() => newVisit("tea", profile.city, new Set()));
-  const [peek, setPeek] = useState<PlaceId>("tea"); // the place being pointed at on the street
-  const [overCity, setOverCity] = useState<City | null>(null);
-  const [flight, setFlight] = useState<Flight | null>(null);
+  const [here, setHere] = useState<PlaceId>("tea"); // where you are standing on the street
+  const [redraw, setRedraw] = useState(0);
+  const [plain, setPlain] = useState(false); // this device can't draw the street
   const stageBox = useRef<HTMLDivElement>(null);
+  const street = useRef<StreetHandle>(null);
+  const strip = useRef<HTMLUListElement>(null);
   const [stage, setStage] = useState<ReactNode>(null); // the close-up that replaces the street scene
   const panel = useRef<HTMLElement>(null);
   const c = CITIES[profile.city];
@@ -49,23 +51,16 @@ export default function App() {
   const gotIt = (u: string) => keep((old) => { const { [u]: n = 0, ...weak } = old.weak ?? {}; return { weak: n > 1 ? { ...weak, [u]: n - 1 } : weak }; });
   const weakIn = Object.keys(profile.weak ?? {}).filter((u) => allUnits(profile.city).includes(u));
   const [slips, setSlips] = useState<number[]>([]); // labels missed on this visit
-  const fly = (place: PlaceId, opening: boolean, then: () => void, card?: HTMLElement) => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return then();
-    const stage = stageBox.current!.getBoundingClientRect();
-    const seen = stage.bottom > 120; // on a phone the scene may be scrolled away: grow from the tapped card instead
-    const from = seen || !card ? stage : card.getBoundingClientRect();
-    setFlight({ place, opening, from, radius: seen ? parseFloat(getComputedStyle(stageBox.current!).borderRadius) || 0 : 12, then });
-  };
-  const enter = (place: PlaceId, card?: HTMLElement) => {
+  const enter = (place: PlaceId) => {
     const v = newVisit(place, profile.city, known, weakIn, profile.past?.[`${profile.city}:${place}`]);
-    setPeek(place); setSlips([]);
-    fly(place, false, () => go(v.warm.length ? "warm" : v.sign.length ? "learn" : "read", v), card);
+    setHere(place); setSlips([]);
+    go(v.warm.length ? "warm" : v.sign.length ? "learn" : "read", v);
   };
 
   // Each step is a history entry, so the phone's back gesture works.
   const show = (s: Step, v?: Visit) => {
     if (v?.sign) setVisit(v);
-    setStage(null);
+    setStage(null); setMood(s === "won" ? "pleased" : "calm"); hush();
     if (s === "letters" || s === "build") setBuilt(0);
     if (s !== "save" && s !== "won") setServed(false);
     setStep(s);
@@ -74,7 +69,7 @@ export default function App() {
   const go = (s: Step, v = visit) => { history.pushState({ step: s, visit: v }, ""); show(s, v); };
   useEffect(() => {
     history.replaceState({ step, visit }, "");
-    const back = (e: PopStateEvent) => { setFlight(null); show(e.state?.step ?? "home", e.state?.visit); };
+    const back = (e: PopStateEvent) => { show(e.state?.step ?? "home", e.state?.visit); };
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
   }, []);
@@ -84,21 +79,21 @@ export default function App() {
     panel.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [step]);
 
-  const speak = async (id: string) => { setTalking(true); await clip(profile.city, id); setTimeout(() => setTalking(false), 1500); };
-  // On the landing page the shop alternates between the cities until someone starts.
-  const [hero, setHero] = useState<City>(profile.city);
-  useEffect(() => {
-    if (step !== "home" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setHero((h) => (h === "ml" ? "kn" : "ml")), 5000);
-    return () => clearInterval(t);
-  }, [step, hero]);
-  const shown = step === "home" ? hero : (step === "city" && overCity) || profile.city;
+  const speak = (id: string) => say(file(profile.city, id));
   const making = step === "letters" || step === "build";
   const done = built === c.letters.length;
   const partial = c.letters.slice(0, built).map((l) => l.glyph.replace("◌", "")).join("");
   const q = QUESTIONS.indexOf(step);
   const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
-  const closeUp = step === "warm" || step === "practice" || step === "learn" || step === "more" || step === "look" || step === "aloud" || step === "board";
+  const closeUp = ["warm", "practice", "learn", "more", "look", "aloud", "board"].includes(step);
+  const spot: Spot = making || step === "warm" || step === "learn" || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
+  const place = away ? visit.place : spot === "street" ? here : "tea";
+  const board = PLACES[profile.city][place].sign;
+  const sign = making ? { text: partial, en: done ? undefined : "", lit: done } : spot === "sign" ? { en: "" } : {}; // no English while you are reading
+  useEffect(() => { // keep the place you are walking to in view, but never slide the names away under the mouse
+    const box = strip.current, card = box?.children[ORDER.indexOf(here)] as HTMLElement | undefined;
+    if (box && card && !box.matches(":hover")) box.scrollTo({ left: card.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [here, step]);
   const finish = (said: number[]) => {
     const id = `${profile.city}:${visit.place}`;
     keep((old) => ({ done: [...new Set([...(old.done ?? []), id])], past: { ...old.past, [id]: { visits: (old.past?.[id]?.visits ?? 0) + 1, said, missed: slips } } }));
@@ -108,6 +103,8 @@ export default function App() {
 
   return (
     <div className={`app s-${step}`}>
+      <Street key={profile.city + redraw} ref={street} city={profile.city} spot={spot} place={place} mood={mood} served={served} walking={step === "street"} ambling={step === "home"} sign={sign} room={stageBox}
+        label={spot === "street" ? `A street in ${c.city}` : `${metaOf(place).en} in ${c.city}`} onMove={setHere} onEnter={enter} onFail={() => setPlain(true)} onLost={() => setRedraw((n) => n + 1)} />
       <header>
         <button className="brand" onClick={() => go("home")} aria-label="Swalpa, go to start">Swalpa</button>
         {step === "street" && <button className="quiet" onClick={() => go("city")}>Change city</button>}
@@ -115,17 +112,8 @@ export default function App() {
       </header>
       <main>
         <div ref={stageBox} className={`stage ${closeUp ? "closeUp" : ""}`}>
-          {closeUp ? stage : step === "street" || step === "alphabet" ? <Preview key={profile.city} city={profile.city} place={peek} /> : (["ml", "kn"] as const).map((k) => {
-            const x = CITIES[k];
-            const place = away && k === shown ? visit.place : "tea";
-            if (away && k !== shown) return null;
-            const sign = PLACES[k][place].sign;
-            return (
-              <Scene key={k + place} city={k} place={place} current={k === shown} sign={making ? (k === shown ? partial : "") : sign[0]} en={(making && !done) || step === "read" ? "" : sign[1].toUpperCase()} lit={!making || done}
-                open={(!making || done) && step !== "read"} served={served} talking={talking} label={`${metaOf(place).en} in ${x.city}`} />
-            );
-          })}
-          {step === "home" && <button className="hear" onClick={() => { clip(shown, "sign"); setHero(shown); }}>Hear this sign</button>}
+          {closeUp ? stage : plain && <p className="plain" lang={profile.city}>{making ? partial : board[0]}</p>}
+          {step === "home" && !plain && <button className="hear" onClick={() => clip(profile.city, `${street.current!.nearest()}/sign`)}>Hear this sign</button>}
         </div>
         <section className="panel" ref={panel} key={step + visit.place}>
           {step === "home" && (
@@ -139,7 +127,7 @@ export default function App() {
 
           {q >= 0 && <p className="count">Question {q + 1} of 3</p>}
           {step === "city" && (
-            <Choice title="Which city are you in?" value={profile.city} hover={setOverCity} pick={(city) => { setOverCity(null); set({ city }); }} next={() => go("level")}
+            <Choice title="Which city are you in?" value={profile.city} pick={(city) => set({ city })} next={() => go("level")}
               options={[["ml", "Kochi", "Malayalam"], ["kn", "Bengaluru", "Kannada"]]} />
           )}
           {step === "level" && (
@@ -152,12 +140,12 @@ export default function App() {
           )}
 
           {step === "letters" && <Letters key={profile.city} city={profile.city} hint={profile.hint} next={() => go("build")} />}
-          {step === "build" && <Build key={profile.city} city={profile.city} hint={profile.hint} built={built} setBuilt={setBuilt} next={() => { go("order"); speak("greeting"); }} />}
+          {step === "build" && <Build key={profile.city} city={profile.city} hint={profile.hint} built={built} setBuilt={setBuilt} next={() => { go("order"); setTimeout(speak, 900, "greeting"); }} />}
 
           {step === "order" && (
             <Order city={profile.city} profile={profile} served={served}
               say={async (id) => { await clip(profile.city, "p-" + id); }}
-              reply={() => { setServed(true); speak("reply"); }} again={() => speak("greeting")} next={() => go("save")} />
+              reply={() => { setServed(true); setMood("pleased"); speak("reply"); }} again={() => speak("greeting")} next={() => go("save")} />
           )}
 
           {step === "save" && (
@@ -181,48 +169,43 @@ export default function App() {
 
           {step === "street" && (
             <>
-              <h1 tabIndex={-1}>Hello, {profile.name}. Where to?</h1>
-              <button className="quiet" onClick={() => go("alphabet")}>Your letters: {allUnits(profile.city).filter((u) => known.has(u)).length} of {allUnits(profile.city).length}</button>
-              {weakIn.length > 0 && <button className="recall" onClick={() => go("practice")}><b lang={profile.city} aria-hidden="true">{weakIn.slice(0, 3).map((u) => <span key={u}>{shownUnit(u)}</span>)}</b><span>Practise {weakIn.length === 1 ? "a letter" : `${weakIn.length} letters`} you missed</span></button>}
-              {GROUPS.map((g) => (
-                <section className="group" key={g}>
-                  <h2>{g}</h2>
-                  <ul className="shops">
-                    {META.filter((m) => m.group === g).map((m) => {
-                      const id = `${profile.city}:${m.id}`, seen = profile.done?.includes(id), n = profile.past?.[id]?.visits ?? 1;
-                      return <li key={m.id}><button onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(m.id)} onFocus={() => setPeek(m.id)} onClick={(e) => enter(m.id, e.currentTarget)}><b lang={profile.city}>{PLACES[profile.city][m.id].sign[0]}</b><small>{m.en}{seen && <span className="seen"> {n > 1 ? `${n} visits` : "Visited"}</span>}</small></button></li>;
-                    })}
-                  </ul>
-                </section>
-              ))}
-              {!c.checked && <p className="small">{c.language} lines are waiting for a check by a native speaker.</p>}
+              <div className="hello">
+                <h1 tabIndex={-1}>Hello, {profile.name}. Where to?</h1>
+                <button className="quiet" onClick={() => go("alphabet")}>Your letters: {allUnits(profile.city).filter((u) => known.has(u)).length} of {allUnits(profile.city).length}</button>
+                {weakIn.length > 0 && <button className="quiet" onClick={() => go("practice")}>Practise {weakIn.length === 1 ? "the letter" : `${weakIn.length} letters`} you missed</button>}
+              </div>
+              <ul className="shops" ref={strip} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
+                {ORDER.map(metaOf).map((m) => {
+                  const id = `${profile.city}:${m.id}`, seen = profile.done?.includes(id), n = profile.past?.[id]?.visits ?? 1;
+                  return <li key={m.id}><button className={m.id === here ? "at" : ""} aria-current={m.id === here || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && setHere(m.id)} onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHere(m.id)} onClick={() => enter(m.id)}><b lang={profile.city}>{PLACES[profile.city][m.id].sign[0]}</b><small>{m.en}{seen && <span className="seen"> {n > 1 ? `${n} visits` : "Visited"}</span>}</small></button></li>;
+                })}
+              </ul>
             </>
           )}
-          {step === "alphabet" && <Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />}
+          {step === "alphabet" && <><Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />{!c.checked && <p className="small">{c.language} lines are waiting for a check by a native speaker.</p>}</>}
           {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setStage={setStage} onMiss={miss} onRight={gotIt} next={() => go("street")} />}
           {step === "warm" && <Warm {...trip} onMiss={miss} onRight={gotIt} next={() => go(visit.sign.length ? "learn" : "read")} />}
           {step === "learn" && <Lesson {...trip} step="learn" onKnown={learned} onMiss={miss} next={() => go("read")} />}
-          {step === "read" && <ReadSign {...trip} next={() => fly(visit.place, true, () => go(visit.words.length ? "more" : "look"))} />}
+          {step === "read" && <ReadSign {...trip} next={() => go(visit.words.length ? "more" : "look")} />}
           {step === "more" && <Lesson {...trip} step="more" onKnown={learned} onMiss={miss} next={() => go("look")} />}
           {step === "look" && <Look {...trip} onSlip={(i) => setSlips((s) => [...new Set([...s, i])])} next={() => go("aloud")} />}
           {step === "aloud" && <Aloud {...trip} next={() => go("board")} />}
           {step === "board" && <Board {...trip} next={() => { go("talk"); speak(`${visit.place}/${helloOf(visit)}`); }} />}
-          {step === "talk" && <Talk profile={profile} visit={visit} serve={() => setServed(true)} setTalking={setTalking} leave={finish} />}
+          {step === "talk" && <Talk profile={profile} visit={visit} serve={() => setServed(true)} setMood={setMood} leave={finish} />}
           {step === "won" && <Won profile={profile} visit={visit} weak={weakIn} slips={slips} again={() => enter(visit.place)} leave={() => go("street")} />}
         </section>
       </main>
-      {flight && <FullScreen city={profile.city} flight={flight} done={() => setFlight(null)} />}
     </div>
   );
 }
 
-function Choice<T extends string>({ title, options, value, pick, hover, next }: { title: string; options: [T, string, string][]; value: T; pick: (v: T) => void; hover?: (v: T | null) => void; next: () => void }) {
+function Choice<T extends string>({ title, options, value, pick, next }: { title: string; options: [T, string, string][]; value: T; pick: (v: T) => void; next: () => void }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); next(); }}>
       <fieldset>
         <legend><h1 tabIndex={-1}>{title}</h1></legend>
         {options.map(([v, name, note]) => (
-          <label className="option" key={v} onPointerEnter={(e) => e.pointerType === "mouse" && hover?.(v)} onPointerLeave={() => hover?.(null)}>
+          <label className="option" key={v}>
             <input type="radio" name="choice" checked={value === v} onChange={() => pick(v)} />
             <span><strong>{name}</strong><small>{note}</small></span>
           </label>
@@ -335,7 +318,7 @@ export const PROBLEM: Record<string, string> = {
   mic: "Your microphone is off. Allow it in your browser, or type instead.",
 };
 
-export function Mic({ label, busy, onAudio, onFail }: { label: string; busy: boolean; onAudio: (b: Blob) => void; onFail: () => void }) {
+export function Mic({ label, busy, onOpen, onAudio, onFail }: { label: string; busy: boolean; onOpen?: () => void; onAudio: (b: Blob) => void; onFail: () => void }) {
   const [on, setOn] = useState(false);
   const stop = useRef<null | (() => Promise<Blob>)>(null);
   const since = useRef(0);
@@ -352,7 +335,7 @@ export function Mic({ label, busy, onAudio, onFail }: { label: string; busy: boo
     if (starting.current || busy) return;
     starting.current = true;
     since.current = Date.now();
-    try { stop.current = await record(end); since.current = Date.now(); setOn(true); } catch { onFail(); }
+    try { stop.current = await record(end); since.current = Date.now(); setOn(true); onOpen?.(); } catch { onFail(); }
     starting.current = false;
   };
   useEffect(() => () => { stop.current?.(); stop.current = null; }, []);

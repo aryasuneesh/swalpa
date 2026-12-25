@@ -16,21 +16,21 @@ export type Place = {
 };
 
 export type PlaceId = "tea" | "bakery" | "juice" | "shawarma" | "fruit" | "vegetable" | "fancy" | "clothes" | "medical" | "bus" | "auto" | "petrol" | "bank";
-export type Meta = { id: PlaceId; en: string; group: string; who: string; role: string; shelf: string; board: string; form: "jar" | "tray" | "glass" | "crate" | "card" | "cloth" | "box" | "route" | "plate" };
+export type Meta = { id: PlaceId; en: string; who: string; role: string; shelf: string; board: string; form: "jar" | "tray" | "glass" | "crate" | "card" | "cloth" | "box" | "route" | "plate" };
 export const META: readonly Meta[] = [
-  { id: "tea", en: "Tea and coffee", group: "Food and drink", who: "Shopkeeper", role: "shopkeeper of a small tea and coffee shop", shelf: "the jars", board: "Price list", form: "jar" },
-  { id: "bakery", en: "Bakery", group: "Food and drink", who: "Baker", role: "person at the counter of a neighbourhood bakery", shelf: "the glass counter", board: "Cake list", form: "tray" },
-  { id: "juice", en: "Juice shop", group: "Food and drink", who: "Juice maker", role: "person running a juice shop", shelf: "the glasses", board: "Notice", form: "glass" },
-  { id: "shawarma", en: "Shawarma shop", group: "Food and drink", who: "Cook", role: "cook at a shawarma shop", shelf: "the menu cards", board: "How you want it", form: "plate" },
-  { id: "fruit", en: "Fruit stall", group: "Food and drink", who: "Fruit seller", role: "fruit seller", shelf: "the crates", board: "Today's prices", form: "crate" },
-  { id: "vegetable", en: "Vegetable stall", group: "Food and drink", who: "Vegetable seller", role: "vegetable seller", shelf: "the crates", board: "Today's prices", form: "crate" },
-  { id: "bus", en: "Bus stop", group: "Getting around", who: "Conductor", role: "conductor on a city bus", shelf: "the bus boards", board: "On the bus", form: "route" },
-  { id: "auto", en: "Auto stand", group: "Getting around", who: "Driver", role: "auto-rickshaw driver", shelf: "the road signs", board: "At the stand", form: "plate" },
-  { id: "petrol", en: "Petrol station", group: "Getting around", who: "Attendant", role: "attendant at a petrol station", shelf: "the signs", board: "Safety notice", form: "plate" },
-  { id: "bank", en: "Bank", group: "Errands", who: "Clerk", role: "clerk at a bank counter", shelf: "the counter signs", board: "Notice board", form: "plate" },
-  { id: "medical", en: "Medical shop", group: "Errands", who: "Pharmacist", role: "person at the counter of a medical shop", shelf: "the shelf", board: "On the medicine cover", form: "box" },
-  { id: "clothes", en: "Clothes shop", group: "Errands", who: "Salesperson", role: "salesperson in a clothes shop", shelf: "the shelf", board: "Around the shop", form: "cloth" },
-  { id: "fancy", en: "Fancy store", group: "Errands", who: "Shopkeeper", role: "shopkeeper of a fancy store selling bangles, earrings and small gifts", shelf: "the display", board: "Notice", form: "card" },
+  { id: "tea", en: "Tea and coffee", who: "Shopkeeper", role: "shopkeeper of a small tea and coffee shop", shelf: "the jars", board: "Price list", form: "jar" },
+  { id: "bakery", en: "Bakery", who: "Baker", role: "person at the counter of a neighbourhood bakery", shelf: "the glass counter", board: "Cake list", form: "tray" },
+  { id: "juice", en: "Juice shop", who: "Juice maker", role: "person running a juice shop", shelf: "the glasses", board: "Notice", form: "glass" },
+  { id: "shawarma", en: "Shawarma shop", who: "Cook", role: "cook at a shawarma shop", shelf: "the menu cards", board: "How you want it", form: "plate" },
+  { id: "fruit", en: "Fruit stall", who: "Fruit seller", role: "fruit seller", shelf: "the crates", board: "Today's prices", form: "crate" },
+  { id: "vegetable", en: "Vegetable stall", who: "Vegetable seller", role: "vegetable seller", shelf: "the crates", board: "Today's prices", form: "crate" },
+  { id: "bus", en: "Bus stop", who: "Conductor", role: "conductor on a city bus", shelf: "the bus boards", board: "On the bus", form: "route" },
+  { id: "auto", en: "Auto stand", who: "Driver", role: "auto-rickshaw driver", shelf: "the road signs", board: "At the stand", form: "plate" },
+  { id: "petrol", en: "Petrol station", who: "Attendant", role: "attendant at a petrol station", shelf: "the signs", board: "Safety notice", form: "plate" },
+  { id: "bank", en: "Bank", who: "Clerk", role: "clerk at a bank counter", shelf: "the counter signs", board: "Notice board", form: "plate" },
+  { id: "medical", en: "Medical shop", who: "Pharmacist", role: "person at the counter of a medical shop", shelf: "the shelf", board: "On the medicine cover", form: "box" },
+  { id: "clothes", en: "Clothes shop", who: "Salesperson", role: "salesperson in a clothes shop", shelf: "the shelf", board: "Around the shop", form: "cloth" },
+  { id: "fancy", en: "Fancy store", who: "Shopkeeper", role: "shopkeeper of a fancy store selling bangles, earrings and small gifts", shelf: "the display", board: "Notice", form: "card" },
 ];
 
 const ml: Record<PlaceId, Place> = {

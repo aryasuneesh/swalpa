@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PlaceId } from "../content/places.ts";
+import { Bananas } from "./Goods";
 // What makes each shop itself: inside (behind the person), front (counter or display), side (on the pavement), served (what you walk away with).
 // The person stands between x 304 and 496, so everything inside keeps to the left and right of that.
 type Shop = { room: string; inside: ReactNode; front: ReactNode; side?: ReactNode; served: ReactNode; awning?: [string, string] };
@@ -20,7 +21,7 @@ const Pile = ({ x, y, r, fill, rows = 3 }: { x: number; y: number; r: number; fi
     {Array.from({ length: rows }, (_, k) => Array.from({ length: rows + 2 - k }, (_, n) => <circle key={`${k}${n}`} cx={x + (n - (rows + 1 - k) / 2) * r * 1.8} cy={y - k * r * 1.45} r={r} />))}
   </g>
 );
-const Bananas = () => <><path d="M0 238v26" stroke="#5a4a40" strokeWidth="4" />{[0, 28, 56].map((y) => <g key={y} transform={`translate(0 ${y})`} fill="none" stroke="#e6b935" strokeWidth="13" strokeLinecap="round"><path d="M-4 266c-20 4-26 20-22 34M4 266c20 4 26 20 22 34" /><path d="M0 268v36" stroke="#d3a324" /></g>)}</>;
+const Hung = ({ xs, y }: { xs: number[]; y: number }) => at(xs, () => <g transform={`translate(0 ${y})`}><path d={`M0 ${238 - y}V-6`} stroke="#5a4a40" strokeWidth="3" /><g transform="scale(.88)"><Bananas /></g></g>);
 const Bag = ({ fill }: { fill: string }) => <g transform="translate(464 432)"><path d="M14 14c0-20 28-20 28 0" fill="none" stroke="#59686e" strokeWidth="4" /><path d="M0 14h56l-4 62H4z" fill={fill} /><path d="M16 24l2 42M40 24l-2 42" stroke="#000" strokeOpacity=".12" strokeWidth="3" /></g>;
 const Rolls = ["#a8323a", "#4f7ea3", "#d19a3a", "#5d8a6a", "#8a5b86", "#efe9da"];
 
@@ -48,7 +49,7 @@ export const SHOPS: Partial<Record<PlaceId, Shop>> = {
       <path d="M130 290h540M130 342h540M130 394h540M130 446h540M184 238v272M238 238v272M562 238v272M616 238v272" stroke="#fff" strokeOpacity=".55" strokeWidth="3" />
       <Plank y={410} fill="#f4f8f8" />
       <Pile x={176} y={390} r={15} fill="#e58a2c" rows={2} /><Pile x={262} y={390} r={14} fill="#c94a3c" rows={1} /><Pile x={556} y={390} r={14} fill="#a9bd4a" rows={2} /><Pile x={640} y={388} r={15} fill="#e2b33a" rows={1} />
-      {at([172, 246, 554, 628], () => <Bananas />)}
+      <Hung xs={[168, 250, 550, 632]} y={286} />
     </>,
     front: <>
       <rect x="110" y="520" width="580" height="110" fill="#4f8a5b" /><Top />
@@ -78,7 +79,7 @@ export const SHOPS: Partial<Record<PlaceId, Shop>> = {
   fruit: {
     room: "#8d9a63",
     awning: ["#d9583b", "#fff5de"],
-    inside: <>{at([166, 236, 564, 634], () => <g transform="translate(0 34)"><Bananas /></g>)}<Plank y={436} /><Pile x={176} y={418} r={14} fill="#8fae4d" rows={1} /><Pile x={256} y={418} r={14} fill="#c4412f" rows={1} /><Pile x={552} y={418} r={14} fill="#c4412f" rows={1} /><Pile x={632} y={418} r={14} fill="#e58a2c" rows={1} /></>,
+    inside: <><Hung xs={[168, 250, 550, 632]} y={320} /><Plank y={436} /><Pile x={176} y={418} r={14} fill="#8fae4d" rows={1} /><Pile x={256} y={418} r={14} fill="#c4412f" rows={1} /><Pile x={552} y={418} r={14} fill="#c4412f" rows={1} /><Pile x={632} y={418} r={14} fill="#e58a2c" rows={1} /></>,
     front: <>
       <path d="M84 626l22-116h588l22 116z" fill="#8a6239" />
       <Pile x={176} y={524} r={15} fill="#eeb12f" rows={2} /><Pile x={626} y={524} r={15} fill="#d2452f" rows={2} />

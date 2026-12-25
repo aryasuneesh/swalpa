@@ -5,7 +5,8 @@ import { CITIES, Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
 import { Good } from "./Goods";
 import { Learn, Practice } from "./Learn";
 import { plan, shown, type City } from "./letters.ts";
-import { ask, clip, play, type Reply } from "./voice";
+import type { Mood } from "./face.ts";
+import { ask, clip, file, say, type Reply } from "./voice";
 
 // One visit: letters missed before, letters of the sign, sign, letters of the labels, shelf, two labels aloud, board, conversation.
 export const TRIP = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk"] as const;
@@ -223,7 +224,7 @@ export function Board({ profile, visit, next, setStage }: Props) {
   );
 }
 
-export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Profile; visit: Visit; serve: () => void; setTalking: (b: boolean) => void; leave: (said: number[]) => void }) {
+export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profile; visit: Visit; serve: () => void; setMood: (m: Mood) => void; leave: (said: number[]) => void }) {
   const { city } = profile;
   const p = PLACES[city][visit.place];
   const meta = metaOf(visit.place);
@@ -237,18 +238,19 @@ export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Pr
   const [typing, setTyping] = useState(false);
   const last = useRef("");
   const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { alive.current = true; if (hello === p.back) setMood("pleased"); return () => { alive.current = false; }; }, []);
   const history = useRef([{ role: "assistant", content: hello[0] }]);
   const finished = done.length === 3;
   const bye = () => leave(done.map((d) => Number(d[1])));
 
   const turn = async (input: Blob | string) => {
-    setBusy(true); setNote("");
+    setBusy(true); setNote(""); setMood("thinking");
     const text = typeof input === "string";
     const r: Reply = await ask("/turn", { city, place: visit.place, hint: profile.hint, history: JSON.stringify(history.current.slice(-12)), ...(past && { back: "1", said: past.said.join(), missed: past.missed.join() }), ...(text && { text: input }) }, text ? undefined : input);
     if (!alive.current) return;
     setBusy(false);
-    if (r.error) return setNote(PROBLEM[r.error] ?? PROBLEM.busy!);
+    if (r.error) { setMood("calm"); return setNote(PROBLEM[r.error] ?? PROBLEM.busy!); }
+    setMood(r.silent || !r.line || r.lost ? "puzzled" : r.line.done.some((d) => !done.includes(d)) ? "pleased" : "calm");
     if (r.silent || !r.line) return setNote("We didn't hear anything. Try a little closer to the phone.");
     history.current.push({ role: "user", content: r.heard! }, { role: "assistant", content: r.line.text });
     setHeard(r.heard!);
@@ -256,14 +258,14 @@ export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Pr
     setDone((d) => [...new Set([...d, ...r.line!.done])]);
     if (r.line.done.includes("g0")) serve();
     last.current = "data:audio/mpeg;base64," + r.audio;
-    setTalking(true); play(last.current); setTimeout(() => setTalking(false), 2200);
+    say(last.current);
   };
 
   return (
     <>
       <h1 tabIndex={-1} className="hush">Conversation with the {meta.who.toLowerCase()}</h1>
       <Progress step="talk" visit={visit} />
-      <div className="line" aria-live="polite"><Caption key={line.text} line={line} profile={profile} who={hello === p.back ? `${meta.who}, who remembers you` : meta.who} reading /><button className="quiet" onClick={() => (last.current ? play(last.current) : clip(city, `${visit.place}/${helloOf(visit)}`))}>Hear again</button></div>
+      <div className="line" aria-live="polite"><Caption key={line.text} line={line} profile={profile} who={hello === p.back ? `${meta.who}, who remembers you` : meta.who} reading /><button className="quiet" onClick={() => say(last.current || file(city, `${visit.place}/${helloOf(visit)}`))}>Hear again</button></div>
       {heard && <p className="heardYou">You said <b lang={city}>{heard}</b></p>}
       <div className="ask"><h2>Say these to the {meta.who.toLowerCase()}</h2><p>{done.length} of 3</p></div>
       <ul className="goals">
@@ -280,7 +282,7 @@ export function Talk({ profile, visit, serve, setTalking, leave }: { profile: Pr
         <form className="type" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const t = String(new FormData(f).get("t")).trim(); if (t) { f.reset(); turn(t); } }}>
           <label htmlFor="t" className="hush">What you want to say</label><input id="t" name="t" maxLength={200} autoComplete="off" placeholder={roman(p.goals[0]![0])} /><button className="main" disabled={busy}>{busy ? "Sending…" : "Say it"}</button>
         </form>
-      ) : <Mic label="Start speaking" busy={busy} onAudio={turn} onFail={() => { setNote(PROBLEM.mic!); setTyping(true); }} />}
+      ) : <Mic label="Start speaking" busy={busy} onOpen={() => setMood("listening")} onAudio={turn} onFail={() => { setNote(PROBLEM.mic!); setTyping(true); }} />}
       <p className="note" role="status">{note}</p>
       {!finished && <div className="row"><button className="quiet" onClick={() => setTyping(!typing)}>{typing ? "Use my voice" : "Type instead"}</button><button className="quiet" onClick={bye}>Finish here</button></div>}
     </>

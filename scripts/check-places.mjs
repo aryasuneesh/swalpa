@@ -10,7 +10,7 @@ const only = process.argv[3]?.split(","); // e.g. talk tea,kn/bus
 const jobs = Object.entries(PLACES).flatMap(([city, ps]) => META.filter((m) => ps[m.id] && (!only || only.includes(m.id) || only.includes(`${city}/${m.id}`))).flatMap(({ id }) => mode === "read"
   ? ["sign", "w0", "w1", "w2", "w3", "w4", "w5"].map((word) => ({ city, place: id, word, want: word === "sign" ? ps[id].sign[0] : ps[id].words[word[1]][0] }))
   : mode === "answer" ? talksIn(city, id).slice(0, LIVE).flatMap((t, i) => (t.who === "them" ? t.lines.slice(1) : [t.lines[0]]).map((l) => ({ city, place: id, text: l[0], want: "g" + (i + 3), history: [{ role: "user", content: ps[id].goals[0][0] }, { role: "assistant", content: t.who === "them" ? t.lines[0][0] : ps[id].greet[0] }], done: "0", asked: t.who === "them" ? String(i + 3) : undefined })))
-  : ps[id].goals.map((g, i) => ({ city, place: id, text: g[0], want: "g" + i }))));
+  : ps[id].goals.map((g, i) => ({ city, place: id, text: g[0], want: "g" + i, clip: mode === "say" && "g" + i }))));
 const total = jobs.length;
 let bad = 0;
 await Promise.all(Array.from({ length: 3 }, async () => {
@@ -18,6 +18,7 @@ await Promise.all(Array.from({ length: 3 }, async () => {
     const f = new FormData();
     f.set("city", j.city); f.set("place", j.place);
     if (j.word) { f.set("word", j.word); f.set("audio", new File([readFileSync(`public/audio/${j.city}/${j.place}/${j.word}.mp3`)], "a.mp3", { type: "audio/mpeg" })); }
+    else if (j.clip) f.set("audio", new File([readFileSync(`public/audio/${j.city}/${j.place}/${j.clip}.mp3`)], "a.mp3", { type: "audio/mpeg" }));
     else f.set("text", j.text);
     if (j.history) { f.set("history", JSON.stringify(j.history)); f.set("done", j.done); if (j.asked) f.set("asked", j.asked); }
     let r;

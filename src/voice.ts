@@ -58,10 +58,22 @@ export async function record(onLimit: () => void) {
   };
 }
 
+/** Whether anyone spoke. Silence must never be sent: speech recognition answers it with a word nobody said. */
+export function voiced(d: Float32Array, rate: number) {
+  const hop = Math.floor(rate / 50), loud: number[] = [];
+  for (let i = 0; i + hop <= d.length; i += hop) { let sum = 0; for (let k = i; k < i + hop; k++) sum += d[k]! * d[k]!; loud.push(Math.sqrt(sum / hop)); }
+  const floor = [...loud].sort((a, b) => a - b)[Math.floor(loud.length * 0.1)] ?? 0;
+  return loud.filter((v) => v > Math.max(0.003, Math.min(floor * 2, 0.02))).length >= 5; // a tenth of a second is the shortest yes
+}
+async function anyone(file: Blob) {
+  try { const a = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await file.arrayBuffer()); return voiced(a.getChannelData(0), a.sampleRate); } catch { return true; } // can't tell: let the server listen
+}
+
 export type Reply = { heard?: string; ok?: boolean; silent?: boolean; error?: string; audio?: string; lost?: boolean; lines?: string[]; meaning?: string; line?: { text: string; roman: string; meaning: string; done: string[]; asked?: number } };
 export async function ask(path: "/read" | "/turn" | "/see", fields: Record<string, string>, file?: Blob): Promise<Reply> {
   const api = import.meta.env.VITE_API;
   if (!api) return { error: "offline" };
+  if (file && path !== "/see" && !(await anyone(file))) return { silent: true };
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
   if (file && path === "/see") form.set("photo", new File([file], "sign.jpg", { type: "image/jpeg" }));

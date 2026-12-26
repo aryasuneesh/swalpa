@@ -166,7 +166,7 @@ input:not([type="radio"]) { width: 100%; min-height: 56px; margin-top: 8px; padd
 .goals .done i { opacity: 1; }
 .goals em svg { width: 22px; height: 22px; }
 .goals em { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; font-style: normal; color: var(--blue); font-weight: 600; }
-.heardYou { margin-top: 14px; color: var(--soft); }
+.heardYou { margin-bottom: 14px; color: var(--soft); }
 .heardYou b { color: var(--ink); }
 .note { min-height: 28px; margin-top: 14px; }
 .note b { display: inline-block; } /* keeps a vowel mark on its own dotted circle when text comes before it */

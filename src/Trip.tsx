@@ -9,7 +9,7 @@ import { Good } from "./Goods";
 import { Learn, Practice } from "./Learn";
 import { deva, plan, soFarClip, unread } from "./letters.ts";
 import type { Mood } from "./face.ts";
-import { ask, clip, file, say, type Reply } from "./voice";
+import { ask, clip, file, hush, say, type Reply } from "./voice";
 import type { Writing } from "./world";
 
 // One visit: letters missed before, letters of the sign, sign, letters of the labels, shelf, two labels aloud, board, listening and answering, conversation.
@@ -80,7 +80,7 @@ function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { te
     if (r.error) setNote(PROBLEM[r.error] ?? PROBLEM.busy);
     else if (r.ok) onRight();
     else if (r.heard) { setNote(<>We heard <b lang={profile.city}>{r.heard}</b>. Try it piece by piece.</>); setSplit(true); }
-    else setNote("We didn't hear anything. Try a little closer to the phone.");
+    else setNote("We didn't hear anything. Try again, a little closer to the microphone.");
   };
   return (
     <>
@@ -295,6 +295,7 @@ export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profi
   const finished = done.length === goals.length;
   const bye = () => leave(done.map((d) => Number(d[1])));
 
+  const before = useRef<() => void>(undefined); // puts everything back as it was before your last words
   const turn = async (input: Blob | string) => {
     setBusy(true); setNote(""); setMood("thinking");
     const text = typeof input === "string";
@@ -303,7 +304,9 @@ export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profi
     setBusy(false);
     if (r.error) { setMood("calm"); return setNote(PROBLEM[r.error] ?? PROBLEM.busy!); }
     setMood(r.silent || !r.line || r.lost ? "puzzled" : r.line.done.some((d) => !done.includes(d)) ? "pleased" : "calm");
-    if (r.silent || !r.line) return setNote("We didn't hear anything. Try a little closer to the phone.");
+    if (r.silent || !r.line) return setNote("We didn't hear anything. Try again, a little closer to the microphone.");
+    const was = [...history.current], sound = last.current;
+    before.current = () => { history.current = was; last.current = sound; setLine(line); setAsked(asked); setDone(done); setHeard(""); setMood("calm"); hush(); setNote("Taken back. Say it again, or type it."); };
     history.current.push({ role: "user", content: r.heard! }, { role: "assistant", content: r.line.text });
     setHeard(r.heard!);
     setLine({ text: r.line.text, roman: r.line.roman, en: r.line.meaning, hi: r.line.meaning });
@@ -318,9 +321,9 @@ export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profi
     <>
       <h1 tabIndex={-1} className="hush">Conversation with the {meta.who.toLowerCase()}</h1>
       <Progress step="talk" visit={visit} />
+      {heard && <p className="heardYou">You said <b lang={city}>{heard}</b> <button className="quiet" disabled={busy} onClick={() => before.current?.()}>That's not what I said</button></p>}
       <div className="line" aria-live="polite"><Caption key={line.text} line={line} profile={profile} who={hello === p.back ? `${meta.who}, who remembers you` : meta.who} reading /><button className="quiet" onClick={() => say(last.current || file(city, `${visit.place}/${helloOf(visit)}`))}>Hear again</button></div>
       {question && <div className="either answer"><h2>You can answer</h2>{[1, 2].map((i) => <Phrase key={question.audio + i} line={question.lines[i]!} profile={profile} play={() => clip(city, `${question.audio}-${i}`)} />)}</div>}
-      {heard && <p className="heardYou">You said <b lang={city}>{heard}</b></p>}
       <div className="ask"><h2>{question ? "More to say" : `Say these to the ${meta.who.toLowerCase()}`}</h2><p>{done.length} of {goals.length}</p></div>
       <ul className="goals">
         {goals.map(({ line: g, audio, talk }, i) => talk ? null : (

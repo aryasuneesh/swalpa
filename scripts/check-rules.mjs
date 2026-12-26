@@ -2,7 +2,7 @@
 import assert from "node:assert";
 import { existsSync } from "node:fs";
 import { roman, pieces } from "../worker/roman.ts";
-import { reads } from "../worker/match.ts";
+import { echoes, reads } from "../worker/match.ts";
 import { kannada, spoken } from "../worker/speak.ts";
 import { signLines } from "../worker/sign.ts";
 import { charges, pricesOf, totalOf, says } from "../worker/prices.ts";
@@ -19,6 +19,14 @@ assert.equal(totalOf(`${full(bakery, "Egg puff")} x3; ${full(bakery, "Halwa")} x
 assert.equal(totalOf("Kaju katli, quarter kilo x2; hot samosa x2", sweets).total, 530); assert.equal(totalOf("Kaju katli x2, Hot samosa x2", sweets).total, 530);
 assert.equal(totalOf("Grapes x0.5", [["Grapes, one kilo", 120], ["Lemon, one kilo", 80]]).total, 60);
 assert.equal(totalOf("Golgappe x2; Cold jaljeera drink (ठंडा जलजीरा) x1", pricesOf("chaat", PLACES.hi.chaat)).total, 80);
+for (const [h, t] of [["ത്രിപുണിതൊറ", "തൃപ്പൂണിത്തുറ"], ["വയറ്റില്", "വൈറ്റില"], ["വൈപ്പ്", "വായ്പ"]]) assert(reads(h, t), `${h} should pass for ${t}`);
+for (const [h, t] of [["കായ", "ചായ"], ["വൈക്കം", "വൈറ്റില"], ["വായന", "വായ്പ"], ["മാമ്പൂ", "മാമ്പഴം"], ["ಬಾಳೆ", "ಬಾಳೆಹಣ್ಣು"], ["आम", "आलू"]]) assert(!reads(h, t), `${h} should not pass for ${t}`);
+for (const ps of Object.values(PLACES)) for (const p of Object.values(ps)) { const all = [p.sign, ...p.words].map((x) => x[0]); for (const x of all) for (const y of all) assert(x.includes(y) || !reads(x, y), `${x} passes for ${y}`); }
+assert(echoes("एक प्लेट गोलगप्पे चाहिए।", "एक प्लेट गोलगप्पे दीजिए") && !echoes("एक आलू टिक्की", "एक प्लेट गोलगप्पे दीजिए"));
+globalThis.Audio ??= class {};
+const { voiced } = await import("../src/voice.ts"), hum = (secs, level) => Array.from({ length: secs * 16000 }, (_, i) => Math.sin(i / 3) * level);
+for (const quiet of [hum(3, 0), hum(3, 0.002), hum(0.5, 0), [...hum(1, 0), ...hum(0.03, 0.3), ...hum(1, 0)]]) assert(!voiced(Float32Array.from(quiet), 16000), "silence would be sent");
+for (const speech of [hum(0.3, 0.1), [...hum(1, 0.001), ...hum(0.25, 0.02), ...hum(1, 0.001)], [...hum(1, 0.01), ...hum(0.4, 0.05), ...hum(1, 0.01)]]) assert(voiced(Float32Array.from(speech), 16000), "speech would be dropped");
 assert(charges("120 a kilo, so 60 rupees", 60) && !charges("3,500 each, so 7,000 for two", 3500));
 assert(!totalOf("", bakery) && !totalOf("Cement x1", bakery));
 const known = {

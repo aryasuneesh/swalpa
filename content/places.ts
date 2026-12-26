@@ -415,7 +415,7 @@ const hi: Partial<Record<PlaceId, Place>> = {
     back: ["अरे, फिर आ गए! आज भी गोलगप्पे?", "You're back! Golgappe again today?", "अरे, फिर आ गए! आज भी गोलगप्पे?"],
     sells: [["Aloo tikki", 40], ["Dahi bhalle", 50], ["Papdi chaat", 50], ["Samosa chaat", 50], ["Raj kachori", 70]],
     goals: same([["एक प्लेट गोलगप्पे दीजिए", "One plate of golgappe, please"], ["पानी थोड़ा कम तीखा रखिए", "Make the water a little less spicy"], ["कितना हुआ?", "How much is it?"]]),
-    facts: "A plate of golgappe is six pieces, semolina or wheat, filled and handed over one at a time. Both kinds cost the same. The green mint water is a little spicy; sweet tamarind chutney makes it milder. After a plate, one dry poori is free. People eat standing by the stall.",
+    facts: "When someone orders golgappe, you only say their plate is coming, with no kind and no price. A plate is six pieces, filled and handed over one at a time. The green mint water is a little spicy; sweet tamarind chutney makes it milder. After a plate, one dry poori is free. People eat standing by the stall.",
   },
   paratha: {
     sign: ["गरम पराठे", "Hot parathas", "गरम पराठे"],

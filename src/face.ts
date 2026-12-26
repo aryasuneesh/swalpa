@@ -11,8 +11,8 @@ const MOODS: Record<Mood, Partial<Shape>> = {
   calm: { smile: 0.6, brow: 0.05 },
   listening: { smile: 0.55, brow: 0.95, tilt: 0.06 },
   thinking: { smile: -0.1, brow: 0.35, skew: 0.6, gx: 4.4, gy: -3.4, tilt: -0.05 },
-  pleased: { smile: 1.75, brow: 0.9, open: 0.3, wide: 0.5 },
-  puzzled: { smile: 0.1, brow: 0.8, skew: 0.4, open: 0.16, tilt: 0.085 },
+  pleased: { smile: 1.15, brow: 0.45, wide: 0.45 },
+  puzzled: { smile: -0.05, brow: 0.8, skew: 0.4, tilt: 0.085 },
 };
 
 /** Moves the face towards its mood and the voice that is playing. True when it has to be painted again. */
@@ -37,20 +37,20 @@ export function drawFace(g: CanvasRenderingContext2D, { open, wide, smile, brow,
   // brows rise from the inside a little more than the outside
   g.strokeStyle = ink; g.lineWidth = 4;
   for (const d of [-1, 1]) { const x = (k: number) => 400 + d * k, up = clamp((brow + skew * d) * 5, -5, 6); g.beginPath(); g.moveTo(x(9), 341 - up); g.quadraticCurveTo(x(18), 335 - up * 1.25, x(27), 341 - up * 0.55); g.stroke(); }
-  for (const cx of [382, 418]) { // eyes close from the top and crease when smiling
-    const h = 4.2 * (1 - lid) * (1 - clamp((smile - 0.6) * 0.8, 0, 1)), x = cx + gx, y = 353 + gy;
+  for (const cx of [382, 418]) { // eyes only shut to blink: shut eyes over a smile looked eerie
+    const h = 4.2 * (1 - lid), x = cx + gx, y = 353 + gy;
     if (h > 0.9) { g.fillStyle = "#1d1816"; g.beginPath(); g.ellipse(x, y, 4.2, h, 0, 0, 7); g.fill(); g.fillStyle = "#fffc"; g.beginPath(); g.arc(x + 1.4, y - h * 0.4, 1.1, 0, 7); g.fill(); }
-    else { g.strokeStyle = "#1d1816"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 5, y); g.quadraticCurveTo(x, y + (smile > 1.1 ? -6 : 3), x + 5, y); g.stroke(); } // happy eyes curve up, a blink curves down
+    else { g.strokeStyle = "#1d1816"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 5, y); g.quadraticCurveTo(x, y + 3, x + 5, y); g.stroke(); }
   }
   // one mouth that opens out of the resting smile, so it never pops
   const w = (tache ? 11.5 : 13) * (1 + wide * 0.22 - open * 0.16 + (smile - 0.5) * 0.24), y = tache ? 387.5 : 386.5, bend = 6 * smile * (1 - open * 0.75);
-  const corner = y - bend * 0.35 + open * 2.6, top = y + bend * 0.75 - open * 2.6, low = top + open * 12.5;
-  const m = Math.min(1, open * 3), a = 0.3 + 0.2 * m, k = 0.62 + 0.3 * m; // a plain arc when closed, fuller when open
+  const m = Math.min(1, open * 3), a = 0.3 + 0.2 * m, k = 0.62 + 0.16 * m; // a plain arc when closed, fuller when open
+  const corner = y - bend * 0.35 + open * 1.2, top = corner + bend * 1.1 * (1 - m * 0.7) - open * 1.4, low = top + open * 12.5 + bend * 0.5 * m; // open, the upper lip is nearly straight
   const lips = () => { g.beginPath(); g.moveTo(400 - w, corner); g.bezierCurveTo(400 - w * k, top, 400 - w * a, top, 400, top); g.bezierCurveTo(400 + w * a, top, 400 + w * k, top, 400 + w, corner); g.bezierCurveTo(400 + w * k, low, 400 + w * a, low, 400, low); g.bezierCurveTo(400 - w * a, low, 400 - w * k, low, 400 - w, corner); g.closePath(); };
   if (open > 0.04) {
     g.save(); lips(); g.fillStyle = "#4a1c18"; g.fill(); g.clip();
     g.fillStyle = "#b5574e"; g.beginPath(); g.ellipse(400, low + 2, w * 0.6, 1.5 + open * 4, 0, 0, 7); g.fill();
     g.fillStyle = "#fbf6ea"; g.beginPath(); g.roundRect(400 - w * 0.7, top - 3, w * 1.4, 4 + Math.min(open, 0.6) * 3.4, 2); g.fill(); g.restore();
   }
-  lips(); g.strokeStyle = "#6d2f25"; g.lineWidth = 2.8 - open * 0.6; g.stroke();
+  lips(); g.strokeStyle = "#5d2c20"; g.lineWidth = 2.8 - m * 1.2; g.stroke();
 }

@@ -185,6 +185,17 @@ input:not([type="radio"]) { width: 100%; min-height: 56px; margin-top: 8px; padd
 .sum b { display: block; font-size: 2rem; font-weight: 600; line-height: 1.5; }
 .sounds { display: grid; gap: 12px; margin-top: 24px; }
 .sounds button { min-height: 60px; padding: 8px 18px; font-size: 1.3rem; font-weight: 600; background: var(--card); border: 2px solid transparent; border-radius: 12px; box-shadow: var(--lift); transition: border-color .15s ease-out, background-color .15s ease-out, box-shadow .15s ease-out, scale .15s ease-out; }
+.sounds.long button { font-size: 1.15rem; text-align: left; }
+.sounds.long b { display: block; font-size: 1.3rem; font-weight: 600; }
+.phrase { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 20px; padding: 14px 18px; text-align: left; background: var(--blue-pale); border-radius: 12px; }
+.phrase > span { flex: 1; min-width: 0; } .phrase span span { display: block; line-height: 1.4; }
+.phrase b { display: block; font-size: 1.3rem; font-weight: 600; } .phrase small { color: var(--ink); }
+.phrase em { flex: none; color: var(--blue); } .phrase svg { display: block; width: 24px; height: 24px; }
+.either { display: grid; gap: 12px; margin-top: 12px; } .either .phrase { margin-top: 0; background: var(--card); box-shadow: var(--lift); border: 1px solid transparent; }
+.answer { margin-top: 20px; } .answer h2 { font-size: 1.15rem; font-weight: 700; }
+.theirs { padding: 14px 0; color: var(--soft); }
+.offer { display: block; width: 100%; min-height: 60px; margin-top: 20px; padding: 12px 18px; text-align: left; background: var(--blue-pale); border-radius: 12px; }
+.offer b { color: var(--blue); } .offer small { color: var(--ink); }
 .sounds .right { border-color: var(--green); background: #edf5ef; color: var(--green); }
 .sounds .wrong { border-color: var(--red); }
 .bits { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px; }
@@ -236,7 +247,7 @@ input:not([type="radio"]) { width: 100%; min-height: 56px; margin-top: 8px; padd
 
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled):active { scale: .96; }
-  .goals button:active, .notice button.entry:active, .words button:active { scale: 1; } /* full-width rows: scaling them distracts */
+  .goals button:active, .notice button.entry:active, .words button:active, .phrase:active, .offer:active { scale: 1; } /* full-width rows: scaling them distracts */
   .panel > * { animation-name: fade-in-up; }
   .icons svg { scale: .25; filter: blur(4px); transition: opacity .3s var(--swap), scale .3s var(--swap), filter .3s var(--swap); }
   .icons .shown { scale: 1; filter: blur(0); }

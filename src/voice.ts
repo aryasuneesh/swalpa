@@ -7,6 +7,8 @@ const start = (src: string) => {
 export const play = (src: string) => { speaking = ""; return start(src); };
 /** Same, but the person behind the counter is the one talking, so their mouth moves. */
 export const say = (src: string) => { speaking = src; shapes(src); return start(src); };
+/** Slows down the clip that is playing now. The next one is back to normal speed. */
+export const slower = () => { player.playbackRate = 0.7; };
 export const hush = () => { speaking = ""; player.pause(); };
 export const file = (city: string, id: string) => `${import.meta.env.BASE_URL}audio/${city}/${id}.mp3`;
 export const clip = (city: string, id: string) => play(file(city, id));
@@ -56,7 +58,7 @@ export async function record(onLimit: () => void) {
   };
 }
 
-export type Reply = { heard?: string; ok?: boolean; silent?: boolean; error?: string; audio?: string; lost?: boolean; lines?: string[]; meaning?: string; line?: { text: string; roman: string; meaning: string; done: string[] } };
+export type Reply = { heard?: string; ok?: boolean; silent?: boolean; error?: string; audio?: string; lost?: boolean; lines?: string[]; meaning?: string; line?: { text: string; roman: string; meaning: string; done: string[]; asked?: number } };
 export async function ask(path: "/read" | "/turn" | "/see", fields: Record<string, string>, file?: Blob): Promise<Reply> {
   const api = import.meta.env.VITE_API;
   if (!api) return { error: "offline" };

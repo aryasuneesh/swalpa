@@ -29,7 +29,7 @@ function cardsFor(items: Item[], known: Set<string>, every: boolean) {
   });
 }
 
-export function Learn({ city, hint, items, known, every, progress, setSign, onKnown, onMiss, next }: { city: City; hint: Hint; items: Item[]; known: Set<string>; every: boolean; progress: ReactNode; setSign: (w: Writing) => void; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void; next: () => void }) {
+export function Learn({ city, hint, items, known, every, leave, progress, setSign, onKnown, onMiss, next }: { leave?: boolean; city: City; hint: Hint; items: Item[]; known: Set<string>; every: boolean; progress: ReactNode; setSign: (w: Writing) => void; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void; next: () => void }) {
   const [cards, setCards] = useState(() => cardsFor(items, known, every));
   const [at, setAt] = useState(0);
   const card = cards[at]!;
@@ -39,6 +39,7 @@ export function Learn({ city, hint, items, known, every, progress, setSign, onKn
     const end = all.findIndex((c, i) => i > at && c.kind === "build");
     return all.slice(at + 1, end).some((c) => c.again && c.beat.chunk === card.beat.chunk) ? all : [...all.slice(0, end), { ...card, again: true, knew: [] }, ...all.slice(end)];
   });
+  const word = items.indexOf(card.item) + 1;
   const common = { city, hint, card, setSign };
   return (
     <>
@@ -48,9 +49,9 @@ export function Learn({ city, hint, items, known, every, progress, setSign, onKn
         {card.kind === "check" && <Check city={city} hint={hint} setSign={setSign} beat={{ ...card.beat, text: card.item.text }} word={card.again ? undefined : card.item} knew={card.knew} missed={() => { onMiss([card.beat.chunk]); again(); }} next={() => { onKnown([card.beat.piece, ...unitsOf(card.beat.piece)]); forward(); }} />}
         {card.kind === "build" && <BuildWord {...common} onMiss={onMiss} last={at + 1 === cards.length} next={forward} />}
       </div>
-      {card.kind !== "build" && (
-        <div className="row"><span className="quiet still">{card.again ? "Once more" : `Part ${card.beat.i + 1} of ${card.of}`}</span>
-          <button className="quiet" onClick={() => { onKnown(items.flatMap((i) => [...unitsOf(i.text), ...pieces(i.text).map((p) => p.text)])); next(); }}>I know these</button></div>
+      {(leave || card.kind !== "build") && (
+        <div className="row"><span className="quiet still">{leave && `Line ${word} of ${items.length}${card.kind === "build" ? "" : ", "}`}{card.kind !== "build" && (card.again ? (leave ? "once more" : "Once more") : `${leave ? "part" : "Part"} ${card.beat.i + 1} of ${card.of}`)}</span>
+          {leave ? <button className="quiet" onClick={next}>Stop here</button> : <button className="quiet" onClick={() => { onKnown(items.flatMap((i) => [...unitsOf(i.text), ...pieces(i.text).map((p) => p.text)])); next(); }}>I know these</button>}</div>
       )}
     </>
   );
@@ -66,7 +67,7 @@ function doesWhat(u: string, hint: Hint) {
   return s;
 }
 const said = (b: Said, hint: Hint) => (hint === "hi" ? deva(b.said) : b.sound);
-const Knew = ({ knew, city }: { knew: string[]; city: City }) => (knew.length > 0 ? <>You already know {knew.map((k, i) => <span key={i}>{i > 0 && ", "}<b lang={city}>{k}</b></span>)}. </> : null);
+const Knew = ({ knew, city }: { knew: string[]; city: City }) => (knew.length > 5 ? <>You already know the {knew.length} syllables before it. </> : knew.length > 0 ? <>You already know {knew.map((k, i) => <span key={i}>{i > 0 && ", "}<b lang={city}>{k}</b></span>)}. </> : null);
 
 function Meet({ city, hint, known, card: { item, beat, fresh, knew }, setSign, next }: CardProps & { known: Set<string> }) {
   const units = unitsOf(beat.piece), base = units[0]!;
@@ -76,7 +77,8 @@ function Meet({ city, hint, known, card: { item, beat, fresh, knew }, setSign, n
   const hear = () => clip(city, beatClip(beat.chunk));
   useLayoutEffect(() => {
     hear();
-    setSign({ text: beat.piece, below: pieces(item.text).map((p, i) => ({ t: p.text, on: i === beat.i })) });
+    const { word, from } = onBoard(item.text, beat.i);
+    setSign({ text: beat.piece, below: pieces(word).map((p, i) => ({ t: p.text, on: i === beat.i - from })) });
   }, []);
   const silent = !/[aeiou]/.test(beat.own) && units.length === 1 && kindOf(base) === "letter"; // the n in dukaan
   const tip = silent ? "The a built into every letter is silent here." : tipOf(mark ?? fresh[0]!);
@@ -125,8 +127,16 @@ function Check({ city, hint, beat, word, knew = [], setSign, missed, next }: { c
   );
 }
 
+/** A long line would be too small to read on the board, so the board shows only the word that syllable i is in. */
+function onBoard(text: string, i: number) {
+  let from = 0;
+  if (pieces(text).length > 9) for (const word of text.split(/\s+/)) { const n = pieces(word).length; if (i < from + n) return { word, from }; from += n; }
+  return { word: text, from: 0 };
+}
 /** The first n syllables of a word, in the place they have in the finished word. */
 function grown(text: string, n: number): Writing {
+  const { word: part, from } = onBoard(text, Math.max(0, n - 1));
+  if (part !== text) return grown(part, n - from);
   const word = text.normalize("NFC").replace(/[\u200b-\u200d]/g, ""), list = pieces(text); // cut the real word, so its spaces stay
   let end = 0;
   for (const p of list.slice(0, n)) end = word.indexOf(p.text, end) + p.text.length;
@@ -144,7 +154,7 @@ function BuildWord({ city, hint, card: { item }, setSign, last, onMiss, next }: 
   if (!want) return (
     <>
       <h1 tabIndex={-1}>You can read this now.</h1>
-      <p className="lead">It says <strong lang={hint}>{list.map(sound).join(" ")}</strong>, which means <strong lang={hint}>{item.meaning}</strong>.</p>
+      <p className="lead">{list.length > 9 ? <><strong lang={city}>{item.text}</strong> says</> : "It says"} <strong lang={hint}>{list.map(sound).join(" ")}</strong>, which means <strong lang={hint}>{item.meaning}</strong>.</p>
       <button className="main" onClick={next}>{last ? "Continue" : "Next word"}</button>
       <div className="row"><button className="quiet" onClick={() => clip(city, item.audio)}>Hear it again</button></div>
     </>
@@ -211,7 +221,7 @@ export function Alphabet({ city, hint, known, back }: { city: City; hint: Hint; 
   return (
     <>
       <h1 tabIndex={-1}>You know {all.filter((u) => known.has(u)).length} of {all.length}.</h1>
-      <p className="lead">These are all the letters on the signs here. Tap any one to hear it, in a syllable if it has no sound of its own. Green ones you have learned.</p>
+      <p className="lead">These are all the letters on the signs, labels and boards here. Tap any one to hear it, in a syllable if it has no sound of its own. Green ones you have learned.</p>
       {KINDS.map(([k, name]) => (
         <section className="group" key={k}>
           <h2>{name}</h2>

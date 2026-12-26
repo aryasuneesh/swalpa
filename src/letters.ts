@@ -114,7 +114,7 @@ export function soFar(text: string, i: number) {
 }
 export const soFarClip = (text: string, audio: string, i: number) => (soFar(text, i) === plain(text) ? audio : `${audio}-${i}`);
 const placesOf = (city: City) => META.filter(({ id }) => PLACES[city][id]);
-const wordsOf = (city: City) => placesOf(city).flatMap(({ id }) => [{ text: placeIn(city, id).sign[0], audio: `${id}/sign` }, ...placeIn(city, id).words.map((w, i) => ({ text: w[0], audio: `${id}/w${i}` }))]);
+const wordsOf = (city: City) => placesOf(city).flatMap(({ id }) => [{ text: placeIn(city, id).sign[0] }, ...[...placeIn(city, id).words, ...placeIn(city, id).board].map((w) => ({ text: w[0] }))]);
 /** ട is ta at the start of a word but da inside one, so its sound comes from the piece it is in. */
 export const soundIn = (u: string, piece: { own: string; ownSaid: string }, hint: "en" | "hi") => (isTamil(u) && kindOf(u) === "letter" && offset(u) >= 0x15 ? (hint === "hi" ? deva([...piece.ownSaid][0]!) : piece.own.match(/^[^aeiou]*/)![0] + "a") : /^ട(?!്)/.test(u) && piece.own.startsWith("d") ? soundOf(u, hint).replace(/^t/, "d").replace(/^ट/, "ड") : soundOf(u, hint));
 
@@ -132,7 +132,7 @@ function beatsIn(word: string, from = 0, start?: number): Beat[] {
   });
 }
 export const beatsOf = (text: string) => plain(text).split(/\s+/).reduce<Beat[]>((all, w) => [...all, ...beatsIn(w, all.length)], []);
-/** Every syllable on the signs and labels of a city, once each. */
+/** Every syllable on the signs, labels and boards of a city, once each. */
 const cache = new Map<City, Map<string, Beat & { text: string }>>();
 export function allBeats(city: City) {
   if (!cache.has(city)) cache.set(city, new Map(wordsOf(city).flatMap(({ text }) => beatsOf(text).map((b) => [b.chunk, { ...b, text }] as const)).reverse()));
@@ -173,7 +173,7 @@ export function family(mark: string, city: City, base: string, known: (u: string
   return [...found.entries()].sort((a, b) => Number(known(b[0])) - Number(known(a[0]))).slice(0, 3).map(([, b]) => b);
 }
 
-export const allUnits = (city: City) => [...new Set(placesOf(city).flatMap(({ id }) => [placeIn(city, id).sign, ...placeIn(city, id).words].flatMap((w) => unitsOf(w[0]))))];
+export const allUnits = (city: City) => [...new Set(placesOf(city).flatMap(({ id }) => [placeIn(city, id).sign, ...placeIn(city, id).words, ...placeIn(city, id).board].flatMap((w) => unitsOf(w[0]))))];
 
 /** Which syllables are new on a visit, word by word, and which labels to read once they are known. */
 export function plan(city: City, place: PlaceId, known: (u: string) => boolean, missed: number[] = []) {
@@ -195,6 +195,12 @@ export function plan(city: City, place: PlaceId, known: (u: string) => boolean, 
   // Read aloud something new if every letter in it is known; otherwise the labels just learned.
   const aloud = [...left.filter((i) => !fresh(p.words[i]![0]).length), asks[2]!, asks[1]!].slice(0, 2);
   return { sign, words, asks, aloud };
+}
+
+/** Lines in a place that still have a syllable you have not learned: the board first, then the labels. */
+export function unread(city: City, place: PlaceId, known: (u: string) => boolean) {
+  const p = placeIn(city, place);
+  return [...p.board.map((line, i) => ({ line, audio: `${place}/b${i}` })), ...p.words.map((line, i) => ({ line, audio: `${place}/w${i}` }))].filter(({ line }) => pieces(line[0]).some((x) => !known(x.text)));
 }
 
 // Letters that are easily mistaken for each other.

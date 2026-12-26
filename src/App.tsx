@@ -7,7 +7,7 @@ import { Hunt } from "./Hunt";
 import { Alphabet, Practice } from "./Learn";
 import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
-import { Aloud, Board, Lesson, Look, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
+import { Aloud, Board, Lesson, Look, Menu, Practise, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
 import { clip, file, hush, record, say } from "./voice";
 import type { Spot, Writing } from "./world";
 
@@ -89,9 +89,9 @@ export default function App() {
   const done = built === c.letters.length;
   const partial = c.letters.slice(0, built).map((l) => l.glyph).join("");
   const questions = questionsFor(profile.city), q = questions.indexOf(step);
-  const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
+  const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "menu", "chat", "talk", "won"].includes(step);
   const closeUp = ["look", "aloud", "board"].includes(step) || (step === "hunt" && !!stage);
-  const lesson = ["warm", "practice", "learn", "more"].includes(step); // letters are painted on the shop's own board
+  const lesson = ["warm", "practice", "learn", "more", "menu"].includes(step); // letters are painted on the shop's own board
   const spot: Spot = lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
   const place = away ? visit.place : spot === "street" || step === "practice" ? here : STREET[profile.city][0]!; // the opening demo is the first place on the street
   const board = placeIn(profile.city, place).sign;
@@ -199,9 +199,11 @@ export default function App() {
           {step === "more" && <Lesson {...trip} setSign={setWriting} step="more" known={known} onKnown={learned} onMiss={miss} next={() => go("look")} />}
           {step === "look" && <Look {...trip} onSlip={(i) => setSlips((s) => [...new Set([...s, i])])} next={() => go("aloud")} />}
           {step === "aloud" && <Aloud {...trip} next={() => go("board")} />}
-          {step === "board" && <Board {...trip} next={() => { go("talk"); speak(`${visit.place}/${helloOf(visit)}`); }} />}
+          {step === "board" && <Board {...trip} known={known} learn={() => go("menu")} next={() => go("chat")} />}
+          {step === "menu" && <Menu {...trip} setSign={setWriting} known={known} onKnown={learned} onMiss={miss} next={() => history.back()} />}
+          {step === "chat" && <Practise {...trip} setMood={setMood} next={() => { go("talk"); speak(`${visit.place}/${helloOf(visit)}`); }} />}
           {step === "talk" && <Talk profile={profile} visit={visit} serve={() => setServed(true)} setMood={setMood} leave={finish} />}
-          {step === "won" && <Won profile={profile} visit={visit} weak={weakIn} slips={slips} again={() => enter(visit.place)} leave={() => go("street")} />}
+          {step === "won" && <Won profile={profile} visit={visit} weak={weakIn} slips={slips} known={known} learn={() => go("menu")} again={() => enter(visit.place)} leave={() => go("street")} />}
         </section>
       </main>
     </div>

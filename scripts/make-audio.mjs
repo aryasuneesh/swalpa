@@ -4,8 +4,10 @@ import { writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { SarvamAIClient } from "sarvamai";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { PLACES } from "../content/places.ts";
+import { talksIn } from "../content/talks.ts";
 import { allBeats, allUnits, beatClip, clipOf, kindOf, soFar, soFarClip, standsAlone } from "../src/letters.ts";
 import { pieces } from "../worker/roman.ts";
+import { spoken } from "../worker/speak.ts";
 const redo = process.argv.slice(2);
 const client = new SarvamAIClient({ apiSubscriptionKey: process.env.SARVAM_API_KEY, maxRetries: 0, timeoutInSeconds: 30 });
 const dry = redo.includes("--count"); // shows what would be recorded, and what it costs
@@ -30,14 +32,16 @@ await Promise.all(CITY_IDS.map(async (lang) => {
       { id: `${id}/back`, text: p.back[0], speaker: c.voice, pace: 1 },
       ...p.goals.map((w, i) => ({ id: `${id}/g${i}`, text: w[0], speaker: c.teacher, pace: 0.9 })),
     ]),
+    // Shared exchanges turn up in many places but are recorded once.
+    ...new Map(Object.keys(PLACES[lang]).flatMap((id) => talksIn(lang, id)).flatMap((t) => t.lines.map((l, i) => [`${t.audio}-${i}`, { id: `${t.audio}-${i}`, text: l[0], speaker: (t.who === "them") === (i === 0) ? c.voice : c.teacher, pace: 0.95 }]))).values(),
   ].filter((l) => redo.includes(`${lang}/${l.id}`) || !existsSync(`public/audio/${lang}/${l.id}.mp3`));
   if (dry) { chars += lines.reduce((n, l) => n + l.text.length, 0); return console.log(lang, lines.length, "clips"); }
-  for (const id of ["u", "s", ...Object.keys(PLACES[lang])]) mkdirSync(`public/audio/${lang}/${id}`, { recursive: true });
+  for (const id of ["u", "s", "talk", ...Object.keys(PLACES[lang])]) mkdirSync(`public/audio/${lang}/${id}`, { recursive: true });
   await Promise.all([0].map(async () => { for (let l; (l = lines.shift());) {
     const out = `public/audio/${lang}/${l.id}.mp3`;
     let r;
     while (!r) {
-      try { r = await client.textToSpeech.convert({ model: "bulbul:v4-flash", language_code: c.code, text: l.text, speaker: l.speaker, pace: l.pace, output_audio_codec: "mp3" }); }
+      try { r = await client.textToSpeech.convert({ model: "bulbul:v4-flash", language_code: c.code, text: spoken(c.code, l.text), speaker: l.speaker, pace: l.pace, output_audio_codec: "mp3" }); }
       catch (e) { if (e.statusCode !== 429) throw e; await new Promise((ok) => setTimeout(ok, 20000)); } // over the rate limit: wait, then carry on
     }
     writeFileSync(out, Buffer.from(r.audios[0], "base64"));

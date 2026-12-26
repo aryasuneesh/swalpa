@@ -48,7 +48,7 @@ const ml: Partial<Record<PlaceId, Place>> = {
     back: ["വീണ്ടും വന്നല്ലോ! ഇന്നും ചായ തന്നെയല്ലേ?", "You're back! Tea again today?", "आप फिर आ गए! आज भी चाय?"],
     sells: [["Banana fritter", 12], ["Lentil vada", 12], ["Sweet rice ball", 10], ["Peanut candy", 5], ["Banana chips, small packet", 30], ["Jaggery banana chips, small packet", 40]],
     goals: [["ഒരു ചായ", "One tea", "एक चाय"], ["മധുരം കുറച്ച്", "Less sugar", "मीठा कम"], ["എത്രയായി?", "How much is it?", "कितना हुआ?"]],
-    facts: "Someone who just says tea means milk tea. Less or no sugar costs the same.",
+    facts: "When someone just says tea, that is Milk tea, row 2 of the price list, never black tea. Less or no sugar costs the same.",
   },
   bakery: {
     sign: ["ബേക്കറി", "Bakery", "बेकरी"],
@@ -128,9 +128,9 @@ const ml: Partial<Record<PlaceId, Place>> = {
     asks: [[4, "You want to pay a fixed fare before the ride.", "आप सफ़र से पहले तय किराया देना चाहते हैं।"], [2, "There are four of you.", "आप चार लोग हैं।"]],
     greet: ["എങ്ങോട്ടാ പോകേണ്ടത്?", "Where do you need to go?", "कहाँ जाना है?"],
     back: ["വീണ്ടും കണ്ടല്ലോ! ഇന്നും റെയിൽവേ സ്റ്റേഷനിലേക്കാണോ?", "We meet again! To the railway station again today?", "फिर मिल गए! आज भी रेलवे स्टेशन?"],
-    sells: [["Ride to the railway station", 80], ["Ride to the hospital", 60], ["Ride to the airport", 900], ["Ride to the boat jetty", 90], ["Ride to the metro station", 50], ["Ride to the police station", 50]],
+    sells: [["Ride to the railway station", 120], ["Ride to the hospital", 60], ["Ride to the airport", 900], ["Ride to the boat jetty", 90], ["Ride to the metro station", 50], ["Ride to the police station", 50]],
     goals: [["റെയിൽവേ സ്റ്റേഷനിൽ പോകണം", "I need to go to the railway station", "रेलवे स्टेशन जाना है"], ["എത്രയാകും?", "How much will it be?", "कितना लगेगा?"], ["ഇവിടെ നിർത്തിക്കോളൂ", "Please stop here", "यहाँ रोक दीजिए"]],
-    facts: "Fares are about what the meter shows. The railway station takes fifteen minutes. When asked to stop, you agree and stop.",
+    facts: "Fares are about what the meter shows. The railway station takes fifteen minutes. If they say the fare is too much or bargain, come down by twenty rupees, once. When asked to stop, you agree and stop.",
   },
   petrol: {
     sign: ["പെട്രോൾ പമ്പ്", "Petrol pump", "पेट्रोल पंप"],
@@ -151,7 +151,7 @@ const ml: Partial<Record<PlaceId, Place>> = {
     greet: ["എന്താണ് വേണ്ടത്?", "How can I help you?", "आपकी क्या मदद करूँ?"],
     back: ["വീണ്ടും കണ്ടല്ലോ! പുതിയ അക്കൗണ്ട് ശരിയായോ?", "We meet again! Did the new account get sorted?", "फिर मिल गए! नया खाता खुल गया?"],
     goals: [["പുതിയ അക്കൗണ്ട് തുടങ്ങണം", "I want to open a new account", "नया खाता खोलना है"], ["എന്തൊക്കെ രേഖകൾ വേണം?", "Which documents are needed?", "कौन से काग़ज़ चाहिए?"], ["മാനേജരെ കാണാൻ പറ്റുമോ?", "Can I meet the manager?", "मैनेजर से मिल सकते हैं?"]],
-    facts: "A new account needs an Aadhaar card, a PAN card and one photo, at counter two. The manager is free after eleven. Never ask for account numbers, PINs, passwords or OTPs.",
+    facts: "A new account needs an Aadhaar card, a PAN card and one photo, at counter two. The manager is free after eleven. You can lend a pen and gladly help people fill in the form. Never ask for account numbers, PINs, passwords or OTPs.",
   },
   medical: {
     sign: ["മെഡിക്കൽ സ്റ്റോർ", "Medical store", "मेडिकल स्टोर"],
@@ -173,7 +173,7 @@ const ml: Partial<Record<PlaceId, Place>> = {
     back: ["വീണ്ടും വന്നല്ലോ! കഴിഞ്ഞ തവണത്തെ ഷർട്ട് ഇഷ്ടപ്പെട്ടോ?", "You're back! Did you like the shirt from last time?", "आप फिर आ गए! पिछली बार की शर्ट पसंद आई?"],
     sells: [["Shirt", 600], ["Mundu", 450], ["Sari", 900], ["Churidar", 800], ["Cotton towel", 120], ["Children's dress", 500]],
     goals: [["ഒരു ഷർട്ട് കാണിക്കാമോ?", "Can you show me a shirt?", "एक कमीज़ दिखाएँगे?"], ["വേറെ നിറമുണ്ടോ?", "Do you have another colour?", "दूसरा रंग है?"], ["ഇട്ടു നോക്കാമോ?", "Can I try it on?", "पहनकर देख सकते हैं?"]],
-    facts: "Shirts come in white, blue and green. The changing room is at the back.",
+    facts: "Shirts come in white, blue and green. The changing room is at the back. You can take measurements.",
   },
   fancy: {
     sign: ["ഫാൻസി സ്റ്റോർ", "Fancy store", "फ़ैंसी स्टोर"],
@@ -282,7 +282,7 @@ const kn: Partial<Record<PlaceId, Place>> = {
     back: ["ಮತ್ತೆ ಸಿಕ್ಕಿದ್ರಲ್ಲ! ಇವತ್ತೂ ರೈಲು ನಿಲ್ದಾಣಕ್ಕಾ?", "We meet again! To the railway station again today?", "फिर मिल गए! आज भी रेलवे स्टेशन?"],
     sells: [["Ride to the railway station", 120], ["Ride to the hospital", 80], ["Ride to the airport", 1000], ["Ride to the market", 100], ["Ride to the metro station", 60], ["Ride to the police station", 60]],
     goals: [["ರೈಲು ನಿಲ್ದಾಣಕ್ಕೆ ಹೋಗಬೇಕು", "I need to go to the railway station", "रेलवे स्टेशन जाना है"], ["ಮೀಟರ್ ಹಾಕಿ", "Please use the meter", "मीटर से चलिए"], ["ಇಲ್ಲಿ ನಿಲ್ಲಿಸಿ", "Stop here", "यहाँ रोकिए"]],
-    facts: "Fares are about what the meter shows. The railway station takes twenty minutes. You agree to use the meter. When asked to stop, you agree and stop.",
+    facts: "Fares are about what the meter shows. The railway station takes twenty minutes. If they say the fare is too much or bargain, come down by twenty rupees, once. You agree to use the meter. When asked to stop, you agree and stop.",
   },
   petrol: {
     sign: ["ಪೆಟ್ರೋಲ್ ಬಂಕ್", "Petrol bunk", "पेट्रोल पंप"],
@@ -303,7 +303,7 @@ const kn: Partial<Record<PlaceId, Place>> = {
     greet: ["ಏನು ಸಹಾಯ ಬೇಕು?", "What help do you need?", "आपकी क्या मदद करूँ?"],
     back: ["ಮತ್ತೆ ಸಿಕ್ಕಿದ್ರಲ್ಲ! ಹೊಸ ಖಾತೆ ಆಯ್ತಾ?", "We meet again! Did the new account get sorted?", "फिर मिल गए! नया खाता खुल गया?"],
     goals: [["ಹೊಸ ಖಾತೆ ತೆರೆಯಬೇಕು", "I want to open a new account", "नया खाता खोलना है"], ["ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?", "Which documents are needed?", "कौन से काग़ज़ चाहिए?"], ["ಮ್ಯಾನೇಜರ್ ಸಿಗ್ತಾರಾ?", "Can I meet the manager?", "मैनेजर से मिल सकते हैं?"]],
-    facts: "A new account needs an Aadhaar card, a PAN card and one photo, at counter two. The manager is free after eleven. Never ask for account numbers, PINs, passwords or OTPs.",
+    facts: "A new account needs an Aadhaar card, a PAN card and one photo, at counter two. The manager is free after eleven. You can lend a pen and gladly help people fill in the form. Never ask for account numbers, PINs, passwords or OTPs.",
   },
   medical: {
     sign: ["ಔಷಧಿ ಅಂಗಡಿ", "Medical shop", "दवा की दुकान"],
@@ -325,7 +325,7 @@ const kn: Partial<Record<PlaceId, Place>> = {
     back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಹೋದ ಸಲದ ಅಂಗಿ ಇಷ್ಟ ಆಯ್ತಾ?", "You're back! Did you like the shirt from last time?", "आप फिर आ गए! पिछली बार की शर्ट पसंद आई?"],
     sells: [["Shirt", 600], ["Panche", 450], ["Silk sari", 4500], ["Churidar", 800], ["Towel", 120], ["Children's clothes", 500]],
     goals: [["ಒಂದು ಅಂಗಿ ತೋರಿಸಿ", "Show me a shirt, please", "एक कमीज़ दिखाइए"], ["ಬೇರೆ ಬಣ್ಣ ಇದೆಯಾ?", "Do you have another colour?", "दूसरा रंग है?"], ["ಹಾಕಿ ನೋಡಬಹುದಾ?", "Can I try it on?", "पहनकर देख सकते हैं?"]],
-    facts: "Shirts come in white, blue and green. The changing room is at the back.",
+    facts: "Shirts come in white, blue and green. The changing room is at the back. You can take measurements.",
   },
   fancy: {
     sign: ["ಫ್ಯಾನ್ಸಿ ಸ್ಟೋರ್", "Fancy store", "फ़ैंसी स्टोर"],
@@ -347,7 +347,7 @@ const kn: Partial<Record<PlaceId, Place>> = {
     asks: [[3, "You are hungry and heading straight for the kitchen counter.", "भूख लगी है और आप सीधे रसोई के काउंटर पर जा रहे हैं।"], [2, "You want a vada, but something cool.", "आपको वड़ा चाहिए, पर कुछ ठंडा।"]],
     greet: ["ಏನ್ ತಗೋತೀರಾ?", "What will you have?", "क्या लेंगे?"],
     back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಇವತ್ತೂ ಮಸಾಲೆ ದೋಸೆನಾ?", "You're back! Masala dosa again today?", "आप फिर आ गए! आज भी मसाला डोसा?"],
-    sells: [["Masala dosa", 70], ["Idli and vada, one plate", 60], ["Set dosa", 65], ["Khara bath", 40], ["Kesari bath", 40], ["Poori and saagu", 65]],
+    sells: [["Masala dosa", 70], ["Idli and vada, one plate", 60], ["Set dosa", 65], ["Khara bath", 40], ["Kesari bath", 40], ["Poori and saagu", 65], ["Filter coffee", 20]],
     goals: [["ಒಂದು ಮಸಾಲೆ ದೋಸೆ ಕೊಡಿ", "One masala dosa, please", "एक मसाला डोसा दीजिए"], ["ಚಟ್ನಿ ಸ್ವಲ್ಪ ಜಾಸ್ತಿ ಹಾಕಿ", "A little extra chutney, please", "चटनी थोड़ी ज़्यादा डालिए"], ["ಎಷ್ಟಾಯ್ತು?", "How much is it?", "कितना हुआ?"]],
     facts: "People pay here first, take the bill to the kitchen counter, and eat standing at the high tables. Extra chutney and sambar are free.",
   },

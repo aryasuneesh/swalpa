@@ -3,11 +3,13 @@ import assert from "node:assert";
 import { existsSync } from "node:fs";
 import { roman, pieces } from "../worker/roman.ts";
 import { reads } from "../worker/match.ts";
+import { kannada, spoken } from "../worker/speak.ts";
 import { signLines } from "../worker/sign.ts";
 import { pricesOf, totalOf, says } from "../worker/prices.ts";
 import { PLACES, STREET } from "../content/places.ts";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
-import { allBeats, beatClip, beatsOf, deva, family, kindOf, nearMisses, partsOf, plan, soFar, soFarClip, unitsOf } from "../src/letters.ts";
+import { LIVE, talksIn } from "../content/talks.ts";
+import { allBeats, beatClip, beatsOf, deva, family, kindOf, nearMisses, partsOf, plan, soFar, soFarClip, unitsOf, unread } from "../src/letters.ts";
 assert.deepEqual(signLines("കണ്ണടകൾക്ക്\nദേവി\nഒപ്റ്റിക്കൽസ്\nവർക്കല Ph:600622", "mlym"), ["കണ്ണടകൾക്ക്", "ദേവി", "ഒപ്റ്റിക്കൽസ്", "വർക്കല"]);
 assert.deepEqual(signLines("Taxi / Bus\nटैक्सी\nಹೊರಗೆ", "knda"), ["ಹೊರಗೆ"]);
 assert.deepEqual(signLines("INDIA MILK BAR 24", "knda"), []);
@@ -52,6 +54,14 @@ for (const lang of CITY_IDS) {
     assert(!plan(lang, id, () => true).words.length && new Set(l.asks).size === 3 && new Set(l.aloud).size === 2);
     assert.deepEqual([p.words.length, p.board.length, p.goals.length, p.asks.length], [6, 5, 3, 2], `${lang} ${id} shape`);
     assert(p.asks.every(([row]) => p.board[row]) && (!p.prices || p.prices.length === 5), `${lang} ${id} board`);
+    // Eight exchanges, each heard, understood and answered; no two lines from the same person may mean the same thing here.
+    const talks = talksIn(lang, id), theirs = talks.flatMap((t) => (t.who === "them" ? [t.lines[0]] : t.lines.slice(1)));
+    assert.equal(talks.length, 8, `${lang} ${id} exchanges`);
+    assert(new Set(talks.map((t) => t.audio)).size === 8 && new Set(theirs.map((l) => l[1])).size === theirs.length && new Set(theirs.map((l) => l[2])).size === theirs.length, `${lang} ${id} has two lines with one meaning`);
+    assert(talks.slice(0, LIVE).some((t) => t.who === "them") && talks.slice(0, LIVE).some((t) => t.who === "you"), `${lang} ${id} needs questions both ways`);
+    for (const t of talks) t.lines.forEach((l, i) => { assert(l.length === 3 && l.every((x) => x.trim()) && roman(l[0]), `${lang} ${id} ${t.audio} is empty`); assert(existsSync(`public/audio/${lang}/${t.audio}-${i}.mp3`), `${lang} ${t.audio}-${i} audio missing`); });
+    assert.equal(unread(lang, id, () => false).length, 11); assert.equal(unread(lang, id, () => true).length, 0);
+    for (const b of p.board) for (const x of beatsOf(b[0])) assert(allBeats(lang).has(x.chunk), `${lang} ${id}: ${x.chunk} on the board has no sound`);
     for (const f of ["sign", "greet", "back", ...p.words.map((_, i) => "w" + i), ...p.board.map((_, i) => "b" + i), ...p.goals.map((_, i) => "g" + i)]) assert(existsSync(`public/audio/${lang}/${id}/${f}.mp3`), `${lang} ${id} ${f} audio missing`);
     for (const [k, w] of [["sign", p.sign], ...p.words.map((w, i) => ["w" + i, w]), ...p.board.map((w, i) => ["b" + i, w])]) pieces(w[0]).forEach((_, i) => {
       const f = soFarClip(w[0], `${id}/${k}`, i);
@@ -86,4 +96,6 @@ assert.deepEqual(unitsOf("சட்"), ["ச", "ட்"]); assert.deepEqual(unit
 assert.equal(deva(pieces("பூக்கடை").map((p) => p.said).join("")), "पूक्कडै"); assert.equal(deva("ਕੁਲਚਾ"), "कुलचा");
 assert.deepEqual(signLines("मिठाई की दुकान।\nSWEETS", "deva"), ["मिठाई की दुकान"]);
 assert(says("ಒಟ್ಟು 3,500 ರೂಪಾಯಿ", 3500) && !says("ಒಟ್ಟು 1200 ರೂಪಾಯಿ", 200) && !says("ಒಟ್ಟು ಮುನ್ನೂರು", 200));
+assert.deepEqual([12, 20, 35, 43, 90, 99, 100, 120, 200, 900, 1000, 3500].map(kannada), ["ಹನ್ನೆರಡು", "ಇಪ್ಪತ್ತು", "ಮೂವತ್ತೈದು", "ನಲವತ್ತಮೂರು", "ತೊಂಬತ್ತು", "ತೊಂಬತ್ತೊಂಬತ್ತು", "ನೂರು", "ನೂರ ಇಪ್ಪತ್ತು", "ಇನ್ನೂರು", "ಒಂಬೈನೂರು", "ಒಂದು ಸಾವಿರ", "ಮೂರು ಸಾವಿರದ ಐನೂರು"]);
+assert.equal(spoken("kn-IN", "ಜಾಸ್ತಿ ಆಯ್ತು, 100ಕ್ಕೆ ಬರ್ತೀರಾ? 3,500 ರೂಪಾಯಿ."), "ಜಾಸ್ತಿ ಆಯ್ತು, ನೂರಕ್ಕೆ ಬರ್ತೀರಾ? ಮೂರು ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ."); assert.equal(spoken("ml-IN", "120 രൂപ"), "120 രൂപ");
 console.log("all rules pass");

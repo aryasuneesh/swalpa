@@ -56,15 +56,16 @@ export async function record(onLimit: () => void) {
   };
 }
 
-export type Reply = { heard?: string; ok?: boolean; silent?: boolean; error?: string; audio?: string; lost?: boolean; line?: { text: string; roman: string; meaning: string; done: string[] } };
-export async function ask(path: "/read" | "/turn", fields: Record<string, string>, audio?: Blob): Promise<Reply> {
+export type Reply = { heard?: string; ok?: boolean; silent?: boolean; error?: string; audio?: string; lost?: boolean; lines?: string[]; meaning?: string; line?: { text: string; roman: string; meaning: string; done: string[] } };
+export async function ask(path: "/read" | "/turn" | "/see", fields: Record<string, string>, file?: Blob): Promise<Reply> {
   const api = import.meta.env.VITE_API;
   if (!api) return { error: "offline" };
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.set(k, v);
-  if (audio) form.set("audio", new File([audio], audio.type.includes("mp4") ? "a.mp4" : "a.webm", { type: audio.type.split(";")[0] }));
+  if (file && path === "/see") form.set("photo", new File([file], "sign.jpg", { type: "image/jpeg" }));
+  else if (file) form.set("audio", new File([file], file.type.includes("mp4") ? "a.mp4" : "a.webm", { type: file.type.split(";")[0] }));
   try {
-    return await (await fetch(api + path, { method: "POST", body: form, signal: AbortSignal.timeout(25_000) })).json();
+    return await (await fetch(api + path, { method: "POST", body: form, signal: AbortSignal.timeout(path === "/see" ? 45_000 : 25_000) })).json();
   } catch {
     return { error: "offline" };
   }

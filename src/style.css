@@ -129,6 +129,16 @@ input:not([type="radio"]) { width: 100%; min-height: 56px; margin-top: 8px; padd
 .notice b { display: block; font-size: 1.2rem; font-weight: 600; line-height: 1.4; }
 .notice em { flex: none; font-style: normal; font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .stage.closeUp > .notice { background: #fdfdfa; }
+.stage.closeUp > .photo { display: block; width: auto; height: auto; max-width: 100%; max-height: 44dvh; margin: 0 auto; }
+.pick { position: relative; cursor: pointer; } .pick input.hush { width: 1px; min-height: 0; margin: 0; padding: 0; border: 0; } .main.pick { display: grid; place-items: center; } .quiet.pick { display: inline-flex; align-items: center; }
+.pick:focus-within { outline: 3px solid var(--blue); outline-offset: 3px; }
+.found { margin-top: 20px; } .found p { display: flex; flex-wrap: wrap; gap: 8px 16px; } .found p + p { margin-top: 16px; } .found p > span { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.found button { min-width: 48px; min-height: 68px; padding: 4px 8px 6px; background: var(--card); border: 2px solid transparent; border-radius: 10px; box-shadow: var(--lift); font: inherit; color: inherit; text-align: center; cursor: pointer; }
+.found .known { background: #edf5ef; border-color: var(--green); }
+.found b { display: block; font-size: 1.6rem; font-weight: 600; line-height: 1.4; } .found small { display: block; min-height: 1.3em; opacity: 0; } .found .heard small { opacity: 1; }
+.finds { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 10px; }
+.finds button { width: 100%; padding: 10px 16px 12px; text-align: left; background: var(--card); border: 0; border-radius: 12px; box-shadow: var(--lift); font: inherit; color: inherit; cursor: pointer; }
+.finds b { display: block; font-size: 1.3rem; font-weight: 600; } .finds small { color: var(--soft); }
 .bits, .bits > span { display: inline-flex; flex-wrap: wrap; } .bits { gap: 2px 12px; } .shelf .bits { justify-content: center; }
 .bits button { min-width: 32px; min-height: 52px; padding: 2px 3px; border-radius: 6px; text-align: center; }
 .bits b { display: block; font-size: 1.2rem; font-weight: 600; line-height: 1.4; } .bits small { display: block; font-size: .8125rem; font-weight: 600; line-height: 1.2; opacity: 0; }
@@ -242,7 +252,7 @@ input:not([type="radio"]) { width: 100%; min-height: 56px; margin-top: 8px; padd
   main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(440px, 1fr); gap: 32px; padding: 0 28px 28px; }
   .s-talk .mic, .s-talk .type, .s-talk .panel > .main { position: relative; bottom: auto; box-shadow: none; }
   .app:not(.s-street) .stage { height: calc(100dvh - 112px); min-height: 520px; max-height: 860px; position: sticky; top: 20px; }
-  .stage.closeUp { padding: 4px 12px 0; display: grid; } .stage.closeUp > * { align-self: center; height: min(100%, 720px); }
+  .stage.closeUp { padding: 4px 12px 0; display: grid; } .stage.closeUp > * { align-self: center; height: min(100%, 720px); } .stage.closeUp > .photo { max-height: 72dvh; }
   .shelf { gap: 16px; padding: 24px; } .shelf .item { gap: 16px; padding: 16px; } .shelf svg { width: 56px; height: 84px; } .label b { font-size: 1.45rem; }
   .close svg { width: 150px; height: 225px; }
   .bits b { font-size: 1.5rem; } .bits small { font-size: .9375rem; }

@@ -13,6 +13,7 @@ There are 13 places each in Kochi (Malayalam) and Bengaluru (Kannada): tea shop,
 | Saaras v4 | Hears you read the sign and place your order |
 | Sarvam 105B | Plays the shopkeeper and notes what you asked for |
 | Bulbul v4 Flash | Speaks every letter, phrase and reply |
+| Document AI | Reads real signs you photograph, so you can see which syllables you already know |
 
 The landing demo plays saved audio, so it uses no credits.
 
@@ -34,7 +35,7 @@ You need Node 22.18 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-
 
 ## Privacy
 
-Recordings go to Sarvam AI to be understood. Swalpa does not store them. Your name and choices stay in your browser.
+Recordings and sign photos go to Sarvam AI to be understood. Swalpa does not store them. Your name and choices stay in your browser.
 
 The Malayalam and Kannada lines have not yet been checked by native speakers.
 

@@ -3,6 +3,7 @@ import ml from "../content/ml.json";
 import kn from "../content/kn.json";
 import { PLACES, type PlaceId } from "../content/places.ts";
 import type { Mood } from "./face.ts";
+import { Hunt } from "./Hunt";
 import { Alphabet, Practice } from "./Learn";
 import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
@@ -13,8 +14,10 @@ import { ORDER, type Spot, type Writing } from "./world";
 export const CITIES = { ml, kn };
 type City = keyof typeof CITIES;
 type Hint = "en" | "hi";
-type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | TripStep;
-export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past> }; // weak: right answers still needed
+type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | "hunt" | TripStep;
+export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past>; found?: Found[] }; // weak: right answers still needed
+/** A real sign you photographed. Only its words are kept, never the photo. */
+export type Found = { city: City; lines: string[]; meaning: string };
 export type Line = { text: string; roman: string; en: string; hi: string };
 
 const KEY = "swalpa";
@@ -86,7 +89,7 @@ export default function App() {
   const partial = c.letters.slice(0, built).map((l) => l.glyph).join("");
   const q = QUESTIONS.indexOf(step);
   const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
-  const closeUp = ["look", "aloud", "board"].includes(step);
+  const closeUp = ["look", "aloud", "board"].includes(step) || (step === "hunt" && !!stage);
   const lesson = ["warm", "practice", "learn", "more"].includes(step); // letters are painted on the shop's own board
   const spot: Spot = lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
   const place = away ? visit.place : spot === "street" || step === "practice" ? here : "tea";
@@ -175,6 +178,7 @@ export default function App() {
                 <h1 tabIndex={-1}>Hello, {profile.name}. Where to?</h1>
                 <button className="quiet" onClick={() => go("alphabet")}>Your letters: {allUnits(profile.city).filter((u) => known.has(u)).length} of {allUnits(profile.city).length}</button>
                 {weakIn.length > 0 && <button className="quiet" onClick={() => go("practice")}>Practise {weakIn.length === 1 ? "the one" : weakIn.length} you missed</button>}
+                <button className="quiet" onClick={() => go("hunt")}>Read a real sign</button>
               </div>
               <ul className="shops" ref={strip} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
                 {ORDER.map(metaOf).map((m) => {
@@ -185,6 +189,8 @@ export default function App() {
             </>
           )}
           {step === "alphabet" && <><Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />{!c.checked && <p className="small">{c.language} lines are waiting for a check by a native speaker.</p>}</>}
+          {step === "hunt" && <Hunt profile={profile} known={known} setStage={setStage} next={() => go("street")}
+            onFound={(f) => keep((old) => ({ found: [f, ...(old.found ?? []).filter((o) => o.lines.join() !== f.lines.join())].slice(0, 20) }))} />}
           {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go("street")} />}
           {step === "warm" && <Warm {...trip} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go(visit.learn ? "learn" : "read")} />}
           {step === "learn" && <Lesson {...trip} setSign={setWriting} step="learn" known={known} onKnown={learned} onMiss={miss} next={() => go("read")} />}

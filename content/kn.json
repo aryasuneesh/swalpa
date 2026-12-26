@@ -2,7 +2,6 @@
   "code": "kn-IN",
   "city": "Bengaluru",
   "language": "Kannada",
-  "checked": false,
   "voice": "chetan_kn_conversation",
   "teacher": "chaitra_kn_conversation",
   "shop": { "id": "coffee", "name": "coffee counter", "item": "coffee", "price": 20 },

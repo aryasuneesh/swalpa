@@ -2,7 +2,6 @@
   "code": "ml-IN",
   "city": "Kochi",
   "language": "Malayalam",
-  "checked": false,
   "voice": "sreejith_ml_customer",
   "teacher": "nimisha_ml_companion",
   "shop": { "id": "tea", "name": "tea shop", "item": "tea", "price": 12 },

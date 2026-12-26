@@ -188,7 +188,7 @@ export default function App() {
               </ul>
             </>
           )}
-          {step === "alphabet" && <><Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />{!c.checked && <p className="small">{c.language} lines are waiting for a check by a native speaker.</p>}</>}
+          {step === "alphabet" && <Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />}
           {step === "hunt" && <Hunt profile={profile} known={known} setStage={setStage} next={() => go("street")}
             onFound={(f) => keep((old) => ({ found: [f, ...(old.found ?? []).filter((o) => o.lines.join() !== f.lines.join())].slice(0, 20) }))} />}
           {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go("street")} />}

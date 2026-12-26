@@ -37,8 +37,6 @@ You need Node 22.18 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-
 
 Recordings and sign photos go to Sarvam AI to be understood. Swalpa does not store them. Your name and choices stay in your browser.
 
-The Malayalam and Kannada lines have not yet been checked by native speakers.
-
 ## Fonts
 
 Headings use Cooper* (SIL Open Font License). Text uses Alte Haas Grotesk by Yann Le Coroller (freeware, distributed with its licence note). Malayalam, Kannada and Hindi use Anek (SIL Open Font License). Licences are in `src/fonts`.

@@ -161,7 +161,7 @@ export function nearMisses(text: string, i: number, city: City): Said[] {
   const letters = mix(allUnits(city).filter((u) => u !== base && kindOf(u) === kindOf(base) && offset(u) >= 0x15)).sort((a, b) => near(b) - near(a))
     .map((u) => u + tail.join(""));
   const out: Said[] = [], said = new Set([me.sound]);
-  const add = (list: string[]) => { for (const piece of list) { const all = swap(piece), b = all[k]; if (all.length !== ps.length || !b || b.piece !== piece || said.has(b.sound) || (/[aeiou]/.test(me.sound) && !/[aeiou]/.test(b.sound))) continue; said.add(b.sound); out.push(b); return; } };
+  const add = (list: string[]) => { for (const piece of list) { const all = swap(piece), b = all[k]; if (all.length !== ps.length || !b || b.piece !== piece || said.has(b.sound) || (/[aeiou]/.test(me.sound) && !/[aeiou]/.test(b.sound)) || (first < k && !/[aeiou]/.test(all[first]!.own))) continue; said.add(b.sound); out.push(b); return; } };
   add(vowels); add(offset(base) < 0x15 ? vowels : letters);
   while (out.length < 2) { const n = out.length; add([...vowels, ...letters]); if (out.length === n) break; }
   return out;

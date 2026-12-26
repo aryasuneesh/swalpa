@@ -33,9 +33,10 @@ type Pen = CanvasRenderingContext2D;
 const LOCAL: Record<City, { market: string; auto: string; bus: [body: string, band: string, floor: string]; tiles: boolean }> = {
   ml: { market: "ചന്ത", auto: "#2a3033", bus: ["#bd3a2c", "#f2dfa9", "#a83224"], tiles: true },
   kn: { market: "ಮಾರುಕಟ್ಟೆ", auto: "#3d8a4c", bus: ["#3b7cae", "#eef3f5", "#326c98"], tiles: false },
+  hi: { market: "मंडी", auto: "#2f8a4e", bus: ["#3f8f4f", "#eef3ea", "#327541"], tiles: false },
 };
 const FONT: Record<Script, string> = { deva: "Devanagari", beng: "Bangla", guru: "Gurmukhi", gujr: "Gujarati", orya: "Odia", taml: "Tamil", telu: "Telugu", knda: "Kannada", mlym: "Malayalam" };
-// Tea in Kochi and fruit and vegetables everywhere are sold outdoors, under a tarpaulin.
+// Tea in Kochi, chaat in Delhi, and fruit and vegetables everywhere are sold outdoors, under a tarpaulin.
 const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
   ml: {
     tea: { open: ["#2f6fa3", "#3b7fb5"] }, bakery: { wall: "#e3b98f", top: -250, roof: "flat", trim: "#8c5a3c" }, medical: { wall: "#f1efe6", top: -300, roof: "flat", trim: "#1f7a4d" },
@@ -50,6 +51,7 @@ const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
     thindi: { wall: "#f0e2bd", top: -340, roof: "flat", trim: "#8a2f1d" }, milk: { wall: "#dbe8ef", top: -260, roof: "flat", trim: "#2a5fa5" }, chips: { wall: "#f0c987", top: -300, roof: "flat", trim: "#b5452a" }, jewellery: { wall: "#ead9d2", top: -430, roof: "balcony", trim: "#6b1f33" },
     bank: { wall: "#dfe3e4", top: -460, roof: "flat", trim: "#1f4e79" }, clothes: { wall: "#e6b7a2", top: -380, roof: "balcony", trim: "#24425e" }, shawarma: { wall: "#d5d0c0", top: -290, roof: "flat", trim: "#7a3a2e" },
   },
+  hi: { sweets: { wall: "#f0cf9a", top: -400, roof: "balcony", trim: "#a8324a" }, chaat: { open: ["#c9553a", "#d9694c"] }, paratha: { wall: "#d3a78c", top: -330, roof: "flat", trim: "#1d5c4a" } },
 };
 const PLAIN: Look = { wall: "#e0d3b8", top: -320, roof: "flat", trim: "#6d5a52" };
 
@@ -182,7 +184,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     tree: paint(560, 1000, 0.9, (g) => {
       if (!ml) { // Bengaluru: a rain tree with a wide crown
         shape(g, "#7b6650", 246, 1000, 262, 480, 170, 330, 190, 318, 282, 420, 340, 290, 360, 300, 312, 470, 322, 1000);
-        for (let i = 0; i < 26; i++) { g.fillStyle = ["#4c7f43", "#5b9050", "#6ca25f"][i % 3]!; dot(g, 80 + (i * 113) % 400, 330 - (i * 67) % 210, 62 + (i * 29) % 24); }
+        for (let i = 0; i < 26; i++) { g.fillStyle = ["#4c7f43", "#5b9050", "#6ca25f"][i % 3]!; dot(g, 90 + (i * 113) % 375, 330 - (i * 67) % 210, 62 + (i * 29) % 24); }
         return;
       }
       g.lineCap = "round"; for (let i = 0; i < 40; i++) { const t = i / 40; g.lineWidth = 34 - t * 14; g.strokeStyle = i % 2 ? "#8a7457" : "#9a8465"; line(g, 250 + 46 * t * t, 1000 - t * 760, 250 + 46 * (t + 0.025) ** 2, 1000 - (t + 0.025) * 760); }
@@ -228,7 +230,14 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   street.push(flat(T.pave, LANE, 360, PAVE - 1, 0, 1010, { u: 2, v: 5, light: 0.96 }), face(T.lane, LANE - 70, -274, 500, 900, 1000));
   const ground = (tex: WebGLTexture, x: number, w: number) => street.push(flat(tex, x - 900, w + 1800, PAVE, 701, 1500, { u: (w + 1800) / 400, v: 2 }), flat(tex, x, w, PAVE, 0, 701, { u: w / 400, v: 1.75 }));
   const wall = (x: number, w: number) => street.push(face(T.garden, x, PAVE - 900, w, 900, 1300, { u: w / 2600 }));
-  if ("open" in lookAt(ORDER[0]!)) { ground(T.earth, 0, 800); wall(-900, 2600); }
+  for (const id of ORDER) if ("open" in lookAt(id) && id !== "fruit" && id !== "vegetable") {
+    if (city === "hi") street.push(face(paint(6400, 1700, 0.35, (g) => { // the metro line runs above the trees
+      for (let x = 200; x < 6400; x += 800) { box(g, "#b9bdb8", x, 200, 90, 1500); shape(g, "#a9aea9", x - 90, 200, x + 180, 200, x + 90, 290, x, 290); }
+      box(g, "#c9ccc6", 0, 150, 6400, 70); box(g, "#a4a9a4", 0, 212, 6400, 10);
+      for (let i = 0; i < 4; i++) { const x = 2300 + i * 412; box(g, "#dfe4e6", x, 20, 400, 128); box(g, "#c4281c", x, 108, 400, 14); for (let k = 0; k < 6; k++) box(g, "#4d626c", x + 22 + k * 62, 44, 46, 42); }
+    }), at[id] - 2800, PAVE - 1700, 6400, 1700, 1400));
+    ground(T.earth, at[id], 800); wall(at[id] - 900, 2600);
+  }
   // Buses, autos and cars pull off the road here, over a ramp.
   if (yards.length) {
   ground(T.tarmac, YARD, YARD_END - YARD);

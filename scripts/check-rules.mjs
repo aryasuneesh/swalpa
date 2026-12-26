@@ -5,7 +5,7 @@ import { roman, pieces } from "../worker/roman.ts";
 import { reads } from "../worker/match.ts";
 import { kannada, spoken } from "../worker/speak.ts";
 import { signLines } from "../worker/sign.ts";
-import { pricesOf, totalOf, says } from "../worker/prices.ts";
+import { charges, pricesOf, totalOf, says } from "../worker/prices.ts";
 import { PLACES, STREET } from "../content/places.ts";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { LIVE, talksIn } from "../content/talks.ts";
@@ -13,10 +13,14 @@ import { allBeats, beatClip, beatsOf, deva, family, kindOf, nearMisses, partsOf,
 assert.deepEqual(signLines("കണ്ണടകൾക്ക്\nദേവി\nഒപ്റ്റിക്കൽസ്\nവർക്കല Ph:600622", "mlym"), ["കണ്ണടകൾക്ക്", "ദേവി", "ഒപ്റ്റിക്കൽസ്", "വർക്കല"]);
 assert.deepEqual(signLines("Taxi / Bus\nटैक्सी\nಹೊರಗೆ", "knda"), ["ಹೊರಗೆ"]);
 assert.deepEqual(signLines("INDIA MILK BAR 24", "knda"), []);
-const bakery = pricesOf("bakery", PLACES.ml.bakery), row = (l, name) => l.findIndex((x) => x[0].startsWith(name)) + 1;
-assert.equal(totalOf(`${row(bakery, "Egg puff")}x2`, bakery).total, 40);
-assert.equal(totalOf(`${row(bakery, "Egg puff")}x3, ${row(bakery, "Halwa")}x0.5`, bakery).total, 100);
-assert(!totalOf("", bakery) && !totalOf("99x1", bakery));
+const bakery = pricesOf("bakery", PLACES.ml.bakery), full = (l, name) => l.find((x) => x[0].startsWith(name))[0], sweets = pricesOf("sweets", PLACES.hi.sweets);
+assert.equal(totalOf("Egg puff x2", bakery).total, 40);
+assert.equal(totalOf(`${full(bakery, "Egg puff")} x3; ${full(bakery, "Halwa")} x0.5`, bakery).total, 100);
+assert.equal(totalOf("Kaju katli, quarter kilo x2; hot samosa x2", sweets).total, 530); assert.equal(totalOf("Kaju katli x2, Hot samosa x2", sweets).total, 530);
+assert.equal(totalOf("Grapes x0.5", [["Grapes, one kilo", 120], ["Lemon, one kilo", 80]]).total, 60);
+assert.equal(totalOf("Golgappe x2; Cold jaljeera drink (ठंडा जलजीरा) x1", pricesOf("chaat", PLACES.hi.chaat)).total, 80);
+assert(charges("120 a kilo, so 60 rupees", 60) && !charges("3,500 each, so 7,000 for two", 3500));
+assert(!totalOf("", bakery) && !totalOf("Cement x1", bakery));
 const known = {
   "പന്ത്രണ്ട് രൂപ": "Panthrandu roopa", "എന്താ വേണ്ടത്?": "Enthaa vendathu?", "ചായ": "Chaaya", "മരുന്ന്": "Marunnu", "പഴം": "Pazham",
   "പഞ്ചസാര കുറച്ച്": "Panchasaara kuracchu", "ഞാൻ": "Njaan", "എടുക്കാം": "Edukkaam", "ഓട്ടോ": "Otto", "ടോക്കൺ": "Tokkan", "ഇപ്പോൾ": "Ippol",
@@ -77,6 +81,7 @@ for (const lang of CITY_IDS) {
 }
 assert.deepEqual([0, 1, 2].map((i) => soFar("പ്ലേറ്റ് ഷവർമ", i)), ["പ്ലേ", "പ്ലേറ്റ്", "ഷ"], "a letter is heard in its own word, never as a made-up atta");
 assert.deepEqual(beatsOf("മെഡിക്കൽ സ്റ്റോർ").map((b) => b.chunk), ["മെ", "ഡി", "ഡിക്കൽ", "സ്റ്റോർ"]);
+for (let n = 0; n < 9; n++) for (const [chunk, b] of allBeats("hi")) assert(nearMisses(b.text, b.i, "hi").every((x) => /^[^aeiou]{0,4}[aeiou]/.test(x.sound) && !/^(rm|sn|kn)/.test(x.sound)), `${chunk}: a wrong answer nobody could say`);
 assert(family("െ", "ml", "മ", () => false).length > 1);
 assert.deepEqual(partsOf("സ്റ്റ"), ["സ", "റ്റ"]);
 

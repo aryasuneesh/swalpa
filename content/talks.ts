@@ -4,17 +4,18 @@
 import { CITY_IDS } from "./cities.ts";
 import type { City, PlaceId, Text } from "./places.ts";
 
-type Said = readonly [en: string, hi: string, ...inEachCity: string[]]; // one column per city, in the order of CITY_IDS; "" where the place is missing
+type Said = readonly [en: string, hi: string, ...inEachCity: string[]]; // one column per city, in the order of CITY_IDS; "" where the place is missing. Hindi cities say the hi line itself
 type Row = readonly ["them" | "you", Said, Said, Said];
 export type Exchange = { who: "them" | "you"; lines: readonly [Text, Text, Text]; audio: string };
 
 // Said in many places, so written and recorded once.
 const SHARED = {
-  upi: ["you", ["Can I pay with UPI?", "क्या मैं यूपीआई से दे सकता हूँ?", "യുപിഐ ചെയ്യാമോ?", "ಯುಪಿಐ ಮಾಡಬಹುದಾ?"], ["Yes, scan it here", "हाँ, यहाँ स्कैन कीजिए", "ചെയ്യാം, ഇവിടെ സ്കാൻ ചെയ്തോളൂ", "ಹೌದು, ಇಲ್ಲಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ"], ["No, only cash", "नहीं, सिर्फ़ नकद", "ഇല്ല, ക്യാഷ് മാത്രം", "ಇಲ್ಲ, ಕ್ಯಾಶ್ ಮಾತ್ರ"]],
-  change: ["them", ["Do you have change?", "छुट्टे हैं क्या?", "ചില്ലറയുണ്ടോ?", "ಚಿಲ್ಲರೆ ಇದೆಯಾ?"], ["Yes, here you are", "हाँ, यह लीजिए", "ഉണ്ട്, ഇതാ", "ಇದೆ, ತಗೊಳ್ಳಿ"], ["No, I'll pay by phone", "नहीं, फ़ोन से दे देता हूँ", "ഇല്ല, ഫോണിൽ അയക്കാം", "ಇಲ್ಲ, ಫೋನಲ್ಲಿ ಹಾಕ್ತೀನಿ"]],
+  upi: ["you", ["Can I pay with UPI?", "यूपीआई चलेगा?", "യുപിഐ ചെയ്യാമോ?", "ಯುಪಿಐ ಮಾಡಬಹುದಾ?"], ["Yes, scan it here", "हाँ, यहाँ स्कैन कीजिए", "ചെയ്യാം, ഇവിടെ സ്കാൻ ചെയ്തോളൂ", "ಹೌದು, ಇಲ್ಲಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ"], ["No, only cash", "नहीं, सिर्फ़ नकद", "ഇല്ല, ക്യാഷ് മാത്രം", "ಇಲ್ಲ, ಕ್ಯಾಶ್ ಮಾತ್ರ"]],
+  change: ["them", ["Do you have change?", "छुट्टे हैं क्या?", "ചില്ലറയുണ്ടോ?", "ಚಿಲ್ಲರೆ ಇದೆಯಾ?"], ["Yes, here you are", "हाँ, यह लीजिए", "ഉണ്ട്, ഇതാ", "ಇದೆ, ತಗೊಳ್ಳಿ"], ["No, I'll pay by phone", "नहीं, फ़ोन से ले लीजिए", "ഇല്ല, ഫോണിൽ അയക്കാം", "ಇಲ್ಲ, ಫೋನಲ್ಲಿ ಹಾಕ್ತೀನಿ"]],
   more: ["them", ["Do you want anything else?", "और कुछ चाहिए?", "വേറെ എന്തെങ്കിലും വേണോ?", "ಇನ್ನೇನಾದ್ರೂ ಬೇಕಾ?"], ["Yes, one more please", "हाँ, एक और दीजिए", "അതെ, ഒന്നുകൂടി തരൂ", "ಹೌದು, ಇನ್ನೊಂದು ಕೊಡಿ"], ["No, that's enough", "नहीं, बस इतना ही", "വേണ്ട, ഇത്ര മതി", "ಬೇಡ, ಇಷ್ಟೇ ಸಾಕು"]],
   bag: ["them", ["Do you want a bag?", "थैली चाहिए?", "കവർ വേണോ?", "ಕವರ್ ಬೇಕಾ?"], ["Yes, give me one", "हाँ, एक दीजिए", "വേണം, ഒരെണ്ണം തരൂ", "ಹೌದು, ಒಂದು ಕೊಡಿ"], ["No, I have my own bag", "नहीं, मेरे पास थैला है", "വേണ്ട, എന്റെ കയ്യിൽ ബാഗുണ്ട്", "ಬೇಡ, ನನ್ನ ಹತ್ರ ಬ್ಯಾಗ್ ಇದೆ"]],
   slow: ["you", ["I didn't understand. Can you say it slowly?", "समझ नहीं आया, धीरे बोलेंगे?", "മനസ്സിലായില്ല, പതുക്കെ പറയാമോ?", "ಅರ್ಥ ಆಗ್ಲಿಲ್ಲ, ನಿಧಾನವಾಗಿ ಹೇಳ್ತೀರಾ?"], ["Okay, I'll say it again", "ठीक है, फिर से बोलता हूँ", "ശരി, ഒന്നുകൂടി പറയാം", "ಸರಿ, ಇನ್ನೊಮ್ಮೆ ಹೇಳ್ತೀನಿ"], ["Do you know Hindi?", "हिंदी आती है?", "ഹിന്ദി അറിയാമോ?", "ಹಿಂದಿ ಬರುತ್ತಾ?"]],
+  again: ["you", ["I didn't understand. Can you say it slowly?", "समझ नहीं आया, धीरे बोलेंगे?"], ["Okay, I'll say it again", "ठीक है, फिर से बोलता हूँ"], ["Shall I say it in English?", "अंग्रेज़ी में बताऊँ?"]],
   wait: ["them", ["Can you wait five minutes?", "पाँच मिनट रुकेंगे?", "അഞ്ചു മിനിറ്റ് നിൽക്കാമോ?", "ಐದು ನಿಮಿಷ ಕಾಯ್ತೀರಾ?"], ["Sure, I'll wait", "ठीक है, मैं रुकता हूँ", "ശരി, ഞാൻ നിൽക്കാം", "ಸರಿ, ಕಾಯ್ತೀನಿ"], ["No, I'm in a hurry", "नहीं, मुझे जल्दी है", "പറ്റില്ല, എനിക്ക് തിരക്കുണ്ട്", "ಇಲ್ಲ, ನನಗೆ ಅರ್ಜೆಂಟ್ ಇದೆ"]],
   new: ["them", ["Are you new here?", "आप यहाँ नए हैं?", "ഇവിടെ പുതിയതാണോ?", "ಇಲ್ಲಿಗೆ ಹೊಸಬರಾ?"], ["Yes, I came last month", "हाँ, पिछले महीने आया", "അതെ, കഴിഞ്ഞ മാസം വന്നതാ", "ಹೌದು, ಹೋದ ತಿಂಗಳು ಬಂದೆ"], ["No, I've been here two years", "नहीं, दो साल से यहाँ हूँ", "അല്ല, രണ്ടു വർഷമായി", "ಇಲ್ಲ, ಎರಡು ವರ್ಷ ಆಯ್ತು"]],
   drink: ["them", ["Will you drink it here?", "यहीं पिएँगे?", "ഇവിടെ കുടിക്കാനാണോ?", "ಇಲ್ಲೇ ಕುಡೀತೀರಾ?"], ["Yes, here", "हाँ, यहीं", "അതെ, ഇവിടെ മതി", "ಹೌದು, ಇಲ್ಲೇ"], ["No, I'll take it with me", "नहीं, साथ ले जाऊँगा", "അല്ല, കൊണ്ടുപോകാനാ", "ಇಲ್ಲ, ತಗೊಂಡು ಹೋಗ್ತೀನಿ"]],
@@ -138,11 +139,35 @@ const TALKS: Record<PlaceId, readonly (Row | keyof typeof SHARED)[]> = {
     "bag", "more",
     ["them", ["Curd is finished. Shall I give buttermilk?", "दही ख़त्म है, छाछ दूँ?", "", "ಮೊಸರು ಖಾಲಿ, ಮಜ್ಜಿಗೆ ಕೊಡ್ಲಾ?"], ["Okay, give me two", "ठीक है, दो दीजिए", "", "ಸರಿ, ಎರಡು ಕೊಡಿ"], ["No, I'll come tomorrow", "नहीं, कल आऊँगा", "", "ಬೇಡ, ನಾಳೆ ಬರ್ತೀನಿ"]],
     "change", "slow"],
+  sweets: [
+    ["them", ["In a box or a bag?", "डिब्बे में दूँ या थैली में?"], ["In a box, please", "डिब्बे में दीजिए"], ["A bag is fine", "थैली ठीक है"]],
+    ["them", ["Would you like to taste some?", "थोड़ा चखेंगे?"], ["Yes, of course", "हाँ, ज़रूर"], ["No, thank you", "नहीं, शुक्रिया"]],
+    "upi",
+    ["you", ["Was this made today?", "यह आज की बनी है?"], ["Yes, just this morning", "हाँ, आज सुबह की है"], ["No, it's from yesterday", "नहीं, कल की है"]],
+    ["you", ["Will it keep for four days?", "यह चार दिन चलेगी?"], ["Yes, keep it in the fridge", "हाँ, फ़्रिज में रखिए"], ["No, finish it in two days", "नहीं, दो दिन में खा लीजिए"]],
+    ["them", ["The jalebi is hot. Shall I give you some?", "जलेबी गरम है, दे दूँ?"], ["Yes, give me one plate", "हाँ, एक प्लेट दीजिए"], ["No, next time", "नहीं, अगली बार"]],
+    "more", "again"],
+  chaat: [
+    ["them", ["Semolina or wheat ones?", "सूजी के या आटे के?"], ["Semolina, please", "सूजी के दीजिए"], ["Wheat, please", "आटे के दीजिए"]],
+    ["them", ["Shall I add onion?", "प्याज़ डालूँ?"], ["Yes, add it", "हाँ, डाल दीजिए"], ["No, no onion", "नहीं, प्याज़ मत डालिए"]],
+    "upi",
+    ["you", ["Is the water very spicy?", "पानी बहुत तीखा है क्या?"], ["Yes, it's a little spicy", "हाँ, थोड़ा तीखा है"], ["No, not at all", "नहीं, बिल्कुल नहीं"]],
+    ["you", ["Can I get one dry poori?", "एक सूखी पूरी मिलेगी?"], ["Yes, take this", "हाँ, यह लीजिए"], ["No, the pooris are finished", "नहीं, पूरी ख़त्म हो गई"]],
+    ["them", ["Shall I give you some more water?", "थोड़ा पानी और दूँ?"], ["Yes, a little more", "हाँ, थोड़ा और दीजिए"], ["No, that's enough", "नहीं, बस"]],
+    "change", "again"],
+  paratha: [
+    ["them", ["Shall I put butter on it?", "मक्खन लगा दूँ?"], ["Yes, put some on", "हाँ, लगा दीजिए"], ["No, without butter", "नहीं, बिना मक्खन के"]],
+    ["them", ["Will you have a lassi with it?", "साथ में लस्सी लेंगे?"], ["Yes, one sweet lassi", "हाँ, एक मीठी लस्सी"], ["No, water is enough", "नहीं, पानी काफ़ी है"]],
+    "upi",
+    ["you", ["Will it be ready in five minutes?", "पाँच मिनट में मिल जाएगा?"], ["Yes, it's on the griddle", "हाँ, तवे पर है"], ["No, it will take ten", "नहीं, दस मिनट लगेंगे"]],
+    ["you", ["Can I get some more pickle?", "थोड़ा अचार और मिलेगा?"], ["Yes, take as much as you like", "हाँ, जितना चाहिए लीजिए"], ["No, the pickle is finished", "नहीं, अचार ख़त्म हो गया"]],
+    ["them", ["Will you eat here, or shall I pack it?", "यहीं खाएँगे या पैक कर दूँ?"], ["I'll eat here", "यहीं खाना है"], ["Please pack it", "पैक कर दीजिए"]],
+    "more", "again"],
 };
 
 /** The eight exchanges of a place, in one language. */
 export function talksIn(city: City, place: PlaceId): Exchange[] {
-  const col = 2 + CITY_IDS.indexOf(city);
+  const col = 2 + CITY_IDS.filter((c): boolean => c !== "hi").indexOf(city); // Hindi lands on 1, its own column
   let own = 0;
   return TALKS[place].map((r) => {
     const [who, ...lines]: Row = typeof r === "string" ? SHARED[r] : r;

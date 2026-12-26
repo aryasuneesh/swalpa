@@ -1,0 +1,22 @@
+{
+  "code": "hi-IN",
+  "city": "Delhi",
+  "language": "Hindi",
+  "voice": "aayan_hi_conversational",
+  "teacher": "roopa_hi_companion",
+  "shop": { "id": "sweets", "name": "sweet shop", "item": "plate of jalebi", "price": 40 },
+  "sign": { "text": "मिठाई", "roman": "mithaaee", "en": "Sweets", "hi": "मिठाई" },
+  "letters": [
+    { "id": "mi", "glyph": "मि", "say": "मि", "roman": "mi", "en": "म is ma. The sign ि makes it mi, and is written first.", "hi": "मि" },
+    { "id": "thaa", "glyph": "ठा", "say": "ठा", "roman": "thaa", "en": "ठ is tha, with a puff of air. The sign ा makes it long.", "hi": "ठा" },
+    { "id": "ee", "glyph": "ई", "say": "ई", "roman": "ee", "en": "as in seen", "hi": "ई" }
+  ],
+  "extra": { "id": "ma", "glyph": "म", "say": "म", "roman": "ma", "en": "as in much", "hi": "म" },
+  "greeting": { "id": "greeting", "text": "आइए, क्या दूँ?", "roman": "Aaie, kyaa doon?", "en": "Come in, what can I get you?", "hi": "आइए, क्या दूँ?" },
+  "phrases": [
+    { "id": "one", "text": "एक प्लेट जलेबी दीजिए", "roman": "Ek plet jalebee deejie", "en": "One plate of jalebi, please", "hi": "एक प्लेट जलेबी दीजिए" },
+    { "id": "less", "text": "गरम वाली दीजिए", "roman": "Garam vaalee deejie", "en": "The hot ones, please", "hi": "गरम वाली दीजिए" },
+    { "id": "howmuch", "text": "कितना हुआ?", "roman": "Kitnaa huaa?", "en": "How much is it?", "hi": "कितना हुआ?" }
+  ],
+  "demoReply": { "id": "reply", "text": "लीजिए, गरम जलेबी।", "roman": "Leejie, garam jalebee.", "en": "Here, hot jalebi.", "hi": "लीजिए, गरम जलेबी।" }
+}

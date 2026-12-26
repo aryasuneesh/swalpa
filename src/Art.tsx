@@ -1,5 +1,5 @@
 import type { PlaceId } from "../content/places.ts";
-// Drawings for the street, made from photos of ordinary streets in Kochi and Bengaluru:
+// Drawings for the street, made from photos of ordinary streets in the cities it shows:
 // tin and acrylic boards, roller shutters, steel pots, ribbed glasses, biscuit jars, a payment stand.
 // Everything shares one scale: a shopfront is 800 wide, the pavement is at y 626, and people stand around x 400.
 
@@ -19,6 +19,9 @@ const LOOK: Partial<Record<PlaceId, [counter: string, shirt: string, board: stri
   chips: ["#b5452a", "#5f7d5a", "#ffd23f", "#b3261a", "#3a2418"],
   jewellery: ["#6b1f33", "#26343a", "#6b1f33", "#f3cf7a", "#ffffff"],
   thindi: ["#aab6ba", "#e6e0d0", "#8a2f1d", "#ffe9a6", "#ffffff"],
+  sweets: ["#a8324a", "#e9e4d8", "#c22a5e", "#fff3cf", "#ffffff"],
+  chaat: ["#7a4a2a", "#5f7f9a", "#c4520f", "#fff6dd", "#ffffff"],
+  paratha: ["#aab6ba", "#7d8f6a", "#1d5c4a", "#ffd97a", "#ffffff"],
   milk: ["#2a5fa5", "#c98d4a", "#ffffff", "#1f56a0", "#c4281c"],
 };
 
@@ -55,6 +58,9 @@ const WHO: Partial<Record<PlaceId, Who>> = {
   jewellery: { skin: 0, glasses: true, badge: true },
   thindi: { skin: 2, style: "thin", hair: "#5b5654", tache: true },
   milk: { skin: 1, style: "curly", glasses: true },
+  sweets: { skin: 2, style: "thin", hair: "#8b8f90", tache: true, glasses: true },
+  chaat: { skin: 0, tache: true, apron: "#d8a13a" },
+  paratha: { skin: 2, style: "curly", beard: true, apron: "#fffaf0" },
 };
 export const faceOf = (place: PlaceId) => {
   const { hair, tache } = WHO[place] ?? {};

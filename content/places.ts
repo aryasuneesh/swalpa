@@ -15,8 +15,8 @@ export type Place = {
   facts: string; // what the person behind the counter knows
 };
 
-export type PlaceId = "tea" | "bakery" | "juice" | "shawarma" | "fruit" | "vegetable" | "fancy" | "clothes" | "medical" | "bus" | "auto" | "petrol" | "bank" | "chips" | "jewellery" | "thindi" | "milk";
-export type Meta = { id: PlaceId; en: string; who: string; role: string; shelf: string; board: string; form: "jar" | "tray" | "glass" | "crate" | "card" | "cloth" | "box" | "route" | "plate" | "packet" | "velvet" | "steel" | "dairy" };
+export type PlaceId = "tea" | "bakery" | "juice" | "shawarma" | "fruit" | "vegetable" | "fancy" | "clothes" | "medical" | "bus" | "auto" | "petrol" | "bank" | "chips" | "jewellery" | "thindi" | "milk" | "sweets" | "chaat" | "paratha";
+export type Meta = { id: PlaceId; en: string; who: string; role: string; shelf: string; board: string; form: "jar" | "tray" | "glass" | "crate" | "card" | "cloth" | "box" | "route" | "plate" | "packet" | "velvet" | "steel" | "dairy" | "mithai" | "dona" | "tawa" };
 export const META: readonly Meta[] = [
   { id: "tea", en: "Tea and coffee", who: "Shopkeeper", role: "shopkeeper of a small tea and coffee shop", shelf: "the jars", board: "Price list", form: "jar" },
   { id: "bakery", en: "Bakery", who: "Baker", role: "person at the counter of a neighbourhood bakery", shelf: "the glass counter", board: "Cake list", form: "tray" },
@@ -35,6 +35,9 @@ export const META: readonly Meta[] = [
   { id: "jewellery", en: "Jewellery shop", who: "Salesperson", role: "salesperson in a gold and silver jewellery shop", shelf: "the display", board: "Notice", form: "velvet" },
   { id: "thindi", en: "Thindi (tiffin)", who: "Cashier", role: "person at the counter of a busy self-service tiffin place", shelf: "the menu", board: "Menu and notices", form: "steel" },
   { id: "milk", en: "Milk shop", who: "Shopkeeper", role: "shopkeeper of a small milk shop", shelf: "the shelf", board: "Notice", form: "dairy" },
+  { id: "sweets", en: "Sweet shop", who: "Shopkeeper", role: "shopkeeper of a neighbourhood sweet shop", shelf: "the glass counter", board: "Notice", form: "mithai" },
+  { id: "chaat", en: "Chaat stall", who: "Chaat seller", role: "person running a busy roadside chaat stall", shelf: "the menu", board: "Prices and notices", form: "dona" },
+  { id: "paratha", en: "Paratha shop", who: "Cook", role: "cook at a small paratha shop", shelf: "the menu", board: "Menu and notices", form: "tawa" },
 ];
 
 const ml: Partial<Record<PlaceId, Place>> = {
@@ -387,11 +390,53 @@ const kn: Partial<Record<PlaceId, Place>> = {
   },
 };
 
-export const PLACES = { ml, kn };
+// In Hindi the line and its meaning for Hindi readers are the same, so each is written once.
+const same = (rows: readonly (readonly [string, string])[]): Text[] => rows.map(([t, en]) => [t, en, t]);
+const hi: Partial<Record<PlaceId, Place>> = {
+  sweets: {
+    sign: ["मिठाई", "Sweets", "मिठाई"],
+    words: same([["गुलाब जामुन", "Gulab jamun"], ["रसगुल्ला", "Rasgulla"], ["काजू कतली", "Kaju katli"], ["बेसन के लड्डू", "Besan laddoo"], ["जलेबी", "Jalebi"], ["कलाकंद", "Kalakand"]]),
+    board: same([["नमकीन पाव किलो", "Savoury mix, quarter kilo"], ["गरम समोसा", "Hot samosa"], ["बिना चीनी की मिठाई", "Sugar-free sweets, quarter kilo"], ["गिफ़्ट पैक यहाँ बनते हैं", "Gift packs made here"], ["सोमवार को बंद", "Closed on Mondays"]]),
+    prices: ["₹80", "₹15", "₹200", "", ""],
+    asks: [[4, "You plan to come back on Monday evening.", "आप सोमवार शाम को फिर आना चाहते हैं।"], [2, "Your grandfather avoids sugar.", "आपके दादाजी चीनी नहीं खाते।"]],
+    greet: ["आइए, क्या दूँ?", "Come in, what can I get you?", "आइए, क्या दूँ?"],
+    back: ["अरे, फिर आ गए! आज भी काजू कतली?", "You're back! Kaju katli again today?", "अरे, फिर आ गए! आज भी काजू कतली?"],
+    sells: [["Kaju katli, quarter kilo", 250], ["Besan laddoo, quarter kilo", 120], ["Kalakand, quarter kilo", 140], ["Jalebi, one plate", 40], ["Gulab jamun, one piece", 20], ["Rasgulla, one piece", 20]],
+    goals: same([["पाव किलो काजू कतली दीजिए", "A quarter kilo of kaju katli, please"], ["कम मीठा क्या है?", "What is less sweet?"], ["कितना हुआ?", "How much is it?"]]),
+    facts: "Everything is made here every morning, and jalebi is fried fresh in the evening. Kaju katli and kalakand are less sweet than the rest. Tasting a little is free. Kaju katli keeps for four days in the fridge. A box or a bag costs nothing extra.",
+  },
+  chaat: {
+    sign: ["चाट भंडार", "Chaat stall", "चाट भंडार"],
+    words: same([["आलू टिक्की", "Aloo tikki"], ["गोलगप्पे", "Golgappe"], ["दही भल्ले", "Dahi bhalle"], ["पापड़ी चाट", "Papdi chaat"], ["समोसा चाट", "Samosa chaat"], ["राज कचौरी", "Raj kachori"]]),
+    board: same([["सूजी के गोलगप्पे", "Semolina golgappe, one plate"], ["आटे के गोलगप्पे", "Wheat golgappe, one plate"], ["ठंडा जलजीरा", "Cold jaljeera drink"], ["पहले टोकन लें", "Take a token first"], ["कूड़ा डिब्बे में डालें", "Put rubbish in the bin"]]),
+    prices: ["₹30", "₹30", "₹20", "", ""],
+    asks: [[3, "Everyone ahead of you is holding a numbered slip.", "आपसे आगे सबके हाथ में नंबर की पर्ची है।"], [2, "That was spicy. You want something cold to drink.", "बहुत तीखा था, अब कुछ ठंडा पीना है।"]],
+    greet: ["आइए, क्या खिलाऊँ?", "Come, what will you have?", "आइए, क्या खिलाऊँ?"],
+    back: ["अरे, फिर आ गए! आज भी गोलगप्पे?", "You're back! Golgappe again today?", "अरे, फिर आ गए! आज भी गोलगप्पे?"],
+    sells: [["Aloo tikki", 40], ["Dahi bhalle", 50], ["Papdi chaat", 50], ["Samosa chaat", 50], ["Raj kachori", 70]],
+    goals: same([["एक प्लेट गोलगप्पे दीजिए", "One plate of golgappe, please"], ["पानी थोड़ा कम तीखा रखिए", "Make the water a little less spicy"], ["कितना हुआ?", "How much is it?"]]),
+    facts: "A plate of golgappe is six pieces, semolina or wheat, filled and handed over one at a time. Both kinds cost the same. The green mint water is a little spicy; sweet tamarind chutney makes it milder. After a plate, one dry poori is free. People eat standing by the stall.",
+  },
+  paratha: {
+    sign: ["गरम पराठे", "Hot parathas", "गरम पराठे"],
+    words: same([["आलू पराठा", "Aloo paratha"], ["गोभी पराठा", "Gobhi paratha"], ["पनीर पराठा", "Paneer paratha"], ["मीठी लस्सी", "Sweet lassi"], ["सफ़ेद मक्खन", "White butter"], ["आम का अचार", "Mango pickle"]]),
+    board: same([["प्याज़ पराठा", "Onion paratha"], ["दाल पराठा", "Dal paratha"], ["मसाला छाछ", "Salted buttermilk with cumin"], ["दही और अचार मुफ़्त", "Curd and pickle are free"], ["हाथ यहाँ धोएँ", "Wash your hands here"]]),
+    prices: ["₹50", "₹60", "₹30", "", ""],
+    asks: [[3, "You wonder whether the pickle costs extra.", "आप सोच रहे हैं कि अचार के पैसे अलग लगेंगे या नहीं।"], [2, "It's a hot afternoon and you want something cold and salty.", "गरमी की दोपहर है और आपको कुछ ठंडा और नमकीन चाहिए।"]],
+    greet: ["आइए, कौन सा पराठा बनाऊँ?", "Come in, which paratha shall I make?", "आइए, कौन सा पराठा बनाऊँ?"],
+    back: ["अरे, फिर आ गए! आज भी आलू पराठा?", "You're back! Aloo paratha again today?", "अरे, फिर आ गए! आज भी आलू पराठा?"],
+    sells: [["Aloo paratha", 50], ["Gobhi paratha", 60], ["Paneer paratha", 80], ["Sweet lassi", 50]],
+    goals: same([["एक आलू पराठा दीजिए", "One aloo paratha, please"], ["मक्खन थोड़ा ज़्यादा लगाइए", "A little extra butter, please"], ["कितना हुआ?", "How much is it?"]]),
+    facts: "Every paratha is stuffed and cooked fresh on the griddle, and takes about five minutes. White butter, curd and pickle come free with it, and extra butter or pickle is free too. There are a few tables inside.",
+  },
+};
+
+export const PLACES = { ml, kn, hi };
 export type City = keyof typeof PLACES;
 /** The places on each street, from left to right. Bus, auto and petrol share a yard, so they stay together, and so do fruit and vegetables. */
 export const STREET: Record<City, readonly PlaceId[]> = {
   ml: ["tea", "bakery", "medical", "fruit", "vegetable", "fancy", "juice", "bus", "auto", "petrol", "bank", "clothes", "shawarma"],
   kn: ["tea", "thindi", "bakery", "medical", "fruit", "vegetable", "milk", "fancy", "chips", "juice", "bus", "auto", "petrol", "bank", "jewellery", "clothes", "shawarma"],
+  hi: ["sweets", "chaat", "paratha"],
 };
 export const placeIn = (city: City, id: PlaceId) => PLACES[city][id]!;

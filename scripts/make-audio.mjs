@@ -41,7 +41,7 @@ await Promise.all(CITY_IDS.map(async (lang) => {
     const out = `public/audio/${lang}/${l.id}.mp3`;
     let r;
     while (!r) {
-      try { r = await client.textToSpeech.convert({ model: "bulbul:v4-flash", language_code: c.code, text: spoken(c.code, l.text), speaker: l.speaker, pace: l.pace, output_audio_codec: "mp3" }); }
+      try { r = await client.textToSpeech.convert({ model: "bulbul:v4-flash", language_code: c.code, text: spoken(c.code, l.text).replace(/([क-ह]़?)ं$/, "$1न"), speaker: l.speaker, pace: l.pace, output_audio_codec: "mp3" }); }
       catch (e) { if (e.statusCode !== 429) throw e; await new Promise((ok) => setTimeout(ok, 20000)); } // over the rate limit: wait, then carry on
     }
     writeFileSync(out, Buffer.from(r.audios[0], "base64"));

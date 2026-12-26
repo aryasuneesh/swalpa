@@ -6,7 +6,7 @@ import { scriptOf, type Script } from "../worker/roman.ts";
 import { AutoFront, BusCabin, BusRail, BusSide, Car, Cart, CoffeeFilter, CoffeeTumbler, Counter, Kettle, PayStand, Person, Pump, PumpOffice, TeaGlass, faceOf, lookOf } from "./Art";
 import { drawFace, feel, newFace, type Face, type Mood } from "./face.ts";
 import { Good } from "./Goods";
-import { SHOPS } from "./Shops";
+import { shopIn } from "./CityShops";
 
 // The street, drawn with WebGL. Units match the shop drawings: 800 per shopfront, y grows downwards,
 // z grows away from the road into the shops. Every picture is a flat card standing somewhere in that space.
@@ -30,13 +30,15 @@ type Shop = { id: PlaceId; x: number; mid: number; face: Face; canvas: HTMLCanva
 type Pen = CanvasRenderingContext2D;
 
 // What gives each city its own streets. Fruit and vegetables stand under one market board, side by side.
-const LOCAL: Record<City, { market: string; auto: string; bus: [body: string, band: string, floor: string]; tiles: boolean }> = {
-  ml: { market: "ചന്ത", auto: "#2a3033", bus: ["#bd3a2c", "#f2dfa9", "#a83224"], tiles: true },
-  kn: { market: "ಮಾರುಕಟ್ಟೆ", auto: "#3d8a4c", bus: ["#3b7cae", "#eef3f5", "#326c98"], tiles: false },
-  hi: { market: "मंडी", auto: "#2f8a4e", bus: ["#3f8f4f", "#eef3ea", "#327541"], tiles: false },
+const LOCAL: Record<City, { market: string; auto: string; bus: [body: string, band: string, floor: string]; tiles: boolean; palms?: boolean; board: "frame" | "painted" | "band" | "bulbs"; houses: [string, string, string, string] }> = {
+  ml: { market: "ചന്ത", auto: "#2a3033", bus: ["#bd3a2c", "#f2dfa9", "#a83224"], tiles: true, palms: true, board: "frame", houses: ["#d8cfae", "#c5b3c9", "#e6d5b8", "#b7cfae"] },
+  kn: { market: "ಮಾರುಕಟ್ಟೆ", auto: "#3d8a4c", bus: ["#3b7cae", "#eef3f5", "#326c98"], tiles: false, board: "frame", houses: ["#d8cfae", "#c5b3c9", "#e6d5b8", "#b7cfae"] },
+  hi: { market: "मंडी", auto: "#2f8a4e", bus: ["#3f8f4f", "#eef3ea", "#327541"], tiles: false, board: "painted", houses: ["#c98f6f", "#e3cfa6", "#b5866c", "#d9b98a"] },
+  ta: { market: "சந்தை", auto: "#e8b92e", bus: ["#d9739a", "#fff1f5", "#b8567c"], tiles: false, palms: true, board: "band", houses: ["#a9cfd6", "#f0d08a", "#e3a08a", "#bcd6a4"] },
+  te: { market: "సంత", auto: "#e0a92e", bus: ["#c4533a", "#f3e6c4", "#a34028"], tiles: false, board: "bulbs", houses: ["#e6dcc6", "#b9c9b4", "#d9bfa4", "#c9b3a6"] },
 };
 const FONT: Record<Script, string> = { deva: "Devanagari", beng: "Bangla", guru: "Gurmukhi", gujr: "Gujarati", orya: "Odia", taml: "Tamil", telu: "Telugu", knda: "Kannada", mlym: "Malayalam" };
-// Tea in Kochi, chaat in Delhi, and fruit and vegetables everywhere are sold outdoors, under a tarpaulin.
+// Whatever is sold outdoors stands under a tarpaulin; the rest are shops in buildings.
 const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
   ml: {
     tea: { open: ["#2f6fa3", "#3b7fb5"] }, bakery: { wall: "#e3b98f", top: -250, roof: "flat", trim: "#8c5a3c" }, medical: { wall: "#f1efe6", top: -300, roof: "flat", trim: "#1f7a4d" },
@@ -51,7 +53,22 @@ const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
     thindi: { wall: "#f0e2bd", top: -340, roof: "flat", trim: "#8a2f1d" }, milk: { wall: "#dbe8ef", top: -260, roof: "flat", trim: "#2a5fa5" }, chips: { wall: "#f0c987", top: -300, roof: "flat", trim: "#b5452a" }, jewellery: { wall: "#ead9d2", top: -430, roof: "balcony", trim: "#6b1f33" },
     bank: { wall: "#dfe3e4", top: -460, roof: "flat", trim: "#1f4e79" }, clothes: { wall: "#e6b7a2", top: -380, roof: "balcony", trim: "#24425e" }, shawarma: { wall: "#d5d0c0", top: -290, roof: "flat", trim: "#7a3a2e" },
   },
-  hi: { sweets: { wall: "#f0cf9a", top: -400, roof: "balcony", trim: "#a8324a" }, chaat: { open: ["#c9553a", "#d9694c"] }, paratha: { wall: "#d3a78c", top: -330, roof: "flat", trim: "#1d5c4a" } },
+  hi: {
+    sweets: { wall: "#f0cf9a", top: -400, roof: "balcony", trim: "#a8324a" }, momos: { open: ["#c4281c", "#d94a36"] }, medical: { wall: "#c9866a", top: -360, roof: "flat", trim: "#1f7a4d" },
+    metro: { wall: "#cfd8dc", top: -240, roof: "flat", trim: "#c4281c" }, auto: { yard: true }, tea: { open: ["#3a6ea5", "#4a80b8"] }, chaat: { open: ["#e0902c", "#eba545"] },
+    books: { wall: "#dcc9a4", top: -440, roof: "balcony", trim: "#6b4a28" }, bank: { wall: "#b5705a", top: -330, roof: "flat", trim: "#f0e6d2" }, paratha: { wall: "#d3a78c", top: -410, roof: "balcony", trim: "#1d5c4a" },
+    milk: { wall: "#e6edf2", top: -230, roof: "flat", trim: "#1f56a0" }, clothes: { wall: "#e8b7c0", top: -390, roof: "balcony", trim: "#5a2d6e" }, juice: { wall: "#efd9a0", top: -300, roof: "flat", trim: "#e8731c" },
+  },
+  ta: {
+    tea: { open: ["#1f6b52", "#2f8066"] }, flowers: { open: ["#c22a5e", "#d9487a"] }, mess: { wall: "#b9d9b0", top: -310, roof: "tile", trim: "#2f7d4a" }, bus: { yard: true }, auto: { yard: true },
+    clothes: { wall: "#f0c46a", top: -470, roof: "flat", trim: "#a8232c" }, fruit: { open: ["#e8a51c", "#f0b840"] }, vegetable: { open: ["#8a3f7d", "#9c5490"] }, jewellery: { wall: "#8fc4c0", top: -420, roof: "balcony", trim: "#0f4a4a" },
+    medical: { wall: "#cfe0f0", top: -290, roof: "flat", trim: "#1f56a0" }, bank: { wall: "#f0d9c0", top: -380, roof: "balcony", trim: "#1f5f8a" }, fish: { open: ["#2a6fb8", "#3f86cc"] }, sundal: { open: ["#f2a51d", "#fff3cf"] },
+  },
+  te: {
+    thindi: { wall: "#f3dc8f", top: -300, roof: "flat", trim: "#7a1f1a" }, bakery: { wall: "#d3c3e0", top: -350, roof: "flat", trim: "#5a2d6e" }, bangles: { open: ["#8a3f7d", "#a8559a"] }, jewellery: { wall: "#ece6da", top: -450, roof: "flat", trim: "#24425e" },
+    tea: { wall: "#c9b08c", top: -380, roof: "balcony", trim: "#6b1f1a" }, biryani: { wall: "#dfe8d6", top: -430, roof: "flat", trim: "#0f5c3f" }, auto: { yard: true }, petrol: { yard: true },
+    kirana: { wall: "#a9c8d6", top: -260, roof: "tile", trim: "#c4281c" }, curry: { wall: "#f0b98a", top: -340, roof: "flat", trim: "#c4281c" }, medical: { wall: "#e0ead0", top: -400, roof: "balcony", trim: "#157347" }, juice: { wall: "#f2c9bd", top: -280, roof: "flat", trim: "#a8233f" },
+  },
 };
 const PLAIN: Look = { wall: "#e0d3b8", top: -320, roof: "flat", trim: "#6d5a52" };
 
@@ -175,6 +192,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     road: paint(600, 1300, 0.9, (g) => { box(g, "#73797a", 0, 0, 600, 1300); for (let i = 0; i < 900; i++) box(g, i % 2 ? "#7d8384" : "#6a7071", (i * 131) % 600, (i * 277) % 1300, 5, 4); shade(g, 0, 0, 600, 70, [[0, "#0003"], [1, "#0000"]]); box(g, "#eceade", 60, 640, 320, 16); }, { repeat: true }),
     tarmac: paint(400, 400, 1, (g) => { box(g, "#83898a", 0, 0, 400, 400); for (let i = 0; i < 260; i++) box(g, i % 2 ? "#8c9293" : "#7a8081", (i * 131) % 400, (i * 277) % 400, 5, 4); }, { repeat: true }),
     earth: paint(400, 400, 1, (g) => { box(g, "#b98f6c", 0, 0, 400, 400); for (let i = 0; i < 260; i++) box(g, i % 2 ? "#c49b78" : "#ab825f", (i * 131) % 400, (i * 277) % 400, 7, 4); }, { repeat: true }),
+    sand: paint(400, 400, 1, (g) => { box(g, "#e3cb9a", 0, 0, 400, 400); for (let i = 0; i < 260; i++) box(g, i % 2 ? "#ecd8ad" : "#d6bb86", (i * 131) % 400, (i * 277) % 400, 6, 4); }, { repeat: true }),
     sky: paint(1000, 600, 1, (g) => { shade(g, 0, 0, 1000, 600, [[0, "#8fc3da"], [0.62, "#d4e7ec"], [1, "#d4e7ec"]]); g.fillStyle = "#ffffff9c"; for (const [x, y, s] of [[180, 170, 1], [560, 90, 1.3], [840, 230, 0.8]] as P3[]) for (const [a, b, r] of [[0, 0, 34], [38, -14, 40], [80, 0, 32], [40, 10, 34]] as P3[]) { g.beginPath(); g.ellipse(x + a * s, y + b * s, r * s * 1.3, r * s * 0.55, 0, 0, 7); g.fill(); } }, { repeat: true }),
     shadow: paint(100, 100, 1, (g) => { const f = g.createRadialGradient(50, 50, 5, 50, 50, 50); f.addColorStop(0, "#0007"); f.addColorStop(1, "#0000"); g.fillStyle = f; g.fillRect(0, 0, 100, 100); }),
     wire: paint(800, 60, 1.4, (g) => { g.strokeStyle = "#2f3638"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 6); g.quadraticCurveTo(400, 96, 800, 6); g.stroke(); }),
@@ -182,7 +200,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     bulb: paint(22, 50, 4, (g) => { box(g, "#2f3638", 10, 0, 2, 26); box(g, "#59686e", 7, 22, 8, 8); g.fillStyle = "#fff6cf"; dot(g, 11, 38, 9); }),
     stool: paint(96, 92, 3, (g) => { shape(g, "#a82a1f", 18, 12, 32, 12, 18, 92, 4, 92); shape(g, "#a82a1f", 64, 12, 78, 12, 92, 92, 78, 92); box(g, "#a82a1f", 14, 46, 68, 8); g.fillStyle = "#cf3d30"; g.beginPath(); g.roundRect(8, 0, 80, 17, 7); g.fill(); }),
     tree: paint(560, 1000, 0.9, (g) => {
-      if (!ml) { // Bengaluru: a rain tree with a wide crown
+      if (!local.palms) { // Bengaluru: a rain tree with a wide crown
         shape(g, "#7b6650", 246, 1000, 262, 480, 170, 330, 190, 318, 282, 420, 340, 290, 360, 300, 312, 470, 322, 1000);
         for (let i = 0; i < 26; i++) { g.fillStyle = ["#4c7f43", "#5b9050", "#6ca25f"][i % 3]!; dot(g, 90 + (i * 113) % 375, 330 - (i * 67) % 210, 62 + (i * 29) % 24); }
         return;
@@ -221,8 +239,9 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   const at = {} as Record<PlaceId, number>;
   let X = 0, LANE = 0;
   const yards = ORDER.filter((id) => "yard" in lookAt(id)), laneAfter = ORDER.includes("medical") ? "medical" : ORDER[1];
-  for (const id of ORDER) { if (id === yards[0]) X += 120; at[id] = X; X += 800; if (yards.slice(0, -1).includes(id)) X += 380; if (id === laneAfter) { LANE = X; X += 360; } }
-  const END = X, YARD = yards.length ? at[yards[0]!] - 120 : 0, YARD_END = yards.length ? at[yards.at(-1)!] + 800 : 0;
+  const PAD = yards[0] === "auto" ? 340 : 120; // the waiting autos stand to the left and right of the first one
+  for (const id of ORDER) { if (id === yards[0]) X += PAD; at[id] = X; X += 800; if (id === "auto" && id === yards.at(-1)) X += 240; if (yards.slice(0, -1).includes(id)) X += 380; if (id === laneAfter) { LANE = X; X += 360; } }
+  const END = X, YARD = yards.length ? at[yards[0]!] - PAD : 0, YARD_END = yards.length ? at[yards.at(-1)!] + (yards.at(-1) === "auto" ? 1040 : 800) : 0;
   const street: Quad[] = [], blocks: Block[] = [], shops: Shop[] = [];
   const W0 = -4200, W1 = END + 4200, span = W1 - W0;
   street.push(flat(T.road, W0, span, ROAD, -1700, KERB, { u: span / 600 }), flat(T.pave, W0, span, PAVE, KERB, 0, { u: span / 200 }), face(T.kerb, W0, PAVE, span, ROAD - PAVE, KERB, { u: span / 160 }));
@@ -231,11 +250,25 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   const ground = (tex: WebGLTexture, x: number, w: number) => street.push(flat(tex, x - 900, w + 1800, PAVE, 701, 1500, { u: (w + 1800) / 400, v: 2 }), flat(tex, x, w, PAVE, 0, 701, { u: w / 400, v: 1.75 }));
   const wall = (x: number, w: number) => street.push(face(T.garden, x, PAVE - 900, w, 900, 1300, { u: w / 2600 }));
   for (const id of ORDER) if ("open" in lookAt(id) && id !== "fruit" && id !== "vegetable") {
-    if (city === "hi") street.push(face(paint(6400, 1700, 0.35, (g) => { // the metro line runs above the trees
+    if (id === "chaat") street.push(face(paint(6400, 1700, 0.35, (g) => { // the metro line runs above the trees
       for (let x = 200; x < 6400; x += 800) { box(g, "#b9bdb8", x, 200, 90, 1500); shape(g, "#a9aea9", x - 90, 200, x + 180, 200, x + 90, 290, x, 290); }
       box(g, "#c9ccc6", 0, 150, 6400, 70); box(g, "#a4a9a4", 0, 212, 6400, 10);
       for (let i = 0; i < 4; i++) { const x = 2300 + i * 412; box(g, "#dfe4e6", x, 20, 400, 128); box(g, "#c4281c", x, 108, 400, 14); for (let k = 0; k < 6; k++) box(g, "#4d626c", x + 22 + k * 62, 44, 46, 42); }
     }), at[id] - 2800, PAVE - 1700, 6400, 1700, 1400));
+    if (id === "bangles") street.push(face(paint(1100, 1500, 0.8, (g) => { // the lane of bangle shops starts beside Charminar
+      const stone = "#e3cfa4", dark = "#cbb384", shut = "#8a7450", arch = (x: number, y: number, w: number, h: number) => { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * 0.42); g.quadraticCurveTo(x + w * 0.08, y + h * 0.14, x + w / 2, y); g.quadraticCurveTo(x + w * 0.92, y + h * 0.14, x + w, y + h * 0.42); g.lineTo(x + w, y + h); g.fill(); };
+      box(g, stone, 190, 640, 720, 860); g.fillStyle = shut; arch(330, 860, 440, 640); g.fillStyle = "#d4e7ec"; arch(370, 910, 360, 590);
+      box(g, dark, 170, 780, 760, 16); box(g, dark, 170, 630, 760, 20); g.fillStyle = shut; for (let i = 0; i < 9; i++) arch(214 + i * 76, 672, 52, 96); box(g, dark, 230, 560, 640, 72); g.fillStyle = shut; for (let i = 0; i < 11; i++) arch(246 + i * 56, 574, 36, 54);
+      for (const x of [130, 850]) { box(g, stone, x, 200, 120, 1300); box(g, "#0001", x + 78, 200, 42, 1300); for (const y of [330, 520, 700, 960]) { box(g, dark, x - 18, y, 156, 24); box(g, stone, x - 10, y - 26, 140, 26); } g.fillStyle = shut; for (const y of [226, 400, 590]) { arch(x + 18, y, 34, 70); arch(x + 66, y, 34, 70); } g.fillStyle = stone; g.beginPath(); g.moveTo(x - 6, 200); g.bezierCurveTo(x - 20, 110, x + 40, 90, x + 60, 30); g.bezierCurveTo(x + 80, 90, x + 140, 110, x + 126, 200); g.fill(); box(g, dark, x - 14, 194, 148, 14); box(g, "#b5862a", x + 57, 4, 6, 34); }
+    }), at[id] - 315, PAVE - 1950, 1430, 1950, 1290));
+    if (id === "sundal" || id === "fish") { // the beach, with fishing boats pulled up on the sand
+      ground(T.sand, at[id], 800);
+      if (id === "fish") street.push(face(paint(3400, 700, 0.5, (g) => {
+        shade(g, 0, 250, 3400, 300, [[0, "#6fb0c4"], [1, "#3f93ad"]]); g.strokeStyle = "#ffffffb0"; g.lineWidth = 7; for (let i = 0; i < 26; i++) { const y = 300 + (i * 67) % 210, x = (i * 397) % 3300; line(g, x, y, x + 90 + (i * 31) % 120, y); } g.lineWidth = 16; line(g, 0, 552, 3400, 552); box(g, "#e3cb9a", 0, 558, 3400, 142);
+        for (const [x, c, d] of [[420, "#2a6fb8", "#f2c230"], [1180, "#c4281c", "#fff"], [1760, "#2f8a4e", "#f2c230"], [2560, "#d9739a", "#2a6fb8"]] as const) { shape(g, c, x, 520, x + 400, 500, x + 330, 610, x + 70, 610); g.strokeStyle = d; g.lineWidth = 14; line(g, x + 14, 540, x + 384, 522); g.strokeStyle = "#6b5442"; g.lineWidth = 9; line(g, x + 200, 512, x + 200, 380); shape(g, d, x + 204, 384, x + 270, 402, x + 204, 422); }
+      }), at[id] - 900, PAVE - 700, 3400, 700, 1300));
+      continue;
+    }
     ground(T.earth, at[id], 800); wall(at[id] - 900, 2600);
   }
   // Buses, autos and cars pull off the road here, over a ramp.
@@ -275,20 +308,20 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   /* ---------- one place ---------- */
   const FACE = [350, 326, 100, 80] as const; // the part of a head that moves
   async function build(id: PlaceId) {
-    const x = at[id], look = lookAt(id), art = SHOPS[id], colours = lookOf(id, ml), words = placeIn(city, id).sign, k = Q;
+    const x = at[id], look = lookAt(id), art = shopIn(city, id), colours = lookOf(id, city), words = placeIn(city, id).sign, k = Q;
     const draw = (node: ReactNode, frame: number[], scale: number) => image(node, frame, scale * k, colours);
     const stall = "open" in look ? look.open : null, yard = "yard" in look;
     const inside = await draw(id === "bus" ? <BusCabin /> : id === "petrol" ? <PumpOffice /> : art?.inside ?? <><path d="M130 338h166M504 338h166M130 430h166M504 430h166" stroke="#6b5442" strokeWidth="8" />{[268, 360].map((y, r) => [142, 196, 250, 506, 560, 614].map((gx, i) => <g key={gx + y} transform={`translate(${gx} ${y})`}><Good form="jar" i={(i + r * 2) % 6} /></g>))}</>, [130, 238, 540, 272], 2);
     const front = id === "auto" ? null : upload(await draw(
       id === "bus" ? <BusRail /> : id === "petrol" ? <Car />
-        : <>{art ? art.front : stall ? <Cart /> : <Counter />}{!art && (stall ? <Kettle /> : <CoffeeFilter />)}{id !== "bank" && <PayStand />}</>, [80, 380, 640, 256], 2.4));
-    const person = upload(await draw(<Person place={id} live />, [296, 260, 208, 264], 3.6));
-    const served = art ? art.served : yard ? null : stall ? <TeaGlass /> : <CoffeeTumbler />;
+        : <>{art?.front ?? (stall ? <Cart /> : <Counter />)}{!art?.front && (stall ? <Kettle /> : <CoffeeFilter />)}{id !== "bank" && id !== "metro" && <PayStand />}</>, [80, 380, 640, 256], 2.4));
+    const person = upload(await draw(<Person place={id} city={city} live />, [296, 260, 208, 264], 3.6));
+    const served = art?.served ? art.served : yard ? null : stall ? <TeaGlass /> : <CoffeeTumbler />;
     const order = served && upload(await draw(served, [420, 400, 160, 124], 2.4));
     const sides = art?.side ? [upload(await draw(art.side, [0, 230, 110, 410], 1.6)), upload(await draw(art.side, [690, 230, 110, 410], 1.6))] : [];
 
     const pad = document.createElement("canvas"); pad.width = 500; pad.height = 400;
-    const live = newFace(faceOf(id)); drawFace(pad.getContext("2d")!, live);
+    const live = newFace(faceOf(id, city)); drawFace(pad.getContext("2d")!, live);
     const faceTex = upload(pad);
     const daylight = !!stall || yard, I = { inside: !daylight };
     const q: Quad[] = [];
@@ -296,14 +329,20 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
 
     // The board and the small one that hangs across the pavement.
     const board = ({ text, en = "", lit = true, whole, below }: Writing, ink = 1) => sheet(548, 172, 2.6, (g) => {
-      box(g, lit ? colours.board : "#dfe4e3", 0, 0, 548, 172); g.strokeStyle = lit ? colours.letter : "#a9b4b5"; g.lineWidth = 4; g.strokeRect(8, 8, 532, 156);
-      g.globalAlpha = ink; lettering(g, font, text, 44, below ? 20 : 27, 460, below ? 90 : 84, lit ? colours.letter : "#56646a", whole); g.globalAlpha = 1;
+      box(g, lit ? colours.board : "#dfe4e3", 0, 0, 548, 172); g.strokeStyle = lit ? colours.letter : "#a9b4b5"; g.lineWidth = 4;
+      const style = lit && !below ? local.board : "frame", strip = style === "band";
+      if (strip) { box(g, colours.letter, 0, 120, 548, 52); box(g, colours.letter, 0, 0, 548, 8); }
+      else if (style === "painted") { box(g, colours.en, 0, 0, 548, 9); box(g, colours.en, 0, 163, 548, 9); box(g, colours.letter, 0, 9, 548, 4); box(g, colours.letter, 0, 159, 548, 4); }
+      else if (style === "bulbs") { g.beginPath(); g.roundRect(17, 17, 514, 138, 16); g.stroke(); g.fillStyle = "#fff3b8"; for (let i = 0; i < 23; i++) for (const y of [8.500, 163.500]) dot(g, 10 + i * 24, y, 4); for (let i = 1; i < 6; i++) for (const x of [10, 538]) dot(g, x, 8.500 + i * 25.800, 4); }
+      else g.strokeRect(8, 8, 532, 156);
+      if (style === "painted") { g.globalAlpha = ink * 0.35; lettering(g, font, text, 48, 31, 460, 84, "#000", whole); }
+      g.globalAlpha = ink; lettering(g, font, text, 44, below ? 20 : strip ? 23 : 27, 460, below ? 90 : strip ? 80 : 84, lit ? colours.letter : "#56646a", whole); g.globalAlpha = 1;
       if (below?.[0]?.t) { // the word this letter is from, with its piece picked out
         g.font = `600 30px ${font}`; g.textAlign = "center"; const wide = below.map((b) => g.measureText(b.t).width + 18), all = wide.reduce((a, b) => a + b), k = Math.min(1, 490 / all);
         g.translate(274 - all * k / 2, 141); g.scale(k, k); let bx = 0;
         below.forEach((b, i) => { if (b.on) { g.fillStyle = colours.letter; g.beginPath(); g.roundRect(bx, -20, wide[i]!, 38, 7); g.fill(); } g.globalAlpha = b.on ? 1 : 0.6; g.fillStyle = b.on ? colours.board : colours.letter; g.fillText(b.t, bx + wide[i]! / 2, 8); g.globalAlpha = 1; bx += wide[i]!; });
       } else below?.forEach((b, i) => { g.globalAlpha = b.on ? 1 : 0.25; box(g, colours.letter, 274 + (i - below.length / 2) * 42 + 5, 136, 32, 6); g.globalAlpha = 1; });
-      g.font = '700 23px "Alte Haas"'; g.letterSpacing = "1.5px"; g.fillStyle = colours.en; g.textAlign = "center"; g.fillText(en, 274, 144);
+      g.font = '700 23px "Alte Haas"'; g.letterSpacing = "1.5px"; g.fillStyle = strip ? colours.board : colours.en; g.textAlign = "center"; g.fillText(en, 274, strip ? 155 : 144);
     });
     const sign = upload(board({ text: words[0], en: words[1].toUpperCase() }));
     shop.repaint = (w, ink) => { gl.bindTexture(gl.TEXTURE_2D, sign); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, board(w, ink)); gl.generateMipmap(gl.TEXTURE_2D); };
@@ -315,7 +354,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       q.push(flat(T.shadow, x + 60, 680, PAVE - 2, z - 60, z + 60, I)); if (front) q.push(face(front, x + 80, 380, 640, 256, z, I));
       if (order) q.push(face(order, x + 420, 400, 160, 124, z - 1, { ...I, when: () => shop.served }));
     };
-    const top = { fruit: "#8a6239", vegetable: "#b98a55", jewellery: "#7a2b3f" }[id as string] ?? "#dfe5e6";
+    const top = { fruit: "#8a6239", vegetable: "#b98a55", flowers: "#a87a48", books: "#b98a55", kirana: "#b98a55", bangles: "#e6c9a0", sundal: "#e6d2a8" }[id as string] ?? "#dfe5e6";
     const poles = (z = -14) => [112, 688].map((d) => post(T.pole, x + d, 40, 15, PAVE - 40, z));
 
     if (stall) {
@@ -366,7 +405,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       q.push(face(T.metal, x + 728, 66, 6, 6, -40), { tex: flag, flag: { x: x + 731, y: 70, h: 116, from: -166, to: -36 }, u: 1, v: 1, light: 1 });
     }
     q.push(flat(T.metal, x + 126, 548, 226, -30, 0, { light: 0.7 }), wing(T.metal, x + 126, 54, 172, -30, 0, { light: 0.9 }), wing(T.metal, x + 674, 54, 172, -30, 0, { light: 0.9 }), face(sign, x + 126, 54, 548, 172, -30));
-    if (id === "tea") q.push(flat(T.shadow, x - 10, 150, PAVE - 1, -100, 0), face(T.stool, x + 14, PAVE - 92, 96, 92, -50), flat(T.shadow, x + 690, 130, PAVE - 1, stall ? 90 : -100, stall ? 200 : 0), ...(stall ? [face(T.stool, x + 700, PAVE - 92, 96, 92, 150), face(T.stool, x + 4, PAVE - 92, 96, 92, 210)] : [face(T.stool, x + 700, PAVE - 92, 96, 92, -50)]));
+    if (id === "tea" && !shopIn(city, id)?.side) q.push(flat(T.shadow, x - 10, 150, PAVE - 1, -100, 0), face(T.stool, x + 14, PAVE - 92, 96, 92, -50), flat(T.shadow, x + 690, 130, PAVE - 1, stall ? 90 : -100, stall ? 200 : 0), ...(stall ? [face(T.stool, x + 700, PAVE - 92, 96, 92, 150), face(T.stool, x + 4, PAVE - 92, 96, 92, 210)] : [face(T.stool, x + 700, PAVE - 92, 96, 92, -50)]));
     sides.forEach((tex, i) => q.push(flat(T.shadow, x + (i ? 686 : -6), 120, PAVE - 2, -86, -20), face(tex, x + (i ? 690 : 0), 230, 110, 400, -52)));
     blocks.push({ mid: shop.mid, quads: q });
     shops.push(shop); shops.sort((a, b) => a.x - b.x);
@@ -376,7 +415,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     const x = at.fruit;
     ground(T.earth, x, 1600);
     const people = [] as HTMLImageElement[];
-    for (const id of ["bakery", "juice", "vegetable", "medical", "fruit", "fancy"] as PlaceId[]) people.push(await image(<Person place={id} />, [296, 260, 208, 264], 1.2 * Q, lookOf(id, ml)));
+    for (const id of ["bakery", "juice", "vegetable", "medical", "fruit", "fancy"] as PlaceId[]) people.push(await image(<Person place={id} city={city} />, [296, 260, 208, 264], 1.2 * Q, lookOf(id, city)));
     street.push(
       face(paint(2700, 1000, 0.75, (g) => { leafy(g, 2700, 520, 38, 100); for (let i = 0; i < 9; i++) stall(g, people[(i + 1) % 6]!, 30 + i * 298, 1000, 0.78, i + 1); }), x - 500, PAVE - 1000, 2700, 1000, 1480),
       face(paint(1840, 480, 1, (g) => { stall(g, people[0]!, 30, 480, 1, 0); stall(g, people[3]!, 714, 480, 1, 3); stall(g, people[5]!, 1440, 480, 1, 5); }), x - 100, PAVE - 480, 1840, 480, 1010));
@@ -385,7 +424,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   }
 
   function scenery() {
-    ([["#d8cfae", -300, "flat", "#6d8f9a"], ["#c5b3c9", -360, ml ? "tile" : "balcony", "#7a5a86"], ["#e6d5b8", -270, "flat", "#9a6a4a"], ["#b7cfae", -380, "balcony", "#5b7f5a"]] as const).forEach(([wall, top, roof, trim], i) => {
+    ([[local.houses[0], -300, "flat", "#6d8f9a"], [local.houses[1], -360, ml ? "tile" : "balcony", "#7a5a86"], [local.houses[2], -270, "flat", "#9a6a4a"], [local.houses[3], -380, "balcony", "#5b7f5a"]] as const).forEach(([wall, top, roof, trim], i) => {
       for (const x of i < 2 ? [-800 * (i + 1), -800 * (i + 3)] : [END + 800 * (i - 2), END + 800 * i]) blocks.push({ mid: x + 400, quads: building(x, { wall, top, roof, trim }, false) });
     });
     const poles = [-1600, -800, ...[...ORDER.filter((id, i) => i % 2 === 0 && id !== "bus").map((id) => at[id]), ...(yards.length ? [YARD] : [])].sort((a, b) => a - b), END + 800, END + 1600];

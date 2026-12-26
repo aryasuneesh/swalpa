@@ -3,26 +3,26 @@ import type { PlaceId } from "../content/places.ts";
 import { Bananas, Good } from "./Goods";
 // What makes each shop itself: inside (behind the person), front (counter or display), side (on the pavement), served (what you walk away with).
 // The person stands between x 304 and 496, so everything inside keeps to the left and right of that.
-type Shop = { room: string; inside: ReactNode; front: ReactNode; side?: ReactNode; served: ReactNode; awning?: [string, string] };
+export type Shop = { room?: string; inside?: ReactNode; front?: ReactNode; side?: ReactNode; served?: ReactNode; awning?: [string, string] };
 
 const shine = { fill: "none", stroke: "#fff", strokeOpacity: 0.45, strokeWidth: 4, strokeLinecap: "round" } as const;
-const at = (xs: number[], draw: (x: number, i: number) => ReactNode) => xs.map((x, i) => <g key={x} transform={`translate(${x} 0)`}>{draw(x, i)}</g>);
-const Plank = ({ y, fill = "#6b5442" }: { y: number; fill?: string }) => <path d={`M130 ${y}h166M504 ${y}h166`} stroke={fill} strokeWidth="8" />;
-const Top = ({ fill = "#cfd7d9" }: { fill?: string }) => <><rect x="96" y="506" width="608" height="18" rx="3" fill={fill} /><rect x="96" y="506" width="608" height="5" rx="2" fill="#fff" opacity=".6" /></>;
-const Glass = ({ base, children }: { base: string; children: ReactNode }) => (
+export const at = (xs: number[], draw: (x: number, i: number) => ReactNode) => xs.map((x, i) => <g key={x} transform={`translate(${x} 0)`}>{draw(x, i)}</g>);
+export const Plank = ({ y, fill = "#6b5442" }: { y: number; fill?: string }) => <path d={`M130 ${y}h166M504 ${y}h166`} stroke={fill} strokeWidth="8" />;
+export const Top = ({ fill = "#cfd7d9" }: { fill?: string }) => <><rect x="96" y="506" width="608" height="18" rx="3" fill={fill} /><rect x="96" y="506" width="608" height="5" rx="2" fill="#fff" opacity=".6" /></>;
+export const Glass = ({ base, children }: { base: string; children: ReactNode }) => (
   <>
     <rect x="110" y="520" width="580" height="110" fill={base} /><rect x="122" y="526" width="556" height="76" fill="#fff7e4" /><path d="M122 596h556" stroke="#c9b48f" strokeWidth="6" />
     {children}
     <path d="M150 534l-14 40M420 534l-16 46" {...shine} strokeOpacity=".9" /><path d="M308 526v76M492 526v76" stroke="#aab6ba" strokeWidth="4" /><Top />
   </>
 );
-const Pile = ({ x, y, r, fill, rows = 3 }: { x: number; y: number; r: number; fill: string; rows?: number }) => (
+export const Pile = ({ x, y, r, fill, rows = 3 }: { x: number; y: number; r: number; fill: string; rows?: number }) => (
   <g fill={fill} stroke="#000" strokeOpacity=".13" strokeWidth="2">
     {Array.from({ length: rows }, (_, k) => Array.from({ length: rows + 2 - k }, (_, n) => <circle key={`${k}${n}`} cx={x + (n - (rows + 1 - k) / 2) * r * 1.8} cy={y - k * r * 1.45} r={r} />))}
   </g>
 );
 const Hung = ({ xs, y }: { xs: number[]; y: number }) => at(xs, () => <g transform={`translate(0 ${y})`}><path d={`M0 ${238 - y}V-6`} stroke="#5a4a40" strokeWidth="3" /><g transform="scale(.88)"><Bananas /></g></g>);
-const Bag = ({ fill }: { fill: string }) => <g transform="translate(464 432)"><path d="M14 14c0-20 28-20 28 0" fill="none" stroke="#59686e" strokeWidth="4" /><path d="M0 14h56l-4 62H4z" fill={fill} /><path d="M16 24l2 42M40 24l-2 42" stroke="#000" strokeOpacity=".12" strokeWidth="3" /></g>;
+export const Bag = ({ fill }: { fill: string }) => <g transform="translate(464 432)"><path d="M14 14c0-20 28-20 28 0" fill="none" stroke="#59686e" strokeWidth="4" /><path d="M0 14h56l-4 62H4z" fill={fill} /><path d="M16 24l2 42M40 24l-2 42" stroke="#000" strokeOpacity=".12" strokeWidth="3" /></g>;
 const Rolls = ["#a8323a", "#4f7ea3", "#d19a3a", "#5d8a6a", "#8a5b86", "#efe9da"];
 
 const Mannequin = ({ x, children }: { x: number; children: ReactNode }) => <g transform={`translate(${x} 0)`}><path d="M0 560v62M-20 624h40" stroke="#6d7a7d" strokeWidth="6" strokeLinecap="round" /><ellipse cx="0" cy="318" rx="15" ry="20" fill="#d9c7b0" /><path d="M-6 334h12v18H-6z" fill="#cdb99f" />{children}</g>;

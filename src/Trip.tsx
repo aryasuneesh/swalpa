@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { META, placeIn, type City, type PlaceId, type Text } from "../content/places.ts";
+import { META, PLACES, placeIn, type City, type PlaceId, type Text } from "../content/places.ts";
 import { pieces, roman } from "../worker/roman.ts";
 import { CITIES } from "../content/cities.ts";
 import { Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
@@ -32,6 +32,7 @@ const stepsOf = (v: Visit) => TRIP.filter((t) => (t !== "warm" || v.warm.length 
 /** The last order is only mentioned if you made it. */
 export const helloOf = (v: Visit) => (v.past?.said.includes(0) ? "back" : "greet");
 export const metaOf = (id: PlaceId) => META.find((m) => m.id === id)!;
+export const nameOf = (city: City, id: PlaceId) => PLACES[city][id]?.called ?? metaOf(id).en;
 const meant = (t: Text, p: Profile) => <span lang={p.hint}>{p.hint === "hi" ? t[2] : t[1]}</span>;
 const lineOf = (t: Text): Line => ({ text: t[0], roman: roman(t[0]), en: t[1], hi: t[2] });
 

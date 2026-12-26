@@ -1,4 +1,5 @@
-import type { PlaceId } from "../content/places.ts";
+import type { City, PlaceId } from "../content/places.ts";
+import { ownOf } from "./CityShops";
 // Drawings for the street, made from photos of ordinary streets in the cities it shows:
 // tin and acrylic boards, roller shutters, steel pots, ribbed glasses, biscuit jars, a payment stand.
 // Everything shares one scale: a shopfront is 800 wide, the pavement is at y 626, and people stand around x 400.
@@ -26,8 +27,8 @@ const LOOK: Partial<Record<PlaceId, [counter: string, shirt: string, board: stri
 };
 
 /** Colours of the counter, shirt and board. */
-export const lookOf = (place: PlaceId, ml: boolean) => {
-  const [counter, shirt, board, letter, en] = LOOK[place] ?? (ml ? ["#3f7d92", "#5b88a6", "#fdfdfa", "#c4281c", "#20292c"] : ["#6d5a52", "#b98a43", "#c4281c", "#ffe27a", "#ffffff"]);
+export const lookOf = (place: PlaceId, city: City) => {
+  const [counter, shirt, board, letter, en] = ownOf(city, place).look ?? LOOK[place] ?? (city === "ml" ? ["#3f7d92", "#5b88a6", "#fdfdfa", "#c4281c", "#20292c"] : ["#6d5a52", "#b98a43", "#c4281c", "#ffe27a", "#ffffff"]);
   return { counter, shirt, board, letter, en };
 };
 
@@ -39,7 +40,7 @@ export const CoffeeFilter = () => (
 );
 
 // A different person in every place. Skin is [face, neck, nose]; hair is a style and a colour.
-type Who = { skin?: 0 | 1 | 2; hair?: string; style?: "short" | "thin" | "curly" | "cap"; tache?: boolean; beard?: boolean; glasses?: boolean; apron?: string; badge?: boolean };
+export type Who = { skin?: 0 | 1 | 2; hair?: string; style?: "short" | "thin" | "curly" | "cap" | "turban" | "topi"; mark?: boolean; tache?: boolean; beard?: boolean; glasses?: boolean; apron?: string; badge?: boolean };
 const SKIN = [["#a66f4b", "#8f5b3c", "#83502f"], ["#8a5638", "#74452b", "#633920"], ["#bd8660", "#a56f4c", "#96613f"]] as const;
 const WHO: Partial<Record<PlaceId, Who>> = {
   bakery: { skin: 2, style: "thin", hair: "#8b8f90", tache: true, apron: "#fffaf0" },
@@ -62,15 +63,16 @@ const WHO: Partial<Record<PlaceId, Who>> = {
   chaat: { skin: 0, tache: true, apron: "#d8a13a" },
   paratha: { skin: 2, style: "curly", beard: true, apron: "#fffaf0" },
 };
-export const faceOf = (place: PlaceId) => {
-  const { hair, tache } = WHO[place] ?? {};
+const whoOf = (place: PlaceId, city: City): Who => ownOf(city, place).who ?? WHO[place] ?? {};
+export const faceOf = (place: PlaceId, city: City) => {
+  const { hair, tache } = whoOf(place, city);
   return { brow: hair === "#c9ccca" || hair === "#8b8f90" ? "#77797a" : "#241d1b", tache: !!tache };
 };
 /** `live` leaves out brows, eyes and mouth: the street paints those itself so they can move. */
-export function Person({ place, live }: { place: PlaceId; live?: boolean }) {
-  const { skin = 0, hair = "#241d1b", style = "short", tache, beard, glasses, apron, badge } = WHO[place] ?? {};
+export function Person({ place, city, live }: { place: PlaceId; city: City; live?: boolean }) {
+  const { skin = 0, hair = "#241d1b", style = "short", tache, beard, glasses, apron, badge, mark } = whoOf(place, city);
   const [face, neck, nose] = SKIN[skin];
-  const { brow } = faceOf(place);
+  const { brow } = faceOf(place, city);
   return (
     <g className="person">
       <path d="M304 520c0-70 34-104 72-110h48c38 6 72 40 72 110z" className="shirt" />
@@ -81,12 +83,15 @@ export function Person({ place, live }: { place: PlaceId; live?: boolean }) {
       {badge && <><rect x="430" y="454" width="30" height="13" rx="2" fill="#fffaf0" stroke="#7b858a" /><path d="M435 460.500h20" stroke="#7b858a" strokeWidth="2.500" /></>}
       <ellipse cx="357" cy="358" rx="8" ry="13" fill={neck} /><ellipse cx="443" cy="358" rx="8" ry="13" fill={neck} />
       <path d="M358 340c0-42 18-54 42-54s42 12 42 54c0 40-16 66-42 66s-42-26-42-66z" fill={face} />
-      {beard && <path d="M359 354c5 14 10 20 20 19 12-6 30-6 42 0 10 1 15-5 20-19 0 32-14 55-41 55s-41-23-41-55z" fill="#241d1b" />}
+      {beard && <path d="M359 354c5 14 10 20 20 19 12-6 30-6 42 0 10 1 15-5 20-19 0 32-14 55-41 55s-41-23-41-55z" fill={/^#(8|c9)/.test(hair) ? "#a3a7a6" : "#241d1b"} />}
       {beard && <path d="M378 380c9-6 35-6 44 0 1 22-45 22-44 0z" fill={face} />}
       {style === "short" && <path d="M354 344c-6-46 16-70 48-70 34 0 52 24 44 70-4-18-8-28-16-34-20 8-46 6-58-2-8 8-14 18-18 36z" fill={hair} />}
       {style === "thin" && <path d="M354 350c-8-34 0-58 22-66 14-6 34-6 48 0 22 8 30 32 22 66-3-16-7-26-13-34-8-14-20-18-33-18s-25 4-33 18c-6 8-10 18-13 34z" fill={hair} />}
       {style === "curly" && <g fill={hair}><path d="M356 340c-6-40 14-62 44-62s50 22 44 62c-4-16-10-24-18-28-16 6-38 6-52 0-8 4-14 12-18 28z" />{[[362, 312], [370, 292], [387, 280], [406, 277], [424, 285], [437, 301], [441, 320]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="13" />)}</g>}
       {style === "cap" && <><path d="M355 344c-3-14-2-26 2-34h86c4 8 5 20 2 34-3-10-6-16-10-20h-70c-4 4-7 10-10 20z" fill="#241d1b" /><path d="M356 316c0-32 18-46 44-46s44 14 44 46z" fill={hair} /><path d="M350 314h100c4 0 4 9 0 9H350c-4 0-4-9 0-9z" fill={hair} /><path d="M352 319h96" stroke="#000" strokeOpacity=".25" strokeWidth="5" /></>}
+      {style === "turban" && <><path d="M354 326c-4-40 18-62 46-62s50 22 46 62c-26-20-66-20-92 0z" fill={hair} /><path d="M356 312c20-34 60-44 86-14M360 292c18-20 46-26 70-8M400 264c-6 16-6 28 0 42" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="4" /></>}
+      {style === "topi" && <><path d="M354 344c-3-16-2-28 3-36h86c5 8 6 20 3 36-3-12-6-18-10-22h-72c-4 4-7 10-10 22z" fill={hair} /><path d="M358 312c0-30 18-38 42-38s42 8 42 38z" fill="#fffdf5" stroke="#d6cfba" strokeWidth="2" /><path d="M358 304h84" stroke="#d6cfba" strokeWidth="3" strokeDasharray="3 4" /></>}
+      {mark && <path d="M392 326h16M392 331h16" stroke="#f4efe2" strokeWidth="2.500" strokeLinecap="round" />}
       {!live && <><path d="M373 341q9-6 18 0M409 341q9-6 18 0" fill="none" stroke={brow} strokeWidth="4" strokeLinecap="round" />
       <circle cx="382" cy="353" r="4.200" fill="#1d1816" /><circle cx="418" cy="353" r="4.200" fill="#1d1816" /></>}
       {glasses && <g fill="#fff" fillOpacity=".14" stroke="#2a3033" strokeWidth="3"><rect x="368" y="343" width="27" height="21" rx="8" /><rect x="405" y="343" width="27" height="21" rx="8" /><path d="M395 352h10M368 350l-9-3M432 350l9-3" /></g>}

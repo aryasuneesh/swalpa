@@ -1,4 +1,5 @@
 import type { Meta } from "../content/places.ts";
+import { CITY_GOODS } from "./CityGoods";
 
 /** One hand of bananas hanging from its crown: tapered fruit, curved the same way, with dark tips. About 60 wide and 66 tall. */
 export const Bananas = () => (
@@ -163,7 +164,9 @@ export function Good({ form, i }: { form: Meta["form"]; i: number }) {
           <path d="M5 20h6M19 26h6M33 20h6" stroke="#fff" strokeOpacity=".75" strokeWidth="4" />
         </>
       );
-    default:
-      return null;
+    default: {
+      const City = CITY_GOODS[form];
+      return City ? <City i={i} /> : null;
+    }
   }
 }

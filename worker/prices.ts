@@ -7,7 +7,7 @@ export function pricesOf(id: PlaceId, p: Place): Price[] {
     const price = p.prices?.[i];
     if (!price?.startsWith("₹")) return []; // at the bank these are counters and hours
     if (/without sugar|spicy|mayonnaise/i.test(b[1])) return []; // a way to have an item, not another item: it got counted twice
-    return [[id === "fruit" && !b[1].includes("one kilo") ? `${b[1]}, one kilo` : b[1], Number(price.slice(1)), b[0]]];
+    return [[id === "fruit" && !/one (kilo|dozen)/.test(b[1]) ? `${b[1]}, one kilo` : b[1], Number(price.slice(1)), b[0]]];
   });
   return [...board, ...(p.sells ?? []).map(([name, r]): Price => [name, r, p.words.find((w) => w[1].toLowerCase() === first(name))?.[0]])];
 }

@@ -7,7 +7,7 @@ import { Hunt } from "./Hunt";
 import { Alphabet, Practice } from "./Learn";
 import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
-import { Aloud, Board, Lesson, Look, Menu, Practise, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
+import { Aloud, Board, Lesson, Look, Menu, Practise, ReadSign, Talk, Warm, Won, helloOf, metaOf, nameOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
 import { clip, file, hush, record, say } from "./voice";
 import type { Spot, Writing } from "./world";
 
@@ -110,7 +110,7 @@ export default function App() {
   return (
     <div className={`app s-${step}`}>
       <Street key={profile.city + redraw} ref={street} city={profile.city} spot={spot} place={place} mood={mood} served={served} walking={step === "street"} ambling={step === "home"} sign={sign} room={stageBox}
-        label={spot === "street" ? `A street in ${c.city}` : `${metaOf(place).en} in ${c.city}`} onMove={setHere} onEnter={enter} onFail={() => setPlain(true)} onLost={() => setRedraw((n) => n + 1)} />
+        label={spot === "street" ? `A street in ${c.city}` : `${nameOf(profile.city, place)} in ${c.city}`} onMove={setHere} onEnter={enter} onFail={() => setPlain(true)} onLost={() => setRedraw((n) => n + 1)} />
       <header>
         <button className="brand" onClick={() => go("home")} aria-label="Swalpa, go to start">Swalpa</button>
         {step === "street" && <button className="quiet" onClick={() => go("city")}>Change city</button>}
@@ -184,7 +184,7 @@ export default function App() {
               <ul className="shops" ref={strip} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
                 {STREET[profile.city].map(metaOf).map((m) => {
                   const id = `${profile.city}:${m.id}`, seen = profile.done?.includes(id), n = profile.past?.[id]?.visits ?? 1;
-                  return <li key={m.id}><button className={m.id === here ? "at" : ""} aria-current={m.id === here || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && setHere(m.id)} onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHere(m.id)} onClick={() => enter(m.id)}><b lang={profile.city}>{placeIn(profile.city, m.id).sign[0]}</b><small>{m.en}{seen && <span className="seen"> {n > 1 ? `${n} visits` : "Visited"}</span>}</small></button></li>;
+                  return <li key={m.id}><button className={m.id === here ? "at" : ""} aria-current={m.id === here || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && setHere(m.id)} onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHere(m.id)} onClick={() => enter(m.id)}><b lang={profile.city}>{placeIn(profile.city, m.id).sign[0]}</b><small>{nameOf(profile.city, m.id)}{seen && <span className="seen"> {n > 1 ? `${n} visits` : "Visited"}</span>}</small></button></li>;
                 })}
               </ul>
             </>

@@ -60,7 +60,7 @@ const listenFor = (city: City, p: Place, place: Meta["id"]): Listen[] => [
   ...talksIn(city, place).slice(0, LIVE).map((t): Listen => (t.who === "you" ? { key: "", line: t.lines[0], reply: t.lines[1] } : { key: "", question: t })),
 ].map((l, i) => ({ ...l, key: `said_${i + 1}` }));
 /** Bargaining: how much each place may come down by. */
-const OFF: Partial<Record<Meta["id"], number>> = { fruit: 10, auto: 20 };
+const OFF: Partial<Record<Meta["id"], number>> = { fruit: 10, flowers: 10, auto: 20, books: 20, fish: 50, bangles: 10 };
 
 function prompt(c: CityInfo, meta: Meta, p: Place, hint: keyof typeof HINTS, past: Past | null, listen: Listen[], keys: string[], asked?: Exchange) {
   const prices = pricesOf(meta.id, p);

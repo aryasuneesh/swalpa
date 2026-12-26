@@ -1,0 +1,90 @@
+{
+  "code": "ta-IN",
+  "city": "Chennai",
+  "language": "Tamil",
+  "voice": "vijay_ta_narration",
+  "teacher": "gokul_ta_narration",
+  "shop": {
+    "id": "tea",
+    "name": "tea stall",
+    "item": "tea",
+    "price": 12
+  },
+  "sign": {
+    "text": "தேநீர்",
+    "roman": "theneer",
+    "en": "Tea",
+    "hi": "तेनीर"
+  },
+  "letters": [
+    {
+      "id": "the",
+      "glyph": "தே",
+      "say": "தே",
+      "roman": "the",
+      "en": "த is tha. The sign ே makes it a long e, and is written first.",
+      "hi": "ते"
+    },
+    {
+      "id": "nee",
+      "glyph": "நீ",
+      "say": "நீ",
+      "roman": "nee",
+      "en": "ந is na. The sign ீ makes it long, as in seen.",
+      "hi": "नी"
+    },
+    {
+      "id": "r",
+      "glyph": "ர்",
+      "say": "நீர்",
+      "roman": "r",
+      "en": "ர is ra. The dot on top takes the vowel off.",
+      "hi": "र्"
+    }
+  ],
+  "extra": {
+    "id": "ka",
+    "glyph": "க",
+    "say": "க",
+    "roman": "ka",
+    "en": "as in cut",
+    "hi": "क"
+  },
+  "greeting": {
+    "id": "greeting",
+    "text": "வாங்க, என்ன வேணும்?",
+    "roman": "",
+    "en": "Come, what would you like?",
+    "hi": "वांग, एन्न वेणुम?"
+  },
+  "phrases": [
+    {
+      "id": "one",
+      "text": "ஒரு டீ குடுங்க",
+      "roman": "",
+      "en": "One tea, please",
+      "hi": "ओरु टी कुडुंग"
+    },
+    {
+      "id": "less",
+      "text": "சர்க்கரை கம்மியா போடுங்க",
+      "roman": "",
+      "en": "Less sugar, please",
+      "hi": "सर्क्करै कम्मिया पोडुंग"
+    },
+    {
+      "id": "howmuch",
+      "text": "எவ்வளவு ஆச்சு?",
+      "roman": "",
+      "en": "How much is it?",
+      "hi": "एव्वळवु आच्चु?"
+    }
+  ],
+  "demoReply": {
+    "id": "reply",
+    "text": "இந்தாங்க, சூடான டீ.",
+    "roman": "",
+    "en": "Here, hot tea.",
+    "hi": "इंदांग, सूडान टी."
+  }
+}

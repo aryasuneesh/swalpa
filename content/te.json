@@ -1,0 +1,90 @@
+{
+  "code": "te-IN",
+  "city": "Hyderabad",
+  "language": "Telugu",
+  "voice": "tarun_te_narration",
+  "teacher": "kavitha_te_conversation",
+  "shop": {
+    "id": "thindi",
+    "name": "tiffin centre",
+    "item": "masala dosa",
+    "price": 70
+  },
+  "sign": {
+    "text": "టిఫిన్స్",
+    "roman": "tifins",
+    "en": "Tiffins",
+    "hi": "टिफ़िन्स"
+  },
+  "letters": [
+    {
+      "id": "ti",
+      "glyph": "టి",
+      "say": "టి",
+      "roman": "ti",
+      "en": "ట is ta. The sign ి on top makes it ti.",
+      "hi": "टि"
+    },
+    {
+      "id": "fi",
+      "glyph": "ఫి",
+      "say": "ఫి",
+      "roman": "fi",
+      "en": "ఫ is fa. The same sign makes it fi.",
+      "hi": "फ़ि"
+    },
+    {
+      "id": "ns",
+      "glyph": "న్స్",
+      "say": "ఫిన్స్",
+      "roman": "ns",
+      "en": "న and స joined, with no vowel after them.",
+      "hi": "न्स"
+    }
+  ],
+  "extra": {
+    "id": "ka",
+    "glyph": "క",
+    "say": "క",
+    "roman": "ka",
+    "en": "as in cut",
+    "hi": "क"
+  },
+  "greeting": {
+    "id": "greeting",
+    "text": "ఏం తీసుకుంటారు?",
+    "roman": "",
+    "en": "What will you have?",
+    "hi": "एम तीसुकुंटारु?"
+  },
+  "phrases": [
+    {
+      "id": "one",
+      "text": "ఒక మసాలా దోశ ఇవ్వండి",
+      "roman": "",
+      "en": "One masala dosa, please",
+      "hi": "ओक मसाला दोश इव्वंडि"
+    },
+    {
+      "id": "less",
+      "text": "చట్నీ కొంచెం ఎక్కువ వేయండి",
+      "roman": "",
+      "en": "A little extra chutney, please",
+      "hi": "चट्नी कोंचेम एक्कुव वेयंडि"
+    },
+    {
+      "id": "howmuch",
+      "text": "ఎంత అయింది?",
+      "roman": "",
+      "en": "How much is it?",
+      "hi": "एंत अयिंदि?"
+    }
+  ],
+  "demoReply": {
+    "id": "reply",
+    "text": "ఇదిగోండి, వేడి దోశ.",
+    "roman": "",
+    "en": "Here, a hot dosa.",
+    "hi": "इदिगोंडि, वेडि दोश."
+  }
+}

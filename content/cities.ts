@@ -1,6 +1,8 @@
 import ml from "./ml.json" with { type: "json" };
 import kn from "./kn.json" with { type: "json" };
 import hi from "./hi.json" with { type: "json" };
+import ta from "./ta.json" with { type: "json" };
+import te from "./te.json" with { type: "json" };
 import type { City } from "./places.ts";
 
 type Line = { id: string; text: string; roman: string; en: string; hi: string };
@@ -14,9 +16,9 @@ export type CityInfo = {
 // Checked on 26 December for the cities still to come: code, then a voice for the shopkeeper and one for the teacher.
 //   mr-IN  nilesh_mr_conversation, ishita_mr_conversational
 //   gu-IN  bhavik_gu_conversation, pooja_gu_conversational   bn-IN  arnab_bn_conversation, roopa_bn_conversational
-//   pa-IN  anand_pa_conversation, (any second voice)         te-IN  tarun_te_narration, kavitha_te_conversation
-//   ta-IN  vijay_ta_narration, (any second voice)            od-IN  "or" voices, which need sarvamai 1.1.26
+//   pa-IN  anand_pa_conversation, (any second voice)
+//   od-IN  "or" voices, which need sarvamai 1.1.26
 // Odia is od everywhere here: the speech and photo calls we make refuse or-IN.
 /** To open a new city: add its file here, its places and street in places.ts, its look in src/world.tsx (LOCAL and LOOKS), then run npm run audio and npm run check. */
-export const CITIES: Record<City, CityInfo> = { ml, kn, hi };
+export const CITIES: Record<City, CityInfo> = { ml, kn, hi, ta, te };
 export const CITY_IDS = Object.keys(CITIES) as City[];

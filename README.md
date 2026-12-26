@@ -4,7 +4,13 @@ For people who speak an Indian language but can't read it. Learn from the signs,
 
 Each place starts with its own sign, learned one syllable at a time: മെ, ഡി, ക്കൽ, സ്റ്റോർ. A vowel sign is always shown and asked on a letter, never by itself. Then come five steps: read the sign aloud, find items on the shelf, read two labels aloud, use the notice board, then talk to the person there.
 
-There are 13 places in Kochi (Malayalam), 17 in Bengaluru (Kannada) and 3 in Delhi (Hindi: a sweet shop, chaat stall and paratha shop). Kochi and Bengaluru share a tea shop, bakery, juice shop, shawarma shop, fruit stall, vegetable stall, bus, auto stand, petrol station, bank, medical shop, clothing store and fancy store. Bengaluru adds a thindi house, milk shop, hot chips shop and jewellery shop.
+There are five cities, and each street has its own shops, order, colours and people:
+
+- Kochi (Malayalam, 13 places): tea stall, bakery, fancy store, shawarma shop and more.
+- Bengaluru (Kannada, 17): thindi house, Nandini milk shop, hot chips, jewellery and more.
+- Delhi (Hindi, 13): sweet shop, momos, chaat, metro station, bookshop, paratha shop and more.
+- Chennai (Tamil, 13): flower stall, vegetarian mess, fish stall and sundal cart on the beach, and more.
+- Hyderabad (Telugu, 12): Irani café, biryani, bangles beside Charminar, kirana, curry point and more.
 
 ## How Sarvam is used
 

@@ -65,6 +65,7 @@ legend { padding: 0; margin-bottom: 24px; }
 .option:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
 .option input { width: 22px; height: 22px; accent-color: var(--blue); flex: none; outline: none; }
 .option strong { font-size: 1.15rem; }
+fieldset:has(.option:nth-of-type(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } fieldset:has(.option:nth-of-type(4)) .option { margin-top: 0; padding: 12px 10px; gap: 8px; } fieldset:has(.option:nth-of-type(4)) strong { font-size: 1.05rem; } fieldset:has(.option:nth-of-type(4)) legend { margin-bottom: 12px; }
 label[for="name"] { display: block; margin-top: 24px; font-weight: 600; }
 input:not([type="radio"]) { width: 100%; min-height: 56px; margin-top: 8px; padding: 0 16px; border: 2px solid #7f9096; border-radius: 10px; background: #fff; font-size: 1.1rem; }
 

@@ -208,15 +208,16 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   };
 
   /* ---------- where everything stands ---------- */
+  // Two surfaces in exactly the same place flicker, so floors sit 1 above the ground and yards get extra room.
   const at = {} as Record<PlaceId, number>;
   let X = 0, LANE = 0;
-  for (const id of ORDER) { if (id === "bus") X += 120; at[id] = X; X += 800; if (id === "bus") X += 380; if (id === "medical") { LANE = X; X += 360; } }
+  for (const id of ORDER) { if (id === "bus") X += 120; at[id] = X; X += 800; if (id === "bus" || id === "auto") X += 380; if (id === "medical") { LANE = X; X += 360; } }
   const END = X, YARD = at.bus - 120, YARD_END = at.bank;
   const street: Quad[] = [], blocks: Block[] = [], shops: Shop[] = [];
   const W0 = -4200, W1 = END + 4200, span = W1 - W0;
   street.push(flat(T.road, W0, span, ROAD, -1700, KERB, { u: span / 600 }), flat(T.pave, W0, span, PAVE, KERB, 0, { u: span / 200 }), face(T.kerb, W0, PAVE, span, ROAD - PAVE, KERB, { u: span / 160 }));
   for (const x of [W0 + 200, W1 - 200]) street.push(wing(T.far, x, -450, 1100, -3000, 3000));
-  street.push(flat(T.pave, LANE, 360, PAVE, 0, 1010, { u: 2, v: 5, light: 0.96 }), face(T.lane, LANE - 70, -274, 500, 900, 1000));
+  street.push(flat(T.pave, LANE, 360, PAVE - 1, 0, 1010, { u: 2, v: 5, light: 0.96 }), face(T.lane, LANE - 70, -274, 500, 900, 1000));
   const ground = (tex: WebGLTexture, x: number, w: number) => street.push(flat(tex, x - 900, w + 1800, PAVE, 701, 1500, { u: (w + 1800) / 400, v: 2 }), flat(tex, x, w, PAVE, 0, 701, { u: w / 400, v: 1.75 }));
   const wall = (x: number, w: number) => street.push(face(T.garden, x, PAVE - 900, w, 900, 1300, { u: w / 2600 }));
   if (ml) { ground(T.earth, 0, 800); wall(-900, 2600); }
@@ -302,7 +303,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       const cloth = paint(720, 700, 0.9, (g) => { box(g, stall[0], 0, 0, 720, 700); for (let i = 0; i < 6; i++) box(g, stall[1], i * 120, 0, 60, 700); g.strokeStyle = "#0002"; g.lineWidth = 3; for (const y of [175, 350, 525]) line(g, 0, y, 720, y); shade(g, 0, 0, 720, 700, [[0, "#0003"], [0.6, "#0000"], [1, "#ffffff30"]]); });
       const hem = paint(720, 34, 1.6, (g) => { g.fillStyle = stall[0]; g.beginPath(); g.moveTo(0, 0); g.lineTo(720, 0); g.lineTo(720, 20); for (let i = 6; i > 0; i--) g.quadraticCurveTo(i * 120 - 60, 44, i * 120 - 120, 18); g.fill(); });
       const rack = paint(560, 380, 1.7, (g) => { for (const u of [0, 166, 386, 552]) box(g, "#6b5442", u, 0, 9, 380); g.drawImage(inside, 10, 0, 540, 272); });
-      q.push(flat(T.shadow, x - 60, 920, PAVE - 1, -80, 900), face(rack, x + 120, 246, 560, 380, 690), post(T.pole, x + 82, 232, 13, PAVE - 232, 720), post(T.pole, x + 718, 232, 13, PAVE - 232, 720),
+      q.push(flat(T.shadow, x - 60, 920, PAVE - 2, -80, 900), face(rack, x + 120, 246, 560, 380, 690), post(T.pole, x + 82, 232, 13, PAVE - 232, 720), post(T.pole, x + 718, 232, 13, PAVE - 232, 720),
         quad(cloth, [[x + 40, 236, 760], [x + 760, 236, 760], [x + 760, 214, -24], [x + 40, 214, -24]], { light: 0.96 }), face(hem, x + 40, 236, 720, 34, 760), post(T.bulb, x + 400, 216, 22, 50, 420));
       personAt(610); counterAt(499, top); q.push(...poles());
     } else if (id === "bus") {
@@ -338,7 +339,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       const back = paint(620, 411, 1.7, (g) => { box(g, room, 0, 0, 620, 411); g.drawImage(inside, 40, 23, 540, 272); box(g, "#0000002b", 0, 311, 620, 100); shade(g, 0, 0, 620, 60, [[0, "#0003"], [1, "#0000"]]); shade(g, 0, 0, 90, 411, [[0, "#0003"], [1, "#0000"]], false); shade(g, 530, 0, 90, 411, [[0, "#0000"], [1, "#0003"]], false); });
       const sideWall = (from: number) => paint(900, 411, 1.2, (g) => { box(g, room, 0, 0, 900, 411); const s = inside.width / 540; for (let i = 0; i < 5; i++) g.drawImage(inside, from * s, 0, 166 * s, inside.height, 44 + i * 170, 23, 160, 272); box(g, "#0000002b", 0, 311, 900, 100); shade(g, 0, 0, 900, 70, [[0, "#0004"], [1, "#0000"]]); shade(g, 620, 0, 280, 411, [[0, "#0000"], [1, "#0003"]], false); });
       const floor = paint(620, 900, 1, (g) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 12; j++) box(g, (i + j) % 2 ? "#c9b9a0" : "#d9ccb6", i * 77.5, j * 75, 77.5, 75); shade(g, 0, 0, 620, 420, [[0, "#0006"], [1, "#0000"]]); shade(g, 0, 760, 620, 140, [[0, "#fff0"], [1, "#ffffff40"]]); });
-      q.push(flat(solid("#e9e2d2"), x + 90, 620, 215, 0, 900, { ...I, light: 0.9 }), flat(floor, x + 90, 620, PAVE, 0, 900, I), face(back, x + 90, 215, 620, 411, 900, I), wing(sideWall(0), x + 90, 215, 411, 0, 900, { ...I, light: 0.94 }), wing(sideWall(374), x + 710, 215, 411, 0, 900, { ...I, light: 0.94 }));
+      q.push(flat(solid("#e9e2d2"), x + 90, 620, 215, 0, 900, { ...I, light: 0.9 }), flat(floor, x + 90, 620, PAVE - 1, 0, 900, I), face(back, x + 90, 215, 620, 411, 900, I), wing(sideWall(0), x + 90, 215, 411, 0, 900, { ...I, light: 0.94 }), wing(sideWall(374), x + 710, 215, 411, 0, 900, { ...I, light: 0.94 }));
       for (const z of [250, 640]) q.push(flat(T.tube, x + 330, 140, 217, z, z + 14, I));
       q.push({ tex: T.fan, fan: [x + 400, 246, 340], u: 1, v: 1, light: 0.95, inside: true });
       personAt(610); counterAt(499, top);
@@ -346,8 +347,8 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       q.push(face(T.metal, x + 728, 66, 6, 6, -40), { tex: flag, flag: { x: x + 731, y: 70, h: 116, from: -166, to: -36 }, u: 1, v: 1, light: 1 });
     }
     q.push(flat(T.metal, x + 126, 548, 226, -30, 0, { light: 0.7 }), wing(T.metal, x + 126, 54, 172, -30, 0, { light: 0.9 }), wing(T.metal, x + 674, 54, 172, -30, 0, { light: 0.9 }), face(sign, x + 126, 54, 548, 172, -30));
-    if (id === "tea") q.push(flat(T.shadow, x - 10, 150, PAVE - 1, -100, 0), face(T.stool, x + 14, PAVE - 92, 96, 92, -50), flat(T.shadow, x + 690, 130, PAVE - 1, 90, 200), ...(ml ? [face(T.stool, x + 700, PAVE - 92, 96, 92, 150), face(T.stool, x + 4, PAVE - 92, 96, 92, 210)] : [face(T.stool, x + 700, PAVE - 92, 96, 92, -50)]));
-    sides.forEach((tex, i) => q.push(flat(T.shadow, x + (i ? 686 : -6), 120, PAVE - 1, -86, -20), face(tex, x + (i ? 690 : 0), 230, 110, 400, -52)));
+    if (id === "tea") q.push(flat(T.shadow, x - 10, 150, PAVE - 1, -100, 0), face(T.stool, x + 14, PAVE - 92, 96, 92, -50), flat(T.shadow, x + 690, 130, PAVE - 1, ml ? 90 : -100, ml ? 200 : 0), ...(ml ? [face(T.stool, x + 700, PAVE - 92, 96, 92, 150), face(T.stool, x + 4, PAVE - 92, 96, 92, 210)] : [face(T.stool, x + 700, PAVE - 92, 96, 92, -50)]));
+    sides.forEach((tex, i) => q.push(flat(T.shadow, x + (i ? 686 : -6), 120, PAVE - 2, -86, -20), face(tex, x + (i ? 690 : 0), 230, 110, 400, -52)));
     blocks.push({ mid: shop.mid, quads: q });
     shops.push(shop); shops.sort((a, b) => a.x - b.x);
   }

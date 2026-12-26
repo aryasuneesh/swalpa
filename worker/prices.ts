@@ -27,3 +27,6 @@ export function totalOf(order: unknown, list: Price[]) {
   }
   return total > 0 ? { total, lines: lines.join(", ") } : null;
 }
+
+/** Is this amount written in the reply? */
+export const says = (text: unknown, rupees: number) => (String(text).replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) ?? [] as string[]).includes(String(rupees));

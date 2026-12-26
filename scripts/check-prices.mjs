@@ -18,7 +18,7 @@ const cases = [
   ["kn", "jewellery", ["ಒಂದು ಜೊತೆ ಬೆಳ್ಳಿ ಕಾಲ್ಗೆಜ್ಜೆ ಕೊಡಿ", "ಎಷ್ಟಾಯ್ತು?"], 3500],
   ["kn", "juice", ["ಎರಡು ಕಲ್ಲಂಗಡಿ ಜ್ಯೂಸ್", "ಎಷ್ಟಾಯ್ತು?"], 80],
 ].filter(([city, place]) => !only || only === `${city}/${place}`);
-const WORDS = { 20: "twenty", 28: "twenty-eight", 36: "thirty-six", 40: "forty", 50: "fifty", 60: "sixty", 80: "eighty", 100: "(one |a )?hundred" };
+const WORDS = { 20: "twenty", 28: "twenty-eight", 36: "thirty-six", 40: "forty", 50: "fifty", 60: "sixty", 80: "eighty", 92: "ninety-two", 100: "(one |a )?hundred", 140: "(one |a )?hundred (and )?forty", 200: "two hundred", 3500: "(3,500|three thousand,? five hundred)" };
 let bad = 0;
 const jobs = cases.flatMap((c) => Array.from({ length: runs }, () => c));
 // Three at a time, and a pause when Sarvam says slow down: more than that hits its rate limit.

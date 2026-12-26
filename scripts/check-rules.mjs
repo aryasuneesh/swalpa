@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { roman, pieces } from "../worker/roman.ts";
 import { reads } from "../worker/match.ts";
 import { signLines } from "../worker/sign.ts";
-import { pricesOf, totalOf } from "../worker/prices.ts";
+import { pricesOf, totalOf, says } from "../worker/prices.ts";
 import { PLACES, STREET } from "../content/places.ts";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { allBeats, beatClip, beatsOf, deva, family, kindOf, nearMisses, partsOf, plan, soFar, soFarClip, unitsOf } from "../src/letters.ts";
@@ -85,4 +85,5 @@ for (const [t, sounds] of Object.entries(scripts)) {
 assert.deepEqual(unitsOf("சட்"), ["ச", "ட்"]); assert.deepEqual(unitsOf("फ़ो"), ["फ़".normalize("NFC"), "ो"]);
 assert.equal(deva(pieces("பூக்கடை").map((p) => p.said).join("")), "पूक्कडै"); assert.equal(deva("ਕੁਲਚਾ"), "कुलचा");
 assert.deepEqual(signLines("मिठाई की दुकान।\nSWEETS", "deva"), ["मिठाई की दुकान"]);
+assert(says("ಒಟ್ಟು 3,500 ರೂಪಾಯಿ", 3500) && !says("ಒಟ್ಟು 1200 ರೂಪಾಯಿ", 200) && !says("ಒಟ್ಟು ಮುನ್ನೂರು", 200));
 console.log("all rules pass");

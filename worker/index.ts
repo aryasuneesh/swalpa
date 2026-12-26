@@ -3,7 +3,7 @@ import { SarvamAIClient, SarvamAIError } from "sarvamai";
 import { CITIES, type CityInfo } from "../content/cities.ts";
 import { META, PLACES, type City, type Meta, type Place } from "../content/places.ts";
 import { reads } from "./match.ts";
-import { priceText, pricesOf, totalOf } from "./prices.ts";
+import { priceText, pricesOf, says, totalOf } from "./prices.ts";
 import { roman, scriptOf } from "./roman.ts";
 import { signLines } from "./sign.ts";
 
@@ -64,7 +64,7 @@ Rules:
 - What you know: ${p.facts} If something isn't covered here, say you are not sure or don't have it.
 ${prices.length ? `- Prices are fixed. This is the whole list, in rupees. Never say any other price:\n${priceText(prices)}\n- When their latest words ask how much, your reply must say the amount. Give the total for everything they have ordered so far, counting how many of each. If they have not ordered yet, give the price of the one thing they mean.` : "- Never invent a price."}
 - If, and only if, you mention one of these, spell it exactly like this: ${p.words.map((w) => `${w[0]} (${w[1]})`).join(", ")}.
-- Say numbers as ${c.language} words. Mention a price only when they ask for it.
+- Write every amount of money in digits, like 40, never in words. Write other numbers as ${c.language} words. Mention a price only when they ask for it.
 - React to what they just said.${past ? `\n- They have been here before. Last time they said: ${past.said.map((i) => `"${p.goals[i]![1]}"`).join(", ") || "very little"}. Treat them like a familiar face, but don't repeat that you remember them.${past.missed.length ? ` They are learning to read these words, so use one if it fits: ${past.missed.map((i) => p.words[i]![0]).join(", ")}.` : ""}` : ""}
 - You understand mixed ${c.language}, Hindi and English, but always answer in ${c.language}.
 - If the words make no sense or are unrelated, politely ask what they need.
@@ -75,7 +75,7 @@ Return JSON. Judge said_1 to said_3 by meaning, only from their latest words, in
 - said_2: true if they said something like "${p.goals[1]![0]}" (${p.goals[1]![1]})
 - said_3: true if they said something like "${p.goals[2]![0]}" (${p.goals[2]![1]})
 - unclear: true only if their latest words make no sense here or have nothing to do with your job. Greetings, thanks and small talk are clear
-- order: everything they have asked for in the whole conversation, as row number x quantity from the price list, like "2x1" or "4x3, 7x0.5". Choose the plain item unless they named a special kind. Less or no sugar, less ice or less spice changes an item already in the order, so it never adds a row or a quantity. If they only ask what something costs, use that row x1. Leave it empty if nothing on the list fits
+- order: everything they have asked for in the whole conversation, as row number x quantity from the price list, like "2x1" or "4x3, 7x0.5". The quantity is how many of that row's own unit make up what they want: two litres from a row priced for one litre is x2, half a kilo from a row priced for a quarter kilo is also x2. Choose the plain item unless they named a special kind. Less or no sugar, less ice or less spice changes an item already in the order, so it never adds a row or a quantity. If they only ask what something costs, use that row x1. Leave it empty if nothing on the list fits
 - rupees: the amount you are about to say, or 0 if your reply has no price
 - text: your reply in ${c.language} script
 - meaning: the same reply in ${HINTS[hint]}`;
@@ -188,8 +188,10 @@ export default {
       let line = await reply();
       const sum = line.rupees > 0 ? totalOf(line.order, prices) : null;
       // Only a wrong amount costs a second call. The fruit seller may already have taken ten rupees off.
-      if (sum && sum.total !== line.rupees && !(meta.id === "fruit" && sum.total - 10 === line.rupees)) {
-        const fixed = await reply(`\n\nThe price has been worked out for you: ${sum.lines} comes to exactly ${sum.total} rupees. Say ${sum.total} rupees and no other amount.`);
+      const right = sum && (sum.total === line.rupees || (meta.id === "fruit" && sum.total - 10 === line.rupees));
+      // It sometimes has the right total and still writes another one, so the words themselves are checked too.
+      if (sum && !(right && says(line.text, line.rupees))) {
+        const fixed = await reply(`\n\nThe price has been worked out for you: ${sum.lines} comes to exactly ${sum.total} rupees. Write ${sum.total} in digits and no other amount.`);
         line = { ...fixed, said_1: line.said_1, said_2: line.said_2, said_3: line.said_3, unclear: line.unclear };
       }
       if (typeof line.text !== "string" || !line.text || line.text.length > 200) throw new Error("bad reply");

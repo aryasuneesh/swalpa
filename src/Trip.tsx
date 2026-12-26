@@ -4,7 +4,7 @@ import { pieces, roman } from "../worker/roman.ts";
 import { CITIES, Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
 import { Good } from "./Goods";
 import { Learn, Practice } from "./Learn";
-import { deva, plan, shown, soFarClip, type City } from "./letters.ts";
+import { deva, plan, soFarClip, type City } from "./letters.ts";
 import type { Mood } from "./face.ts";
 import { ask, clip, file, say, type Reply } from "./voice";
 import type { Writing } from "./world";
@@ -12,7 +12,7 @@ import type { Writing } from "./world";
 // One visit: letters missed before, letters of the sign, sign, letters of the labels, shelf, two labels aloud, board, conversation.
 export const TRIP = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk"] as const;
 export type TripStep = (typeof TRIP)[number] | "won";
-export type Visit = { place: PlaceId; shelf: number[]; order: number[]; sign: string[]; words: { i: number; units: string[] }[]; warm: string[]; past: Past | null };
+export type Visit = { place: PlaceId; shelf: number[]; order: number[]; learn: boolean; words: { i: number; units: string[] }[]; warm: string[]; past: Past | null };
 /** What the person behind the counter remembers: visits, things you said (0 to 2) and labels you missed (0 to 5). */
 export type Past = { visits: number; said: number[]; missed: number[] };
 const shuffle = (n: number) => {
@@ -22,10 +22,10 @@ const shuffle = (n: number) => {
 };
 export const newVisit = (place: PlaceId, city: City, known: Set<string>, weak: string[] = [], past: Past | null = null): Visit => {
   const { asks, aloud, sign, words } = plan(city, place, (u) => known.has(u), past?.missed);
-  return { warm: weak.slice(0, 3), past, place, shelf: shuffle(6), order: [...asks, ...aloud], sign, words };
+  return { warm: weak.slice(0, 3), past, place, shelf: shuffle(6), order: [...asks, ...aloud], learn: !past || sign.length > 0, words };
 };
-// Letter lessons drop out once their letters are known.
-const stepsOf = (v: Visit) => TRIP.filter((t) => (t !== "warm" || v.warm.length > 0) && (t !== "learn" || v.sign.length > 0) && (t !== "more" || v.words.length > 0));
+// A first visit always walks through the whole sign. After that, lessons drop out once their syllables are known.
+const stepsOf = (v: Visit) => TRIP.filter((t) => (t !== "warm" || v.warm.length > 0) && (t !== "learn" || v.learn) && (t !== "more" || v.words.length > 0));
 /** The last order is only mentioned if you made it. */
 export const helloOf = (v: Visit) => (v.past?.said.includes(0) ? "back" : "greet");
 export const metaOf = (id: PlaceId) => META.find((m) => m.id === id)!;
@@ -94,11 +94,11 @@ function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { te
 }
 
 /** The letters needed for the sign, or for the labels you will be asked to find. */
-export function Lesson({ profile, visit, next, setSign, step, onKnown, onMiss }: Omit<Props, "setStage"> & Sign & { step: "learn" | "more"; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void }) {
+export function Lesson({ profile, visit, next, setSign, step, known, onKnown, onMiss }: Omit<Props, "setStage"> & Sign & { known: Set<string>; step: "learn" | "more"; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void }) {
   const p = PLACES[profile.city][visit.place];
-  const item = (t: Text, audio: string, units: string[]) => ({ text: t[0], audio: `${visit.place}/${audio}`, meaning: profile.hint === "hi" ? t[2] : t[1], units });
-  const items = step === "learn" ? [item(p.sign, "sign", visit.sign)] : visit.words.map((w) => item(p.words[w.i]!, "w" + w.i, w.units));
-  return <Learn city={profile.city} hint={profile.hint} items={items} progress={<Progress step={step} visit={visit} />} setSign={setSign} onKnown={onKnown} onMiss={onMiss} next={next} />;
+  const item = (t: Text, audio: string) => ({ text: t[0], audio: `${visit.place}/${audio}`, meaning: profile.hint === "hi" ? t[2] : t[1] });
+  const items = step === "learn" ? [item(p.sign, "sign")] : visit.words.map((w) => item(p.words[w.i]!, "w" + w.i));
+  return <Learn city={profile.city} hint={profile.hint} items={items} known={known} every={step === "learn"} progress={<Progress step={step} visit={visit} />} setSign={setSign} onKnown={onKnown} onMiss={onMiss} next={next} />;
 }
 
 export function Warm({ profile, visit, next, setSign, onMiss, onRight }: Omit<Props, "setStage"> & Sign & { onMiss: (u: string[]) => void; onRight: (u: string) => void }) {
@@ -322,7 +322,7 @@ export function Won({ profile, visit, weak, slips, again, leave }: { profile: Pr
     <>
       <h1 tabIndex={-1}>Words from this visit</h1>
       <p className="lead">You will see them on real signs in {CITIES[profile.city].city}. Tap one to hear it.</p>
-      {(weak.length > 0 || slips.length > 0) && <p className="later">Coming back next time: {[...weak.slice(0, 3).map(shown), ...slips.map((i) => p.words[i]![0])].map((t, i) => <span key={t}>{i > 0 && ", "}<b lang={profile.city}>{t}</b></span>)}</p>}
+      {(weak.length > 0 || slips.length > 0) && <p className="later">Coming back next time: {[...weak.slice(0, 3), ...slips.map((i) => p.words[i]![0])].map((t, i) => <span key={t}>{i > 0 && ", "}<b lang={profile.city}>{t}</b></span>)}</p>}
       <ul className="words">
         {[p.sign, ...p.words].map((w, i) => <li key={i}><button onClick={() => clip(profile.city, `${visit.place}/${i ? "w" + (i - 1) : "sign"}`)}><b lang={profile.city}>{w[0]}</b><small>{meant(w, profile)}</small></button></li>)}
       </ul>

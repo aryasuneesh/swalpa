@@ -4,7 +4,7 @@ import kn from "../content/kn.json";
 import { PLACES, type PlaceId } from "../content/places.ts";
 import type { Mood } from "./face.ts";
 import { Alphabet, Practice } from "./Learn";
-import { allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
+import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
 import { Aloud, Board, Lesson, Look, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
 import { clip, file, hush, record, say } from "./voice";
@@ -44,23 +44,23 @@ export default function App() {
   const set = (p: Partial<Profile>) => setProfile((old) => ({ ...old, ...p }));
 
   // The first demo teaches the letters of its own sign, so those count as known.
-  const known = new Set([...unitsOf(c.sign.text), ...(profile.known ?? [])]);
+  const known = new Set([...unitsOf(c.sign.text), ...c.letters.map((l) => l.glyph), ...(profile.known ?? [])]);
   const keep = (change: (old: Profile) => Partial<Profile>) => setProfile((old) => { const p = { ...old, ...change(old) }; save(p); return p; });
   const learned = (units: string[]) => keep((old) => ({ known: [...new Set([...(old.known ?? []), ...units])] }));
   // A missed letter has to be answered right on two later occasions before it stops coming back.
   const miss = (units: string[]) => keep((old) => ({ weak: { ...old.weak, ...Object.fromEntries(units.map((u) => [u, 2])) } }));
   const gotIt = (u: string) => keep((old) => { const { [u]: n = 0, ...weak } = old.weak ?? {}; return { weak: n > 1 ? { ...weak, [u]: n - 1 } : weak }; });
-  const weakIn = Object.keys(profile.weak ?? {}).filter((u) => allUnits(profile.city).includes(u));
+  const weakIn = Object.keys(profile.weak ?? {}).filter((u) => allBeats(profile.city).has(u));
   const [slips, setSlips] = useState<number[]>([]); // labels missed on this visit
   const enter = (place: PlaceId) => {
     const v = newVisit(place, profile.city, known, weakIn, profile.past?.[`${profile.city}:${place}`]);
     setHere(place); setSlips([]);
-    go(v.warm.length ? "warm" : v.sign.length ? "learn" : "read", v);
+    go(v.warm.length ? "warm" : v.learn ? "learn" : "read", v);
   };
 
   // Each step is a history entry, so the phone's back gesture works.
   const show = (s: Step, v?: Visit) => {
-    if (v?.sign) setVisit(v);
+    if (v) setVisit(v);
     setStage(null); setWriting(null); setMood(s === "won" ? "pleased" : "calm"); hush();
     if (s === "letters" || s === "build") setBuilt(0);
     if (s !== "save" && s !== "won") setServed(false);
@@ -83,7 +83,7 @@ export default function App() {
   const speak = (id: string) => say(file(profile.city, id));
   const making = step === "letters" || step === "build";
   const done = built === c.letters.length;
-  const partial = c.letters.slice(0, built).map((l) => l.glyph.replace("◌", "")).join("");
+  const partial = c.letters.slice(0, built).map((l) => l.glyph).join("");
   const q = QUESTIONS.indexOf(step);
   const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
   const closeUp = ["look", "aloud", "board"].includes(step);
@@ -174,7 +174,7 @@ export default function App() {
               <div className="hello">
                 <h1 tabIndex={-1}>Hello, {profile.name}. Where to?</h1>
                 <button className="quiet" onClick={() => go("alphabet")}>Your letters: {allUnits(profile.city).filter((u) => known.has(u)).length} of {allUnits(profile.city).length}</button>
-                {weakIn.length > 0 && <button className="quiet" onClick={() => go("practice")}>Practise {weakIn.length === 1 ? "the letter" : `${weakIn.length} letters`} you missed</button>}
+                {weakIn.length > 0 && <button className="quiet" onClick={() => go("practice")}>Practise {weakIn.length === 1 ? "the one" : weakIn.length} you missed</button>}
               </div>
               <ul className="shops" ref={strip} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
                 {ORDER.map(metaOf).map((m) => {
@@ -186,10 +186,10 @@ export default function App() {
           )}
           {step === "alphabet" && <><Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />{!c.checked && <p className="small">{c.language} lines are waiting for a check by a native speaker.</p>}</>}
           {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go("street")} />}
-          {step === "warm" && <Warm {...trip} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go(visit.sign.length ? "learn" : "read")} />}
-          {step === "learn" && <Lesson {...trip} setSign={setWriting} step="learn" onKnown={learned} onMiss={miss} next={() => go("read")} />}
+          {step === "warm" && <Warm {...trip} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go(visit.learn ? "learn" : "read")} />}
+          {step === "learn" && <Lesson {...trip} setSign={setWriting} step="learn" known={known} onKnown={learned} onMiss={miss} next={() => go("read")} />}
           {step === "read" && <ReadSign {...trip} next={() => go(visit.words.length ? "more" : "look")} />}
-          {step === "more" && <Lesson {...trip} setSign={setWriting} step="more" onKnown={learned} onMiss={miss} next={() => go("look")} />}
+          {step === "more" && <Lesson {...trip} setSign={setWriting} step="more" known={known} onKnown={learned} onMiss={miss} next={() => go("look")} />}
           {step === "look" && <Look {...trip} onSlip={(i) => setSlips((s) => [...new Set([...s, i])])} next={() => go("aloud")} />}
           {step === "aloud" && <Aloud {...trip} next={() => go("board")} />}
           {step === "board" && <Board {...trip} next={() => { go("talk"); speak(`${visit.place}/${helloOf(visit)}`); }} />}
@@ -224,9 +224,9 @@ function Letters({ city, hint, next }: { city: City; hint: Hint; next: () => voi
   const all = heard.length === c.letters.length;
   return (
     <>
-      <h1 tabIndex={-1}>This sign needs {c.letters.length} pieces.</h1>
+      <h1 tabIndex={-1}>This sign has {c.letters.length} syllables.</h1>
       <p className="lead">Tap each one to hear it.</p>
-      <div className="letters" style={{ gridTemplateColumns: `repeat(${c.letters.length === 3 ? 3 : 2}, 1fr)` }}>
+      <div className="letters" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
         {c.letters.map((l) => (
           <button key={l.id} className={heard.includes(l.id) ? "heard" : ""} onClick={() => { clip(city, "l-" + l.id); setHeard((h) => (h.includes(l.id) ? h : [...h, l.id])); }}>
             <b lang={city}>{l.glyph}</b>
@@ -241,22 +241,21 @@ function Letters({ city, hint, next }: { city: City; hint: Hint; next: () => voi
 
 function Build({ city, hint, built, setBuilt, next }: { city: City; hint: Hint; built: number; setBuilt: (n: number) => void; next: () => void }) {
   const c = CITIES[city];
-  const [tiles] = useState(() => [...c.letters].sort((a, b) => a.roman.localeCompare(b.roman) || 0).reverse());
+  const [tiles] = useState(() => [...c.letters, c.extra].sort((a, b) => a.roman.localeCompare(b.roman) || 0).reverse());
   const [wrong, setWrong] = useState("");
   const [missed, setMissed] = useState<(typeof c.letters)[number] | null>(null);
   const name = (l: (typeof c.letters)[number]) => <strong lang={hint}>{hint === "hi" ? l.hi : l.roman}</strong>;
   const want = c.letters[built];
-  const attaches = want?.glyph.startsWith("◌");
   return (
     <>
       <h1 tabIndex={-1}>{want ? "Now paint the sign." : `You just read “${c.sign.en.toLowerCase()}”.`}</h1>
       <p className="lead" aria-live="polite">
-        {want ? <>{missed && <>That one is {name(missed)}. </>}Find {name(want)}{attaches ? ". It joins the letter before it." : "."}</> : <><span lang={city}>{c.sign.text}</span> is <strong lang={hint}>{hint === "hi" ? c.sign.hi : c.sign.roman}</strong>. The shop is open.</>}
+        {want ? <>{missed && <>That one is {name(missed)}. </>}Find {name(want)}.</> : <><span lang={city}>{c.sign.text}</span> is <strong lang={hint}>{hint === "hi" ? c.sign.hi : c.sign.roman}</strong>. The shop is open.</>}
       </p>
       {want ? (
-        <div className="tiles" style={{ gridTemplateColumns: `repeat(${c.letters.length === 3 ? 3 : 2}, 1fr)` }}>
+        <div className="tiles" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
           {tiles.map((l) => {
-            const used = c.letters.indexOf(l) < built;
+            const used = c.letters.slice(0, built).includes(l);
             return (
               <button key={l.id} lang={city} disabled={used} className={wrong === l.id ? "wrong" : ""} aria-label={l.roman} onAnimationEnd={() => setWrong("")}
                 onClick={() => {

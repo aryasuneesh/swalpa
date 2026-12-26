@@ -8,10 +8,10 @@
   "shop": { "id": "tea", "name": "tea shop", "item": "tea", "price": 12 },
   "sign": { "text": "ചായ", "roman": "chaaya", "en": "Tea", "hi": "चाय" },
   "letters": [
-    { "id": "cha", "glyph": "ച", "say": "ച", "roman": "cha", "en": "as in chalk", "hi": "च" },
-    { "id": "aa", "glyph": "◌ാ", "say": "ആ", "roman": "aa", "en": "stretches the letter before it", "hi": "◌ा" },
+    { "id": "chaa", "glyph": "ചാ", "say": "ചാ", "roman": "chaa", "en": "ച is cha. The sign ാ makes it long.", "hi": "चा" },
     { "id": "ya", "glyph": "യ", "say": "യ", "roman": "ya", "en": "as in yum", "hi": "य" }
   ],
+  "extra": { "id": "cha", "glyph": "ച", "say": "ച", "roman": "cha", "en": "as in chalk", "hi": "च" },
   "greeting": { "id": "greeting", "text": "എന്താ വേണ്ടത്?", "roman": "Enthaa vendathu?", "en": "What would you like?", "hi": "क्या चाहिए?" },
   "phrases": [
     { "id": "one", "text": "ഒരു ചായ", "roman": "Oru chaaya", "en": "One tea", "hi": "एक चाय" },

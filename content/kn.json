@@ -8,11 +8,10 @@
   "shop": { "id": "coffee", "name": "coffee counter", "item": "coffee", "price": 20 },
   "sign": { "text": "ಕಾಫಿ", "roman": "kaafi", "en": "Coffee", "hi": "कॉफ़ी" },
   "letters": [
-    { "id": "ka", "glyph": "ಕ", "say": "ಕ", "roman": "ka", "en": "as in cut", "hi": "क" },
-    { "id": "aa", "glyph": "◌ಾ", "say": "ಆ", "roman": "aa", "en": "stretches the letter before it", "hi": "◌ा" },
-    { "id": "pha", "glyph": "ಫ", "say": "ಫ", "roman": "fa", "en": "as in fun", "hi": "फ़" },
-    { "id": "i", "glyph": "◌ಿ", "say": "ಇ", "roman": "i", "en": "adds a short i sound", "hi": "◌ि" }
+    { "id": "kaa", "glyph": "ಕಾ", "say": "ಕಾ", "roman": "kaa", "en": "ಕ is ka. The sign ಾ makes it long.", "hi": "का" },
+    { "id": "fi", "glyph": "ಫಿ", "say": "ಫಿ", "roman": "fi", "en": "ಫ is fa. The sign ಿ makes it fi.", "hi": "फ़ि" }
   ],
+  "extra": { "id": "ka", "glyph": "ಕ", "say": "ಕ", "roman": "ka", "en": "as in cut", "hi": "क" },
   "greeting": { "id": "greeting", "text": "ಏನು ಬೇಕು?", "roman": "Enu beku?", "en": "What would you like?", "hi": "क्या चाहिए?" },
   "phrases": [
     { "id": "one", "text": "ಒಂದು ಕಾಫಿ ಕೊಡಿ", "roman": "Ondu kaafi kodi", "en": "One coffee, please", "hi": "एक कॉफ़ी दीजिए" },

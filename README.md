@@ -2,7 +2,7 @@
 
 For people who speak an Indian language but can't read it. Learn from the signs, labels and boards you meet every day.
 
-Each place has five steps: read the sign aloud, find items on the shelf, read two labels aloud, use the notice board, then talk to the person there.
+Each place starts with its own sign, learned one syllable at a time: മെ, ഡി, ക്കൽ, സ്റ്റോർ. A vowel sign is always shown and asked on a letter, never by itself. Then come five steps: read the sign aloud, find items on the shelf, read two labels aloud, use the notice board, then talk to the person there.
 
 There are 13 places each in Kochi (Malayalam) and Bengaluru (Kannada): tea shop, bakery, juice shop, shawarma shop, fruit stall, vegetable stall, bus, auto stand, petrol station, bank, medical shop, clothing store and fancy store.
 

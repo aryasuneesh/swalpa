@@ -146,6 +146,9 @@ const vowelsOf = (u: string) => {
   return { marks: ["", ...all([0x3e, 0x3f, 0x41, n ? 0x47 : 0x46, 0x4b])], first: all([0x05, 0x06, 0x07, 0x09, n ? 0x0f : 0x0e, n ? 0x13 : 0x12]) };
 };
 export type Said = { chunk: string; sound: string; said: string };
+/** The letters words begin with here: rte or kkhe can only come later in a word. */
+const starting = new Map<City, Set<string>>();
+const starts = (city: City) => { if (!starting.has(city)) starting.set(city, new Set(wordsOf(city).flatMap(({ text }) => plain(text).split(/\s+/).map((w) => unitsOf(w)[0]!)))); return starting.get(city)!; };
 /** Two wrong answers for a syllable: the same letter with another vowel, and another letter with the same vowel. */
 export function nearMisses(text: string, i: number, city: City): Said[] {
   let from = 0;
@@ -158,7 +161,7 @@ export function nearMisses(text: string, i: number, city: City): Said[] {
   const twice = (u: string) => { const [a, b] = partsOf(u); return a === b; }, near = (u: string) => Number(alike(u, base)) + Number(twice(u) === twice(base)); // doubled letters against doubled ones
   const vowels = offset(base) < 0x15 ? v.first.filter((x) => x !== base).map((x) => x + tail.join(""))
     : v.marks.filter((m) => m !== mark || JOINER.test(end)).sort((a, b) => Number(!!mark && alike(b, mark)) - Number(!!mark && alike(a, mark))).map((m) => base + m + (JOINER.test(end) ? "" : end));
-  const letters = mix(allUnits(city).filter((u) => u !== base && kindOf(u) === kindOf(base) && offset(u) >= 0x15)).sort((a, b) => near(b) - near(a))
+  const letters = mix(allUnits(city).filter((u) => u !== base && kindOf(u) === kindOf(base) && offset(u) >= 0x15 && (first < k || kindOf(u) !== "join" || starts(city).has(u)))).sort((a, b) => near(b) - near(a))
     .map((u) => u + tail.join(""));
   const out: Said[] = [], said = new Set([me.sound]);
   const add = (list: string[]) => { for (const piece of list) { const all = swap(piece), b = all[k]; if (all.length !== ps.length || !b || b.piece !== piece || said.has(b.sound) || (/[aeiou]/.test(me.sound) && !/[aeiou]/.test(b.sound)) || (first < k && !/[aeiou]/.test(all[first]!.own))) continue; said.add(b.sound); out.push(b); return; } };
@@ -173,7 +176,8 @@ export function family(mark: string, city: City, base: string, known: (u: string
   return [...found.entries()].sort((a, b) => Number(known(b[0])) - Number(known(a[0]))).slice(0, 3).map(([, b]) => b);
 }
 
-export const allUnits = (city: City) => [...new Set(placesOf(city).flatMap(({ id }) => [placeIn(city, id).sign, ...placeIn(city, id).words, ...placeIn(city, id).board].flatMap((w) => unitsOf(w[0]))))];
+const everyUnit = new Map<City, string[]>();
+export const allUnits = (city: City) => { if (!everyUnit.has(city)) everyUnit.set(city, [...new Set(placesOf(city).flatMap(({ id }) => [placeIn(city, id).sign, ...placeIn(city, id).words, ...placeIn(city, id).board].flatMap((w) => unitsOf(w[0]))))]); return everyUnit.get(city)!; };
 
 /** Which syllables are new on a visit, word by word, and which labels to read once they are known. */
 export function plan(city: City, place: PlaceId, known: (u: string) => boolean, missed: number[] = []) {

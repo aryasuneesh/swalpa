@@ -576,7 +576,7 @@ const ta: Partial<Record<PlaceId, Place>> = {
   mess: {
     sign: ["சைவ உணவகம்", "Vegetarian meals", "शाकाहारी भोजनालय"],
     words: [["சாம்பார் சாதம்", "Sambar rice", "सांभर चावल"], ["தயிர் சாதம்", "Curd rice", "दही चावल"], ["எலுமிச்சை சாதம்", "Lemon rice", "नींबू चावल"], ["இட்லி", "Idli", "इडली"], ["மெது வடை", "Medu vada", "मेदु वड़ा"], ["பாயசம்", "Payasam", "पायसम (खीर)"]],
-    board: [["முழு சாப்பாடு", "Full meals", "पूरी थाली"], ["அளவு சாப்பாடு", "Limited meals", "छोटी थाली"], ["ஃபில்டர் காபி", "Filter coffee", "फ़िल्टर कॉफ़ी"], ["டோக்கன் வாங்கவும்", "Buy a token first", "पहले टोकन लें"], ["கை கழுவும் இடம்", "Wash your hands here", "हाथ धोने की जगह"]],
+    board: [["முழு சாப்பாடு", "Full meals", "पूरी थाली"], ["அளவு சாப்பாடு", "Limited meals", "छोटी थाली"], ["டிகிரி காபி", "Filter coffee (degree coffee)", "फ़िल्टर कॉफ़ी"], ["டோக்கன் வாங்கவும்", "Buy a token first", "पहले टोकन लें"], ["கை கழுவும் இடம்", "Wash your hands here", "हाथ धोने की जगह"]],
     prices: ["₹120", "₹90", "₹25", "", ""],
     asks: [[3, "Nobody takes orders at the tables. What do you do first?", "मेज़ पर कोई ऑर्डर नहीं लेता। पहले क्या करें?"], [0, "You are very hungry and want as much rice as you can eat.", "बहुत भूख लगी है और आपको भरपेट चावल चाहिए।"]],
     greet: ["வாங்க, என்ன சாப்பிடுறீங்க?", "Come in, what will you eat?", "आइए, क्या खाएँगे?"],

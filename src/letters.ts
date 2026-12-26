@@ -54,7 +54,10 @@ export function soundOf(u: string, hint: "en" | "hi"): string {
   if (one && o === 0x4d) return isMl(u) ? (hi ? "हल्का उ" : "short u") : (hi ? "बिना स्वर" : "no vowel");
   if (one && o === 0x02) return isMl(u) ? (hi ? "म्" : "m") : (hi ? "ं" : "n or m");
   const independent = one && kindOf(u) === "mark" ? VOWEL_OF[o] : undefined;
-  const base = hi ? deva(independent ? String.fromCodePoint(blockOf(scriptOf(u)!) + independent) : u) : roman(u).toLowerCase();
+  const alone = independent ? String.fromCodePoint(blockOf(scriptOf(u)!) + independent) : u;
+  if (one && scriptOf(u) === "guru" && o >= 0x70) return o === 0x70 ? (hi ? "ं" : "n or m") : (hi ? "दोहरा" : "double");
+  if (one && o === 0x01) return hi ? "ँ" : "n, through the nose";
+  const base = hi ? deva(alone) : roman(alone).toLowerCase();
   if (one && isNorth(scriptOf(u))) return base; // one e and one o, so no long or short
   if (one && LONG.has(o)) return base + (hi ? " (लंबा)" : " (long)");
   if (one && SHORT.has(o)) return base + (hi ? " (छोटा)" : " (short)");
@@ -158,7 +161,7 @@ export function nearMisses(text: string, i: number, city: City): Said[] {
   const letters = mix(allUnits(city).filter((u) => u !== base && kindOf(u) === kindOf(base) && offset(u) >= 0x15)).sort((a, b) => near(b) - near(a))
     .map((u) => u + tail.join(""));
   const out: Said[] = [], said = new Set([me.sound]);
-  const add = (list: string[]) => { for (const piece of list) { const all = swap(piece), b = all[k]; if (all.length !== ps.length || !b || b.piece !== piece || said.has(b.sound)) continue; said.add(b.sound); out.push(b); return; } };
+  const add = (list: string[]) => { for (const piece of list) { const all = swap(piece), b = all[k]; if (all.length !== ps.length || !b || b.piece !== piece || said.has(b.sound) || (/[aeiou]/.test(me.sound) && !/[aeiou]/.test(b.sound))) continue; said.add(b.sound); out.push(b); return; } };
   add(vowels); add(offset(base) < 0x15 ? vowels : letters);
   while (out.length < 2) { const n = out.length; add([...vowels, ...letters]); if (out.length === n) break; }
   return out;

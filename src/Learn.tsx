@@ -61,6 +61,7 @@ type CardProps = { city: City; hint: Hint; card: Card; setSign: (w: Writing) => 
 function doesWhat(u: string, hint: Hint) {
   const s = soundOf(u, hint), hi = hint === "hi";
   if (kindOf(u) === "mark") return hi ? `${s.replace(/ \(.*/, "")} की मात्रा` : `adds ${s.replace(/ \(.*/, "")}`;
+  if (u === "ੱ") return hi ? "अगला अक्षर दोहरा" : "doubles the next letter";
   if (kindOf(u) === "ending") return u.length === 1 && (u.charCodeAt(0) & 0x7f) === 0x4d ? (hi ? s : u === "്" ? "short u" : "drops the a") : hi ? `अंत में ${s}` : `ends in ${s}`;
   return s;
 }

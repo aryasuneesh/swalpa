@@ -121,7 +121,7 @@ export function roman(text: string) {
 function split(script: Script) {
   const b = blockOf(script), u = (n: number) => String.fromCodePoint(b + n), r = (a: number, z: number) => `${u(a)}-${u(z)}`;
   const letter = `[${r(0x15, 0x3a)}${u(0x5f)}${u(0x71)}]${u(0x3c)}?`, dead = u(0x4d), ends = `${r(0x01, 0x03)}${u(0x70)}${script === "guru" ? u(0x71) : ""}`, one = script === "guru" ? letter.replace(u(0x71), "") : letter;
-  if (script === "taml") return new RegExp(`(?:ஃ?${one}[${r(0x3e, 0x4c)}]?|[${r(0x05, 0x14)}])(?:${one}${dead})*|${one}${dead}|ஃ`, "g");
+  if (script === "taml") return new RegExp(`${one}${dead}|(?:ஃ?${one}[${r(0x3e, 0x4c)}]?|[${r(0x05, 0x14)}])(?:${one}${dead})*|ஃ`, "g");
   return new RegExp(`${one}(?:${dead}${one})*[${r(0x3e, 0x4d)}${r(0x55, 0x57)}${ends}]*${script === "mlym" ? `[${r(0x7a, 0x7f)}]?` : ""}|[${r(0x05, 0x14)}${r(0x72, 0x74)}][${ends}${script === "mlym" ? r(0x7a, 0x7f) : ""}]*`, "g");
 }
 

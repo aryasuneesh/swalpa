@@ -1,15 +1,17 @@
 // Creates saved audio for fixed lines. Skips files that exist, so reruns cost nothing.
 // After changing a line, name its clip to record it again: npm run audio -- ml/bakery/g2
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { SarvamAIClient } from "sarvamai";
+import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { PLACES } from "../content/places.ts";
 import { allBeats, allUnits, beatClip, clipOf, kindOf, soFar, soFarClip, standsAlone } from "../src/letters.ts";
 import { pieces } from "../worker/roman.ts";
 const redo = process.argv.slice(2);
 const client = new SarvamAIClient({ apiSubscriptionKey: process.env.SARVAM_API_KEY, maxRetries: 0, timeoutInSeconds: 30 });
+const dry = redo.includes("--count"); // shows what would be recorded, and what it costs
 let chars = 0;
-await Promise.all(["ml", "kn"].map(async (lang) => {
-  const c = JSON.parse(readFileSync(`content/${lang}.json`, "utf8"));
+await Promise.all(CITY_IDS.map(async (lang) => {
+  const c = CITIES[lang];
   const lines = [
     ...[...c.letters, c.extra].map((l) => ({ id: "l-" + l.id, text: l.say, speaker: c.teacher, pace: 0.85 })),
     ...allUnits(lang).filter((u) => kindOf(u) === "letter" && standsAlone(u)).map((u) => ({ id: clipOf(u), text: u, speaker: c.teacher, pace: 0.85 })),
@@ -29,6 +31,7 @@ await Promise.all(["ml", "kn"].map(async (lang) => {
       ...p.goals.map((w, i) => ({ id: `${id}/g${i}`, text: w[0], speaker: c.teacher, pace: 0.9 })),
     ]),
   ].filter((l) => redo.includes(`${lang}/${l.id}`) || !existsSync(`public/audio/${lang}/${l.id}.mp3`));
+  if (dry) { chars += lines.reduce((n, l) => n + l.text.length, 0); return console.log(lang, lines.length, "clips"); }
   for (const id of ["u", "s", ...Object.keys(PLACES[lang])]) mkdirSync(`public/audio/${lang}/${id}`, { recursive: true });
   await Promise.all([0].map(async () => { for (let l; (l = lines.shift());) {
     const out = `public/audio/${lang}/${l.id}.mp3`;
@@ -41,4 +44,4 @@ await Promise.all(["ml", "kn"].map(async (lang) => {
     chars += l.text.length;
   } }));
 }));
-console.log(`voiced ${chars} characters, about Rs ${((chars / 1000) * 2).toFixed(2)}`);
+console.log(`${dry ? "would voice" : "voiced"} ${chars} characters, about Rs ${((chars / 1000) * 2).toFixed(2)}`);

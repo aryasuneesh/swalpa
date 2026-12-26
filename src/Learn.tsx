@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { pieces } from "../worker/roman.ts";
 import type { Profile } from "./App";
-import { allBeats, allUnits, beatClip, beatsOf, clipOf, deva, family, kindOf, nearMisses, partsOf, shown, soFarClip, soundIn, soundOf, standsAlone, tipOf, unitsOf, type Beat, type City, type Kind } from "./letters.ts";
+import { allBeats, allUnits, beatClip, beatsOf, clipOf, deva, family, kindOf, nearMisses, partsOf, shown, soFarClip, soundIn, soundOf, standsAlone, tipOf, unitsOf, type Beat, type City, type Kind, type Said } from "./letters.ts";
 import { clip, hush } from "./voice";
 import type { Writing } from "./world";
 
@@ -61,29 +61,30 @@ type CardProps = { city: City; hint: Hint; card: Card; setSign: (w: Writing) => 
 function doesWhat(u: string, hint: Hint) {
   const s = soundOf(u, hint), hi = hint === "hi";
   if (kindOf(u) === "mark") return hi ? `${s.replace(/ \(.*/, "")} की मात्रा` : `adds ${s.replace(/ \(.*/, "")}`;
-  if (kindOf(u) === "ending") return /[്್]/.test(u) ? (hi ? s : u === "്" ? "short u" : "drops the a") : hi ? `अंत में ${s}` : `ends in ${s}`;
+  if (kindOf(u) === "ending") return u.length === 1 && (u.charCodeAt(0) & 0x7f) === 0x4d ? (hi ? s : u === "്" ? "short u" : "drops the a") : hi ? `अंत में ${s}` : `ends in ${s}`;
   return s;
 }
-const said = (b: { chunk: string; sound: string }, hint: Hint) => (hint === "hi" ? deva(b.chunk) : b.sound);
+const said = (b: Said, hint: Hint) => (hint === "hi" ? deva(b.said) : b.sound);
 const Knew = ({ knew, city }: { knew: string[]; city: City }) => (knew.length > 0 ? <>You already know {knew.map((k, i) => <span key={i}>{i > 0 && ", "}<b lang={city}>{k}</b></span>)}. </> : null);
 
 function Meet({ city, hint, known, card: { item, beat, fresh, knew }, setSign, next }: CardProps & { known: Set<string> }) {
   const units = unitsOf(beat.piece), base = units[0]!;
   const parts = units.flatMap((u) => (kindOf(u) === "join" && fresh.includes(u) ? partsOf(u) : [u])); // a new joined letter is taken apart too
-  const whole = hint === "hi" ? deva(beat.piece) : beat.own;
+  const whole = hint === "hi" ? deva(beat.ownSaid) : beat.own;
   const mark = fresh.find((u) => kindOf(u) === "mark"), same = mark ? family(mark, city, base, (u) => known.has(u)) : [];
   const hear = () => clip(city, beatClip(beat.chunk));
   useLayoutEffect(() => {
     hear();
     setSign({ text: beat.piece, below: pieces(item.text).map((p, i) => ({ t: p.text, on: i === beat.i })) });
   }, []);
-  const tip = tipOf(mark ?? fresh[0]!);
+  const silent = !/[aeiou]/.test(beat.own) && units.length === 1 && kindOf(base) === "letter"; // the n in dukaan
+  const tip = silent ? "The a built into every letter is silent here." : tipOf(mark ?? fresh[0]!);
   return (
     <>
       <h1 tabIndex={-1}>This says <span className="hush" lang={city}>{beat.piece}</span> <span lang={hint}>{whole}</span>.</h1>
       <p className="lead"><Knew knew={knew} city={city} />{tip}{beat.chunk !== beat.piece && <> Listen for it at the end of <strong lang={hint}>{said(beat, hint)}</strong>.</>}</p>
       {parts.length > 1 && (
-        <ul className="sum">{parts.map((u, i) => <li key={i}><b lang={city}>{shown(u)}</b><small lang={hint}>{i === 0 ? soundIn(u, { sound: beat.own }, hint) : doesWhat(u, hint)}</small></li>)}<li><b lang={city}>{beat.piece}</b><small lang={hint}>{whole}</small></li></ul>
+        <ul className="sum">{parts.map((u, i) => <li key={i}><b lang={city}>{shown(u)}</b><small lang={hint}>{i === 0 ? soundIn(u, beat, hint) : doesWhat(u, hint)}</small></li>)}<li><b lang={city}>{beat.piece}</b><small lang={hint}>{whole}</small></li></ul>
       )}
       <button className="main" onClick={next}>Next</button>
       <div className="row"><button className="quiet" onClick={hear}>Hear it again</button></div>
@@ -137,7 +138,7 @@ function BuildWord({ city, hint, card: { item }, setSign, last, onMiss, next }: 
   const [used, setUsed] = useState<number[]>([]);
   const [wrong, setWrong] = useState(-1);
   const want = list[used.length];
-  const sound = (p: (typeof list)[number]) => (hint === "hi" ? deva(p.text) : p.sound);
+  const sound = (p: (typeof list)[number]) => (hint === "hi" ? deva(p.said) : p.sound);
   useLayoutEffect(() => setSign(grown(item.text, used.length)), [used]);
   if (!want) return (
     <>

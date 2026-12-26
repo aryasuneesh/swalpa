@@ -16,6 +16,10 @@ const LOOK: Partial<Record<PlaceId, [counter: string, shirt: string, board: stri
   bus: ["#53616b", "#b59a63", "#1f4e79", "#ffffff", "#ffffff"],
   auto: ["#53616b", "#b59a63", "#f4c430", "#20292c", "#20292c"],
   petrol: ["#53616b", "#c4533a", "#ffffff", "#c4281c", "#1f4e79"],
+  chips: ["#b5452a", "#5f7d5a", "#ffd23f", "#b3261a", "#3a2418"],
+  jewellery: ["#6b1f33", "#26343a", "#6b1f33", "#f3cf7a", "#ffffff"],
+  thindi: ["#aab6ba", "#e6e0d0", "#8a2f1d", "#ffe9a6", "#ffffff"],
+  milk: ["#2a5fa5", "#c98d4a", "#ffffff", "#1f56a0", "#c4281c"],
 };
 
 /** Colours of the counter, shirt and board. */
@@ -47,6 +51,10 @@ const WHO: Partial<Record<PlaceId, Who>> = {
   medical: { skin: 0, style: "thin", hair: "#241d1b", glasses: true, tache: true, badge: true },
   clothes: { skin: 2, style: "curly" },
   fancy: { skin: 1, hair: "#3a2a24", beard: true },
+  chips: { skin: 1, hair: "#4a4442", tache: true, apron: "#b5452a" },
+  jewellery: { skin: 0, glasses: true, badge: true },
+  thindi: { skin: 2, style: "thin", hair: "#5b5654", tache: true },
+  milk: { skin: 1, style: "curly", glasses: true },
 };
 export const faceOf = (place: PlaceId) => {
   const { hair, tache } = WHO[place] ?? {};
@@ -115,8 +123,7 @@ export const Cart = () => (
 const hole = (x: number, y: number, w: number, h: number) => `M${x} ${y}v${h}h${w}v${-h}z`;
 const PANES = [30, 168, 520, 658];
 /** Side of a city bus with an open door and see-through windows, so the inside has real depth. */
-export function BusSide({ ml }: { ml: boolean }) {
-  const [body, band] = ml ? ["#bd3a2c", "#f2dfa9"] : ["#3b7cae", "#eef3f5"];
+export function BusSide({ body, band }: { body: string; band: string }) {
   return (
     <>
       <path fillRule="evenodd" fill={body} d={`M2 250h816a22 22 0 0 1 22 22v314H-20V272a22 22 0 0 1 22-22z${hole(306, 262, 188, 324)}${PANES.map((x) => hole(x, 288, 118, 140)).join("")}`} />
@@ -132,8 +139,8 @@ export function BusSide({ ml }: { ml: boolean }) {
 export const BusRail = () => <><rect x="262" y="508" width="276" height="100" rx="12" fill="#2f5f86" /><path d="M262 540h276" stroke="#264d6d" strokeWidth="5" /><path d="M250 508h300" stroke="#e9b949" strokeWidth="11" strokeLinecap="round" /><rect x="452" y="468" width="46" height="36" rx="5" fill="#2a3033" /><rect x="458" y="474" width="34" height="15" fill="#b9e0c0" /><path d="M466 468v-13h18v13" fill="#fff" stroke="#b9c4c7" /></>;
 
 /** Front of an auto. With `open`, the windscreen is clear enough to talk through. */
-export function AutoFront({ ml, open }: { ml: boolean; open?: boolean }) {
-  const hood = "#e8b92e", body = ml ? "#2a3033" : "#3d8a4c";
+export function AutoFront({ body, open }: { body: string; open?: boolean }) {
+  const hood = "#e8b92e";
   return (
     <>
       <path fillRule="evenodd" fill={hood} d={`M214 330c0-60 60-84 186-84s186 24 186 84v170H214z${hole(254, 294, 292, 176)}`} />

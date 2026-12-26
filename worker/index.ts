@@ -1,14 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import { SarvamAIClient, SarvamAIError } from "sarvamai";
-import ml from "../content/ml.json";
-import kn from "../content/kn.json";
-import { META, PLACES, type Meta, type Place } from "../content/places.ts";
+import { CITIES, type CityInfo } from "../content/cities.ts";
+import { META, PLACES, type City, type Meta, type Place } from "../content/places.ts";
 import { reads } from "./match.ts";
 import { priceText, pricesOf, totalOf } from "./prices.ts";
-import { roman } from "./roman.ts";
+import { roman, scriptOf } from "./roman.ts";
 import { signLines } from "./sign.ts";
 
-const CITIES = { ml, kn };
 const HINTS = { en: "English", hi: "Hindi (Devanagari script)" };
 const MAX_AUDIO = 500_000; // 20 s of phone audio is well under this, and photos are shrunk to fit
 
@@ -55,7 +53,7 @@ const schema = {
   },
 };
 
-function prompt(c: typeof ml | typeof kn, meta: Meta, p: Place, hint: keyof typeof HINTS, past: Past | null) {
+function prompt(c: CityInfo, meta: Meta, p: Place, hint: keyof typeof HINTS, past: Past | null) {
   const prices = pricesOf(meta.id, p);
   return `You are the ${meta.role} in ${c.city}, India. Someone who is new to the city is talking to you.
 Reply as an ordinary, friendly person in this job would in daily life.
@@ -84,7 +82,7 @@ Return JSON. Judge said_1 to said_3 by meaning, only from their latest words, in
 }
 
 /** Reads a photographed sign, then says it aloud and explains it. */
-async function see(sarvam: SarvamAIClient, c: typeof ml | typeof kn, city: keyof typeof CITIES, photo: File, hint: keyof typeof HINTS) {
+async function see(sarvam: SarvamAIClient, c: CityInfo, photo: File, hint: keyof typeof HINTS) {
   const { job_id } = await sarvam.docAi.parse({ file: [photo], language: c.code, output_format: "json", content_type: "mixed", auto_orient: true });
   let status = "pending";
   for (let n = 0; n < 25 && !["completed", "partially_completed", "failed", "rejected"].includes(status); n++) {
@@ -93,7 +91,7 @@ async function see(sarvam: SarvamAIClient, c: typeof ml | typeof kn, city: keyof
   }
   if (status !== "completed" && status !== "partially_completed") throw new Error("photo " + status);
   const found = (await sarvam.docAi.getResults(job_id, { format: "json" })) as { documents?: { pages?: { blocks?: { text?: string }[] }[] }[] };
-  const lines = signLines((found.documents ?? []).flatMap((d) => d.pages ?? []).flatMap((p) => p.blocks ?? []).map((b) => b.text ?? "").join("\n"), city);
+  const lines = signLines((found.documents ?? []).flatMap((d) => d.pages ?? []).flatMap((p) => p.blocks ?? []).map((b) => b.text ?? "").join("\n"), scriptOf(c.sign.text)!);
   if (!lines.length) return { lines };
   // The sign is worth showing even if one of these fails.
   const [voice, chat] = await Promise.allSettled([
@@ -126,9 +124,10 @@ export default {
     if (Number(req.headers.get("content-length") ?? 0) > MAX_AUDIO + 20_000) return send({ error: "too_long" }, 413);
 
     const form = await req.formData().catch(() => null);
-    const c = CITIES[form?.get("city") as keyof typeof CITIES];
+    const id = String(form?.get("city") ?? "");
+    const c = Object.hasOwn(CITIES, id) ? CITIES[id as City] : undefined, city = id as City;
     const meta = META.find((m) => m.id === (form?.get("place") ?? "tea"));
-    const place = c && meta && PLACES[form!.get("city") as keyof typeof PLACES][meta.id];
+    const place = c && meta && (PLACES[city] as Partial<Record<string, Place>>)[meta.id];
     const word = String(form?.get("word") ?? "sign");
     const target = word === "sign" ? place?.sign : /^w\d$/.test(word) ? place?.words[Number(word[1])] : undefined;
     const audio = form?.get("audio");
@@ -138,7 +137,7 @@ export default {
     const hasText = typeof typed === "string" && typed.trim().length > 0 && typed.length <= 200;
     const photo = form?.get("photo");
     const hasPhoto = path === "/see" && photo instanceof File && photo.type === "image/jpeg" && photo.size > 0 && photo.size <= MAX_AUDIO;
-    if (path === "/see" ? !c || !hasPhoto : !c || !meta || !place || (path === "/read" && !target) || (!hasAudio && !hasText)) return send({ error: "bad_request" }, 400);
+    if (!c || (path === "/see" ? !hasPhoto : !meta || !place || (path === "/read" && !target) || (!hasAudio && !hasText))) return send({ error: "bad_request" }, 400);
 
     const past: Past | null = form?.get("back") === "1" ? { said: positions(form.get("said"), 3), missed: positions(form.get("missed"), 6) } : null;
 
@@ -156,7 +155,7 @@ export default {
 
     const sarvam = new SarvamAIClient({ apiSubscriptionKey: env.SARVAM_API_KEY, maxRetries: 1, timeoutInSeconds: 15 });
     try {
-      if (path === "/see") return send(await see(sarvam, c, form!.get("city") as keyof typeof CITIES, photo as File, hint));
+      if (path === "/see") return send(await see(sarvam, c, photo as File, hint));
       if (!meta || !place) return send({ error: "bad_request" }, 400);
 
       let heard = hasText ? (typed as string).trim() : "";

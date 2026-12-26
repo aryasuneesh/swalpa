@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { META, PLACES, type PlaceId, type Text } from "../content/places.ts";
+import { META, placeIn, type City, type PlaceId, type Text } from "../content/places.ts";
 import { pieces, roman } from "../worker/roman.ts";
-import { CITIES, Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
+import { CITIES } from "../content/cities.ts";
+import { Caption, Mic, PROBLEM, type Line, type Profile } from "./App";
 import { Good } from "./Goods";
 import { Learn, Practice } from "./Learn";
-import { deva, plan, soFarClip, type City } from "./letters.ts";
+import { deva, plan, soFarClip } from "./letters.ts";
 import type { Mood } from "./face.ts";
 import { ask, clip, file, say, type Reply } from "./voice";
 import type { Writing } from "./world";
@@ -41,7 +42,7 @@ function Progress({ step, visit }: { step: (typeof TRIP)[number]; visit: Visit }
 }
 
 // The word split into the pieces a reader sounds out.
-const saidAs = (p: { text: string; sound: string }, hint: Profile["hint"]) => (hint === "hi" ? deva(p.text) : p.sound);
+const saidAs = (p: { said: string; sound: string }, hint: Profile["hint"]) => (hint === "hi" ? deva(p.said) : p.sound);
 
 function Pieces({ text, audio, city, hint }: { text: string; audio: string; city: Profile["city"]; hint: Profile["hint"] }) {
   return <ul className="pieces">{pieces(text).map((p, i) => <li key={i}><button onClick={() => clip(city, soFarClip(text, audio, i))}><b lang={city}>{p.text}</b><small lang={hint}>{saidAs(p, hint)}</small></button></li>)}</ul>;
@@ -95,7 +96,7 @@ function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { te
 
 /** The letters needed for the sign, or for the labels you will be asked to find. */
 export function Lesson({ profile, visit, next, setSign, step, known, onKnown, onMiss }: Omit<Props, "setStage"> & Sign & { known: Set<string>; step: "learn" | "more"; onKnown: (u: string[]) => void; onMiss: (u: string[]) => void }) {
-  const p = PLACES[profile.city][visit.place];
+  const p = placeIn(profile.city, visit.place);
   const item = (t: Text, audio: string) => ({ text: t[0], audio: `${visit.place}/${audio}`, meaning: profile.hint === "hi" ? t[2] : t[1] });
   const items = step === "learn" ? [item(p.sign, "sign")] : visit.words.map((w) => item(p.words[w.i]!, "w" + w.i));
   return <Learn city={profile.city} hint={profile.hint} items={items} known={known} every={step === "learn"} progress={<Progress step={step} visit={visit} />} setSign={setSign} onKnown={onKnown} onMiss={onMiss} next={next} />;
@@ -106,7 +107,7 @@ export function Warm({ profile, visit, next, setSign, onMiss, onRight }: Omit<Pr
 }
 
 export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
-  const p = PLACES[profile.city][visit.place];
+  const p = placeIn(profile.city, visit.place);
   return (
     <>
       <Progress step="read" visit={visit} />
@@ -123,7 +124,7 @@ const Label = ({ text, city }: { text: string; city: Profile["city"] }) => <b la
 
 export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSlip: (i: number) => void }) {
   const { city } = profile;
-  const p = PLACES[city][visit.place];
+  const p = placeIn(city, visit.place);
   const meta = metaOf(visit.place);
   const asks = visit.order.slice(0, 3);
   const [round, setRound] = useState(0);
@@ -172,7 +173,7 @@ export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSli
 
 export function Aloud({ profile, visit, next, setStage }: Props) {
   const { city } = profile;
-  const p = PLACES[city][visit.place];
+  const p = placeIn(city, visit.place);
   const meta = metaOf(visit.place);
   const picks = visit.order.slice(3, 5);
   const [at, setAt] = useState(0);
@@ -210,7 +211,7 @@ export function Aloud({ profile, visit, next, setStage }: Props) {
 
 export function Board({ profile, visit, next, setStage }: Props) {
   const { city } = profile;
-  const p = PLACES[city][visit.place];
+  const p = placeIn(city, visit.place);
   const meta = metaOf(visit.place);
   const [round, setRound] = useState(0);
   const [open, setOpen] = useState<number[]>([]);
@@ -253,7 +254,7 @@ export function Board({ profile, visit, next, setStage }: Props) {
 
 export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profile; visit: Visit; serve: () => void; setMood: (m: Mood) => void; leave: (said: number[]) => void }) {
   const { city } = profile;
-  const p = PLACES[city][visit.place];
+  const p = placeIn(city, visit.place);
   const meta = metaOf(visit.place);
   const { past } = visit;
   const hello = helloOf(visit) === "back" ? p.back : p.greet;
@@ -317,7 +318,7 @@ export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profi
 }
 
 export function Won({ profile, visit, weak, slips, again, leave }: { profile: Profile; visit: Visit; weak: string[]; slips: number[]; again: () => void; leave: () => void }) {
-  const p = PLACES[profile.city][visit.place];
+  const p = placeIn(profile.city, visit.place);
   return (
     <>
       <h1 tabIndex={-1}>Words from this visit</h1>

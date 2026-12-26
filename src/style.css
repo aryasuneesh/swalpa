@@ -8,13 +8,19 @@
   --lift: 0 0 0 1px oklch(0 0 0 / .06), 0 1px 2px -1px oklch(0 0 0 / .06), 0 2px 4px 0 oklch(0 0 0 / .04);
   --lift-hover: 0 0 0 1px oklch(0 0 0 / .08), 0 1px 2px -1px oklch(0 0 0 / .08), 0 2px 4px 0 oklch(0 0 0 / .06);
   --swap: cubic-bezier(.2, 0, 0, 1);
-  font: 400 18px/1.5 "Alte Haas", "Anek Malayalam Variable", "Anek Kannada Variable", "Anek Devanagari Variable", system-ui, sans-serif;
+  font: 400 18px/1.5 "Alte Haas", "Anek Malayalam Variable", "Anek Kannada Variable", "Anek Devanagari Variable", "Anek Tamil Variable", "Anek Telugu Variable", "Anek Gujarati Variable", "Anek Bangla Variable", "Anek Gurmukhi Variable", "Anek Odia Variable", system-ui, sans-serif;
   color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; margin: 0; }
 [lang="ml"] { font-family: "Anek Malayalam Variable", sans-serif; line-height: 1.6; }
 [lang="kn"] { font-family: "Anek Kannada Variable", sans-serif; line-height: 1.6; }
-[lang="hi"] { font-family: "Anek Devanagari Variable", "Alte Haas", sans-serif; }
+[lang="ta"] { font-family: "Anek Tamil Variable", sans-serif; line-height: 1.6; }
+[lang="te"] { font-family: "Anek Telugu Variable", sans-serif; line-height: 1.6; }
+[lang="gu"] { font-family: "Anek Gujarati Variable", sans-serif; line-height: 1.6; }
+[lang="bn"] { font-family: "Anek Bangla Variable", sans-serif; line-height: 1.6; }
+[lang="pa"] { font-family: "Anek Gurmukhi Variable", sans-serif; line-height: 1.6; }
+[lang="od"] { font-family: "Anek Odia Variable", sans-serif; line-height: 1.6; }
+[lang="hi"], [lang="mr"] { font-family: "Anek Devanagari Variable", "Alte Haas", sans-serif; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale .15s ease-out; }
 button:disabled { cursor: default; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { pieces } from "../worker/roman.ts";
-import { CITIES, PROBLEM, type Found, type Profile } from "./App";
+import { CITIES } from "../content/cities.ts";
+import { PROBLEM, type Found, type Profile } from "./App";
 import { allBeats, beatClip, deva, unitsOf } from "./letters.ts";
 import { ask, clip, play } from "./voice";
 
@@ -82,7 +83,7 @@ function Read({ sign: { city, lines, meaning, audio }, hint, known, more, next }
           <span key={w}>{split(word).map((p, i) => {
             const id = `${l}-${w}-${i}`;
             return <button key={i} className={`${can(p.text) ? "known" : ""} ${shown.includes(id) ? "heard" : ""}`} onClick={() => { setShown((s) => [...new Set([...s, id])]); if (allBeats(city).has(p.text)) clip(city, beatClip(p.text)); }}>
-              <b lang={city}>{p.text}</b><small lang={hint}>{hint === "hi" ? deva(p.text) : p.sound}</small>{can(p.text) && <span className="hush">, learned</span>}</button>;
+              <b lang={city}>{p.text}</b><small lang={hint}>{hint === "hi" ? deva(p.said) : p.sound}</small>{can(p.text) && <span className="hush">, learned</span>}</button>;
           })}</span>
         ))}</p>
       ))}</div>

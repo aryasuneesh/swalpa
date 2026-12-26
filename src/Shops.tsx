@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { PlaceId } from "../content/places.ts";
-import { Bananas } from "./Goods";
+import { Bananas, Good } from "./Goods";
 // What makes each shop itself: inside (behind the person), front (counter or display), side (on the pavement), served (what you walk away with).
 // The person stands between x 304 and 496, so everything inside keeps to the left and right of that.
 type Shop = { room: string; inside: ReactNode; front: ReactNode; side?: ReactNode; served: ReactNode; awning?: [string, string] };
@@ -177,5 +177,68 @@ export const SHOPS: Partial<Record<PlaceId, Shop>> = {
     </Glass>,
     side: at([54, 746], () => <><path d="M0 250v30" stroke="#59686e" strokeWidth="4" />{[[-15, 300, "#d2452f"], [15, 304, "#e9b949"], [-14, 334, "#2d6f95"], [16, 338, "#4c8a45"], [0, 368, "#b0305c"]].map(([x, y, c]) => <g key={y}><circle cx={x} cy={y} r="19" fill={c as string} /><path d={`M${(x as number) - 8} ${(y as number) - 8}l5-4`} {...shine} /></g>)}</>),
     served: <g transform="translate(468 444)"><rect y="14" width="60" height="50" rx="3" fill="#b0305c" /><path d="M30 14v50M0 36h60" stroke="#f3cf7a" strokeWidth="6" /><path d="M30 14c-22-22-28 2 0 0 28 2 22-22 0 0" fill="none" stroke="#f3cf7a" strokeWidth="5" /></g>,
+  },
+  chips: {
+    room: "#f3d9a0",
+    inside: <>
+      {[338, 430].map((y, r) => <g key={y}><Plank y={y} fill="#8a4a2a" />{at([134, 188, 242, 510, 564, 618], (_, i) => <><rect y={y - 66} width="48" height="62" rx="6" fill="#eef4f3" /><rect x="4" y={y - 48} width="40" height="41" rx="4" fill={["#f2c84b", "#c98a4a", "#7f8f3e", "#e0a02e", "#f0e0b0", "#b5652f"][(i + r * 2) % 6]} /><g fill="none" stroke="#000" strokeOpacity=".16" strokeWidth="2">{[[14, 38], [30, 34], [22, 24], [36, 20], [12, 18]].map(([x, d]) => <ellipse key={d} cx={x} cy={y - d!} rx="8" ry="5" />)}</g><rect x="2" y={y - 74} width="44" height="11" rx="3" fill="#c4281c" /></>)}</g>)}
+    </>,
+    front: <>
+      <Glass base="#b5452a">
+        {at([188, 300, 500, 612], (_, i) => <><path d="M-50 592c4-44 96-44 100 0z" fill={["#f2c84b", "#c98a4a", "#f0e0b0", "#7f8f3e"][i]} /><g fill="#fff" fillOpacity=".28" stroke="#000" strokeOpacity=".2" strokeWidth="2">{[[-30, 582], [-12, 568], [8, 580], [26, 572], [0, 562], [38, 586], [-22, 572]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="11" ry="6" transform={`rotate(${x! * 2} ${x} ${y})`} />)}</g></>)}
+        <path d="M352 592c4-34 92-34 96 0z" fill="#b5652f" />{at([370, 386, 402, 418, 432], (_, i) => <circle cy={580 - (i % 2) * 8} r="5" fill="#7d3d1c" />)}
+      </Glass>
+      <g transform="translate(150 440)"><rect y="34" width="104" height="32" rx="5" fill="#dfe6e7" /><rect x="32" y="42" width="42" height="16" rx="2" fill="#26343a" /><path d="M40 50h24" stroke="#ff5c45" strokeWidth="6" strokeDasharray="6 4" /><path d="M-2 18h108l-10 16H8z" fill="#aab6ba" /><path d="M30 18c2-22 42-22 44 0z" fill="#f2c84b" /></g>
+    </>,
+    side: at([54, 746], () => <><path d="M-40 624l8-46h64l8 46z" fill="#59686e" /><path d="M-24 600h48" stroke="#f0632c" strokeWidth="8" strokeLinecap="round" /><path d="M-48 548h96c-4 34-20 40-48 40s-44-6-48-40z" fill="#2a3033" /><ellipse cy="548" rx="48" ry="11" fill="#d9a23a" /><g fill="#f7dc72">{[[-24, 546], [-6, 551], [14, 545], [28, 550]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="9" ry="4" />)}</g><path d="M22 544l26-54" stroke="#aab6ba" strokeWidth="6" strokeLinecap="round" /></>),
+    served: <g transform="translate(464 432) scale(1.150)"><Good form="packet" i={0} /></g>,
+  },
+  jewellery: {
+    room: "#f1dfd0",
+    inside: <>
+      {[[140, 250], [512, 250]].map(([x, y]) => <g key={x}><rect x={x} y={y} width="148" height="236" rx="4" fill="#6b1f33" /><rect x={x! + 8} y={y! + 8} width="132" height="220" fill="#7d2a40" stroke="#e6b93f" strokeWidth="3" /></g>)}
+      {at([180, 248], (_, i) => <g fill="none" stroke="#e6b93f" strokeLinecap="round"><path d="M-22 274c0 40 12 56 22 56s22-16 22-56" strokeWidth="7" strokeDasharray="1 9" /><path d="M-13 274c0 24 7 36 13 36s13-12 13-36" strokeWidth="4" /><circle cy="338" r="8" fill={i ? "#2f8a5b" : "#c4281c"} strokeWidth="4" /></g>)}
+      {at([166, 190, 214, 238, 262], () => <><circle cy="386" r="9" fill="none" stroke="#e6b93f" strokeWidth="4" /><path d="M0 414v10" stroke="#e6b93f" strokeWidth="4" /><path d="M-7 426h14l-7 14z" fill="#e6b93f" /><circle cy="458" r="6" fill="#fbf7ee" /></>)}
+      <rect x="526" y="268" width="120" height="70" rx="4" fill="#20292c" /><path d="M538 286h44M538 304h44M538 322h44" stroke="#fff3d6" strokeWidth="6" /><path d="M600 286h34M600 304h34M600 322h34" stroke="#f3cf7a" strokeWidth="6" strokeDasharray="6 3" />
+      {at([544, 586, 628], (_, i) => <><path d="M-14 384c2 14 26 14 28 0z" fill="#dbe3e6" /><path d="M0 396v34M-13 434h26" stroke="#dbe3e6" strokeWidth="6" strokeLinecap="round" /><path d="M0 380c-7-9 0-12 0-20 0 8 7 11 0 20z" fill="#f3a33a" />{i === 1 && <circle cy="410" r="6" fill="#dbe3e6" />}</>)}
+    </>,
+    front: <Glass base="#6b1f33">
+      <path d="M126 592l10-46h158l10 46z" fill="#5a1a2c" /><path d="M318 592l8-46h148l8 46z" fill="#26343a" /><path d="M498 592l10-46h156l10 46z" fill="#5a1a2c" />
+      {at([160, 196, 232, 268], (_, i) => <><circle cy="574" r="9" fill="none" stroke="#e6b93f" strokeWidth="4" /><path d="M-5 562l5-6 5 6-5 5z" fill={i % 2 ? "#e9f3f7" : "#c4281c"} /></>)}
+      {[556, 572].map((y) => <path key={y} d={`M340 ${y}c30 12 90 12 120 0`} fill="none" stroke="#dbe3e6" strokeWidth="6" strokeDasharray="1 8" strokeLinecap="round" />)}
+      {at([530, 566, 602, 638], () => <circle cy="570" r="13" fill="none" stroke="#e6b93f" strokeWidth="6" />)}
+    </Glass>,
+    side: at([54, 746], () => <><path d="M-30 624l10-120h40l10 120z" fill="#6b1f33" /><path d="M-26 500c0-26 12-40 14-58h24c2 18 14 32 14 58z" fill="#7d2a40" /><path d="M-13 446c2 34 24 34 26 0" fill="none" stroke="#e6b93f" strokeWidth="6" strokeDasharray="1 8" strokeLinecap="round" /><path d="M-19 462c4 44 34 44 38 0" fill="none" stroke="#e6b93f" strokeWidth="5" /><circle cy="500" r="7" fill="#c4281c" stroke="#e6b93f" strokeWidth="3" /></>),
+    served: <g transform="translate(462 456)"><rect y="10" width="76" height="42" rx="5" fill="#7d2a40" /><path d="M0 10h76l-6-12H6z" fill="#5a1a2c" /><path d="M0 30h76" stroke="#e6b93f" strokeWidth="4" /><circle cx="38" cy="30" r="6" fill="#e6b93f" /></g>,
+  },
+  thindi: {
+    room: "#e9eee9",
+    inside: <>
+      <path d="M130 470h166M504 470h166" stroke="#c6d0d3" strokeWidth="70" /><path d="M130 280h540M130 325h540M130 370h540M130 415h540M175 238v200M220 238v200M265 238v200M535 238v200M580 238v200M625 238v200" stroke="#cdd8d3" strokeWidth="3" />
+      <rect x="136" y="250" width="156" height="104" rx="4" fill="#26343a" stroke="#8a2f1d" strokeWidth="5" />{[270, 290, 310, 330].map((y, i) => <path key={y} d={`M150 ${y}h${76 - (i % 2) * 14}M250 ${y}h26`} stroke={i ? "#fff3d6" : "#ffd23f"} strokeWidth="6" strokeLinecap="round" />)}
+      <rect x="140" y="424" width="150" height="16" rx="3" fill="#3a4549" /><ellipse cx="184" cy="422" rx="36" ry="8" fill="#f0c987" /><path d="M222 420c10-14 46-14 56 0z" fill="#c9853a" />
+      <g fill="#c6d0d3" stroke="#98a5a9" strokeWidth="3">{[392, 366, 340, 314].map((y) => <rect key={y} x="522" y={y} width="78" height="26" rx="5" />)}<path d="M518 314c4-26 82-26 86 0z" /></g><path d="M546 280c-8-10 8-16 0-28M576 280c-8-10 8-16 0-28" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+      <path d="M616 418h48l-4-60h-40z" fill="#c99a3e" /><path d="M622 372h36" stroke="#94691f" strokeWidth="5" />
+    </>,
+    front: <>
+      <rect x="110" y="520" width="580" height="110" fill="#c6d0d3" /><path d="M110 548h580M110 604h580" stroke="#a3b0b4" strokeWidth="4" /><path d="M255 548v56M400 548v56M545 548v56" stroke="#a3b0b4" strokeWidth="4" /><Top fill="#e3e9ea" />
+      {at([184, 296], (_, i) => <><ellipse cy="502" rx="54" ry="9" fill="#98a5a9" /><ellipse cy="498" rx="54" ry="9" fill="#e3e9ea" />{i ? <><ellipse cx="-22" cy="490" rx="20" ry="9" fill="#fffdf5" stroke="#d9d4c3" /><ellipse cx="8" cy="487" rx="20" ry="9" fill="#fffdf5" stroke="#d9d4c3" /><circle cx="34" cy="488" r="11" fill="#b5702c" /><circle cx="34" cy="487" r="3" fill="#7d4a1c" /></> : <><path d="M-52 494c20-26 84-30 104-12l-6 10c-24-8-70-4-92 8z" fill="#c9853a" /><path d="M-40 488c22-14 62-18 82-10" fill="none" stroke="#f0c987" strokeWidth="4" /></>}</>)}
+    </>,
+    side: at([54, 746], () => <><rect x="-4" y="470" width="9" height="150" fill="#7b858a" /><path d="M-26 624h52" stroke="#7b858a" strokeWidth="8" strokeLinecap="round" /><rect x="-48" y="460" width="96" height="13" rx="6" fill="#dfe6e8" /><ellipse cx="-12" cy="456" rx="27" ry="6" fill="#aab6ba" /><path d="M-32 454c6-12 34-12 40 0z" fill="#e2b64a" /><path d="M22 432h18l-3 28h-12z" fill="#c3ccd0" /><ellipse cx="31" cy="432" rx="9" ry="3" fill="#8f5a34" /></>),
+    served: <g transform="translate(440 458)"><ellipse cx="50" cy="44" rx="52" ry="12" fill="#98a5a9" /><ellipse cx="50" cy="39" rx="52" ry="12" fill="#e3e9ea" /><path d="M0 34c20-28 80-32 100-12l-6 10c-24-8-66-4-88 8z" fill="#c9853a" /><path d="M12 28c22-14 58-18 76-10" fill="none" stroke="#f0c987" strokeWidth="4" /><circle cx="30" cy="44" r="7" fill="#fffdf5" stroke="#aab6ba" strokeWidth="2" /><circle cx="70" cy="44" r="7" fill="#c4602a" stroke="#aab6ba" strokeWidth="2" /></g>,
+  },
+  milk: {
+    room: "#e4eff5",
+    inside: <>
+      {[136, 508].map((x) => <g key={x}><rect x={x} y="248" width="156" height="250" rx="6" fill="#2a5fa5" /><rect x={x + 10} y="276" width="136" height="212" fill="#cfe3ee" /><path d={`M${x + 30} 262h96`} stroke="#fff" strokeWidth="7" strokeLinecap="round" /><path d={`M${x + 10} 346h136M${x + 10} 416h136M${x + 10} 486h136`} stroke="#fff" strokeWidth="6" /></g>)}
+      {[343, 413, 483].map((y, r) => at([150, 184, 218, 252, 522, 556, 590, 624], (_, i) => (i > 3) === (r === 1) ? <><path d={`M2 ${y - 42}c8 3 18 3 26 0 2 14 2 28 0 40H2c-2-12-2-26 0-40z`} fill="#fff" stroke="#b9c4c7" /><path d={`M1 ${y - 30}h28v14H1z`} fill={["#2a6fb8", "#2f8a5b", "#d98a2e"][r]} /></> : <><rect x="3" y={y - 34} width="24" height="31" rx="4" fill={r ? "#eec04a" : "#f7dc72"} /><rect x="5" y={y - 41} width="20" height="9" rx="2" fill="#2f8a5b" /></>))}
+      {at([168, 540], () => <path d="M0 284v190" stroke="#fff" strokeOpacity=".45" strokeWidth="14" />)}
+    </>,
+    front: <>
+      <rect x="110" y="520" width="580" height="110" fill="#fff" /><path d="M110 556c60-22 120 22 190 0s130 22 200 0 130 14 190 0v74H110z" fill="#2a5fa5" /><path d="M110 556c60-22 120 22 190 0s130 22 200 0 130 14 190 0" fill="none" stroke="#c4281c" strokeWidth="6" /><Top />
+      <g transform="translate(140 440)"><path d="M0 20h132l-6 46H6z" fill="#3a6ea5" /><path d="M4 34h124M6 50h120" stroke="#28517c" strokeWidth="4" />{[6, 36, 66, 96].map((x, i) => <g key={x}><path d={`M${x} -8c9 3 18 3 27 0v30h-27z`} fill="#fff" stroke="#b9c4c7" /><path d={`M${x} 2h27v11h-27z`} fill={i % 2 ? "#2f8a5b" : "#2a6fb8"} /></g>)}</g>
+    </>,
+    side: at([52, 748], (_, i) => <>{[582, 540, 498].slice(i).map((y) => <g key={y}><path d={`M-42 ${y}h84v40h-84z`} fill={y === 540 ? "#c4533a" : "#3a6ea5"} /><path d={`M-34 ${y + 13}h68M-34 ${y + 26}h68`} stroke="#000" strokeOpacity=".22" strokeWidth="6" /></g>)}</>),
+    served: <g transform="translate(470 428) scale(1.150)"><Good form="dairy" i={0} /></g>,
   },
 };

@@ -1,4 +1,4 @@
-// Every place in both cities. Audio ids follow the order here (w0, b0, g0), so add new lines at the end
+// Every place in every city. A city has the places it is known for, in the order they stand on its street. Audio ids follow the order here (w0, b0, g0), so add new lines at the end
 // and regenerate a clip when its text changes.
 export type Text = readonly [text: string, en: string, hi: string];
 export type Ask = readonly [row: number, en: string, hi: string];
@@ -15,8 +15,8 @@ export type Place = {
   facts: string; // what the person behind the counter knows
 };
 
-export type PlaceId = "tea" | "bakery" | "juice" | "shawarma" | "fruit" | "vegetable" | "fancy" | "clothes" | "medical" | "bus" | "auto" | "petrol" | "bank";
-export type Meta = { id: PlaceId; en: string; who: string; role: string; shelf: string; board: string; form: "jar" | "tray" | "glass" | "crate" | "card" | "cloth" | "box" | "route" | "plate" };
+export type PlaceId = "tea" | "bakery" | "juice" | "shawarma" | "fruit" | "vegetable" | "fancy" | "clothes" | "medical" | "bus" | "auto" | "petrol" | "bank" | "chips" | "jewellery" | "thindi" | "milk";
+export type Meta = { id: PlaceId; en: string; who: string; role: string; shelf: string; board: string; form: "jar" | "tray" | "glass" | "crate" | "card" | "cloth" | "box" | "route" | "plate" | "packet" | "velvet" | "steel" | "dairy" };
 export const META: readonly Meta[] = [
   { id: "tea", en: "Tea and coffee", who: "Shopkeeper", role: "shopkeeper of a small tea and coffee shop", shelf: "the jars", board: "Price list", form: "jar" },
   { id: "bakery", en: "Bakery", who: "Baker", role: "person at the counter of a neighbourhood bakery", shelf: "the glass counter", board: "Cake list", form: "tray" },
@@ -31,9 +31,13 @@ export const META: readonly Meta[] = [
   { id: "medical", en: "Medical shop", who: "Pharmacist", role: "person at the counter of a medical shop", shelf: "the shelf", board: "On the medicine cover", form: "box" },
   { id: "clothes", en: "Clothes shop", who: "Salesperson", role: "salesperson in a clothes shop", shelf: "the shelf", board: "Around the shop", form: "cloth" },
   { id: "fancy", en: "Fancy store", who: "Shopkeeper", role: "shopkeeper of a fancy store selling bangles, earrings and small gifts", shelf: "the display", board: "Notice", form: "card" },
+  { id: "chips", en: "Hot chips", who: "Shopkeeper", role: "shopkeeper of a hot chips shop, where chips are fried fresh and sold by weight", shelf: "the jars", board: "Notice", form: "packet" },
+  { id: "jewellery", en: "Jewellery shop", who: "Salesperson", role: "salesperson in a gold and silver jewellery shop", shelf: "the display", board: "Notice", form: "velvet" },
+  { id: "thindi", en: "Thindi (tiffin)", who: "Cashier", role: "person at the counter of a busy self-service tiffin place", shelf: "the menu", board: "Menu and notices", form: "steel" },
+  { id: "milk", en: "Milk shop", who: "Shopkeeper", role: "shopkeeper of a small milk shop", shelf: "the shelf", board: "Notice", form: "dairy" },
 ];
 
-const ml: Record<PlaceId, Place> = {
+const ml: Partial<Record<PlaceId, Place>> = {
   tea: {
     sign: ["ചായ", "Tea", "चाय"],
     words: [["കപ്പലണ്ടി മിഠായി", "Peanut candy", "मूंगफली चिक्की"], ["കായ വറുത്തത്", "Banana chips", "केले के चिप्स"], ["പഴംപൊരി", "Banana fritters", "केले के पकोड़े"], ["പരിപ്പുവട", "Lentil vada", "दाल वड़ा"], ["ഉണ്ണിയപ്പം", "Sweet rice balls", "मीठे चावल के गोले"], ["ശർക്കരവരട്ടി", "Jaggery banana chips", "गुड़ वाले केले के चिप्स"]],
@@ -185,7 +189,7 @@ const ml: Record<PlaceId, Place> = {
   },
 };
 
-const kn: Record<PlaceId, Place> = {
+const kn: Partial<Record<PlaceId, Place>> = {
   tea: {
     sign: ["ಕಾಫಿ", "Coffee", "कॉफ़ी"],
     words: [["ಕಡಲೆ ಮಿಠಾಯಿ", "Peanut candy", "मूंगफली चिक्की"], ["ಬಾಳೆಕಾಯಿ ಚಿಪ್ಸ್", "Banana chips", "केले के चिप्स"], ["ಉದ್ದಿನ ವಡೆ", "Urad vada", "उड़द वड़ा"], ["ಮದ್ದೂರು ವಡೆ", "Maddur vada", "मद्दूर वड़ा"], ["ಚಕ್ಕುಲಿ", "Chakkuli spirals", "चकली"], ["ಕೋಡುಬಳೆ", "Kodubale rings", "कोडुबले"]],
@@ -199,7 +203,7 @@ const kn: Record<PlaceId, Place> = {
     facts: "Someone who just says coffee means filter coffee. Less or no sugar costs the same.",
   },
   bakery: {
-    sign: ["ಬೇಕರಿ", "Bakery", "बेकरी"],
+    sign: ["ಅಯ್ಯಂಗಾರ್ ಬೇಕರಿ", "Iyengar bakery", "अयंगार बेकरी"],
     words: [["ಮೊಟ್ಟೆ ಪಫ್", "Egg puff", "अंडा पफ़"], ["ದಿಲ್ ಪಸಂದ್", "Dil pasand", "दिल पसंद"], ["ಬೆಣ್ಣೆ ಬಿಸ್ಕತ್ತು", "Butter biscuits", "मक्खन बिस्कुट"], ["ಖಾರ ಬನ್", "Spicy bun", "मसाला बन"], ["ಜೇನು ಕೇಕ್", "Honey cake", "शहद केक"], ["ಕೊಬ್ಬರಿ ಮಿಠಾಯಿ", "Coconut sweet", "नारियल की मिठाई"]],
     board: [["ಚಾಕೊಲೇಟ್ ಕೇಕ್ ಅರ್ಧ ಕೆಜಿ", "Chocolate cake, half a kilo", "चॉकलेट केक, आधा किलो"], ["ಮೊಟ್ಟೆ ಇಲ್ಲದ ಕೇಕ್", "Cake without egg", "बिना अंडे का केक"], ["ಹಣ್ಣಿನ ಕೇಕ್ ಒಂದು ಕೆಜಿ", "Fruit cake, one kilo", "फ्रूट केक, एक किलो"], ["ಕ್ಯಾರೆಟ್ ಕೇಕ್", "Carrot cake", "गाजर का केक"], ["ಹುಟ್ಟುಹಬ್ಬದ ಕೇಕ್ ಆರ್ಡರ್ ಮಾಡಿ", "Order birthday cakes here", "जन्मदिन का केक ऑर्डर करें"]],
     prices: ["₹400", "₹450", "₹500", "₹350", ""],
@@ -208,7 +212,7 @@ const kn: Record<PlaceId, Place> = {
     back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಇವತ್ತೂ ಮೊಟ್ಟೆ ಪಫ್ ಕೊಡಲಾ?", "You're back! Egg puffs again today?", "आप फिर आ गए! आज भी अंडा पफ़ दूँ?"],
     sells: [["Egg puff", 25], ["Dil pasand, slice", 25], ["Butter biscuits, packet", 50], ["Spicy bun", 15], ["Honey cake, slice", 25], ["Coconut sweet", 10]],
     goals: [["ಎರಡು ಮೊಟ್ಟೆ ಪಫ್ ಕೊಡಿ", "Two egg puffs, please", "दो अंडा पफ़ दीजिए"], ["ಇದು ಇವತ್ತಿನದಾ?", "Is this from today?", "यह आज का है?"], ["ಒಂದು ಕವರ್ ಕೊಡಿ", "A carry bag, please", "एक थैली दीजिए"]],
-    facts: "The puffs were baked this morning. They are wrapped in newspaper, and a plastic cover to carry them is free.",
+    facts: "This is an Iyengar bakery, the kind found all over the city. The puffs were baked this morning. They are wrapped in newspaper, and a plastic cover to carry them is free.",
   },
   juice: {
     sign: ["ಜ್ಯೂಸ್ ಅಂಗಡಿ", "Juice shop", "जूस की दुकान"],
@@ -314,12 +318,12 @@ const kn: Record<PlaceId, Place> = {
   },
   clothes: {
     sign: ["ಬಟ್ಟೆ ಅಂಗಡಿ", "Clothes shop", "कपड़े की दुकान"],
-    words: [["ಪಂಚೆ", "Panche", "पंचे (धोती)"], ["ಸೀರೆ", "Sari", "साड़ी"], ["ಅಂಗಿ", "Shirt", "कमीज़"], ["ಚೂಡಿದಾರ್", "Churidar", "चूड़ीदार"], ["ಟವೆಲ್", "Towel", "तौलिया"], ["ಮಕ್ಕಳ ಬಟ್ಟೆ", "Children's clothes", "बच्चों के कपड़े"]],
-    board: [["ಸೀರೆಗಳು ಮೊದಲ ಮಹಡಿಯಲ್ಲಿ", "Saris on the first floor", "साड़ियाँ पहली मंज़िल पर"], ["ಪುರುಷರ ಉಡುಪು ಕೆಳಗೆ", "Men's clothes downstairs", "पुरुषों के कपड़े नीचे"], ["ಬಟ್ಟೆ ಬದಲಾಯಿಸುವ ಕೋಣೆ", "Changing room", "कपड़े बदलने का कमरा"], ["ಅರ್ಧ ಬೆಲೆ", "Half price", "आधा दाम"], ["ಬಿಲ್ ಇಲ್ಲಿ ಕಟ್ಟಿ", "Pay your bill here", "बिल यहाँ भरें"]],
+    words: [["ಪಂಚೆ", "Panche", "पंचे (धोती)"], ["ರೇಷ್ಮೆ ಸೀರೆ", "Silk sari", "रेशमी साड़ी"], ["ಅಂಗಿ", "Shirt", "कमीज़"], ["ಚೂಡಿದಾರ್", "Churidar", "चूड़ीदार"], ["ಟವೆಲ್", "Towel", "तौलिया"], ["ಮಕ್ಕಳ ಬಟ್ಟೆ", "Children's clothes", "बच्चों के कपड़े"]],
+    board: [["ರೇಷ್ಮೆ ಸೀರೆ ಮೊದಲ ಮಹಡಿಯಲ್ಲಿ", "Silk saris on the first floor", "रेशमी साड़ियाँ पहली मंज़िल पर"], ["ಪುರುಷರ ಉಡುಪು ಕೆಳಗೆ", "Men's clothes downstairs", "पुरुषों के कपड़े नीचे"], ["ಬಟ್ಟೆ ಬದಲಾಯಿಸುವ ಕೋಣೆ", "Changing room", "कपड़े बदलने का कमरा"], ["ಅರ್ಧ ಬೆಲೆ", "Half price", "आधा दाम"], ["ಬಿಲ್ ಇಲ್ಲಿ ಕಟ್ಟಿ", "Pay your bill here", "बिल यहाँ भरें"]],
     asks: [[2, "You want to try a shirt on.", "आप कमीज़ पहनकर देखना चाहते हैं।"], [3, "You are looking for the discounted rack.", "आप छूट वाले कपड़े ढूँढ रहे हैं।"]],
     greet: ["ಏನು ನೋಡ್ತಿದ್ದೀರಾ?", "What are you looking for?", "क्या देख रहे हैं?"],
     back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಹೋದ ಸಲದ ಅಂಗಿ ಇಷ್ಟ ಆಯ್ತಾ?", "You're back! Did you like the shirt from last time?", "आप फिर आ गए! पिछली बार की शर्ट पसंद आई?"],
-    sells: [["Shirt", 600], ["Panche", 450], ["Sari", 900], ["Churidar", 800], ["Towel", 120], ["Children's clothes", 500]],
+    sells: [["Shirt", 600], ["Panche", 450], ["Silk sari", 4500], ["Churidar", 800], ["Towel", 120], ["Children's clothes", 500]],
     goals: [["ಒಂದು ಅಂಗಿ ತೋರಿಸಿ", "Show me a shirt, please", "एक कमीज़ दिखाइए"], ["ಬೇರೆ ಬಣ್ಣ ಇದೆಯಾ?", "Do you have another colour?", "दूसरा रंग है?"], ["ಹಾಕಿ ನೋಡಬಹುದಾ?", "Can I try it on?", "पहनकर देख सकते हैं?"]],
     facts: "Shirts come in white, blue and green. The changing room is at the back.",
   },
@@ -335,6 +339,59 @@ const kn: Record<PlaceId, Place> = {
     goals: [["ಕೆಂಪು ಬಳೆ ತೋರಿಸಿ", "Show me red bangles, please", "लाल चूड़ियाँ दिखाइए"], ["ಇದರ ಬೆಲೆ ಎಷ್ಟು?", "What is the price of this?", "इसका दाम कितना है?"], ["ಪ್ಯಾಕ್ ಮಾಡಿ ಕೊಡಿ", "Please wrap it", "पैक कर दीजिए"]],
     facts: "Everything in the shop is the same price. Gift wrapping is free.",
   },
+  thindi: {
+    sign: ["ತಿಂಡಿ ಮನೆ", "Thindi house", "नाश्ता घर"],
+    words: [["ಮಸಾಲೆ ದೋಸೆ", "Masala dosa", "मसाला डोसा"], ["ಇಡ್ಲಿ ವಡೆ", "Idli and vada", "इडली वड़ा"], ["ಸೆಟ್ ದೋಸೆ", "Set dosa", "सेट डोसा"], ["ಖಾರಾ ಬಾತ್", "Khara bath", "खारा बात (उपमा)"], ["ಕೇಸರಿ ಬಾತ್", "Kesari bath", "केसरी बात (सूजी हलवा)"], ["ಪೂರಿ ಸಾಗು", "Poori and saagu", "पूरी सागू"]],
+    board: [["ರವೆ ಇಡ್ಲಿ", "Rava idli", "रवा इडली"], ["ಬಿಸಿಬೇಳೆ ಬಾತ್", "Bisi bele bath", "बिसी बेले बात"], ["ಮೊಸರು ವಡೆ", "Curd vada", "दही वड़ा"], ["ಮೊದಲು ಬಿಲ್ ಮಾಡಿಸಿ", "Get your bill first", "पहले बिल बनवाएँ"], ["ಇಲ್ಲಿ ಕೈ ತೊಳೆಯಿರಿ", "Wash your hands here", "यहाँ हाथ धोएँ"]],
+    prices: ["₹50", "₹60", "₹50", "", ""],
+    asks: [[3, "You are hungry and heading straight for the kitchen counter.", "भूख लगी है और आप सीधे रसोई के काउंटर पर जा रहे हैं।"], [2, "You want a vada, but something cool.", "आपको वड़ा चाहिए, पर कुछ ठंडा।"]],
+    greet: ["ಏನ್ ತಗೋತೀರಾ?", "What will you have?", "क्या लेंगे?"],
+    back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಇವತ್ತೂ ಮಸಾಲೆ ದೋಸೆನಾ?", "You're back! Masala dosa again today?", "आप फिर आ गए! आज भी मसाला डोसा?"],
+    sells: [["Masala dosa", 70], ["Idli and vada, one plate", 60], ["Set dosa", 65], ["Khara bath", 40], ["Kesari bath", 40], ["Poori and saagu", 65]],
+    goals: [["ಒಂದು ಮಸಾಲೆ ದೋಸೆ ಕೊಡಿ", "One masala dosa, please", "एक मसाला डोसा दीजिए"], ["ಚಟ್ನಿ ಸ್ವಲ್ಪ ಜಾಸ್ತಿ ಹಾಕಿ", "A little extra chutney, please", "चटनी थोड़ी ज़्यादा डालिए"], ["ಎಷ್ಟಾಯ್ತು?", "How much is it?", "कितना हुआ?"]],
+    facts: "People pay here first, take the bill to the kitchen counter, and eat standing at the high tables. Extra chutney and sambar are free.",
+  },
+  milk: {
+    sign: ["ನಂದಿನಿ ಹಾಲಿನ ಅಂಗಡಿ", "Nandini milk shop", "नंदिनी दूध की दुकान"],
+    words: [["ಹಾಲಿನ ಪ್ಯಾಕೆಟ್", "Milk packet", "दूध का पैकेट"], ["ಗಟ್ಟಿ ಮೊಸರು", "Thick curd", "गाढ़ा दही"], ["ಮಸಾಲೆ ಮಜ್ಜಿಗೆ", "Spiced buttermilk", "मसाला छाछ"], ["ಬೆಣ್ಣೆ", "Butter", "मक्खन"], ["ಹಸುವಿನ ತುಪ್ಪ", "Cow ghee", "गाय का घी"], ["ಮೈಸೂರು ಪಾಕ್", "Mysore pak", "मैसूर पाक"]],
+    board: [["ಅರ್ಧ ಲೀಟರ್ ಹಾಲು", "Half a litre of milk", "आधा लीटर दूध"], ["ಒಂದು ಲೀಟರ್ ಹಾಲು", "One litre of milk", "एक लीटर दूध"], ["ಪೇಡ ಕಾಲು ಕೆಜಿ", "Peda, quarter kilo", "पेड़ा, पाव किलो"], ["ಬೆಳಿಗ್ಗೆ ಆರಕ್ಕೆ ತೆರೆಯುತ್ತದೆ", "Opens at six in the morning", "सुबह छह बजे खुलती है"], ["ಖಾಲಿ ಕವರ್ ಇಲ್ಲಿ ಹಾಕಿ", "Put empty packets here", "ख़ाली पैकेट यहाँ डालें"]],
+    prices: ["₹24", "₹46", "₹130", "", ""],
+    asks: [[3, "You need milk before an early train tomorrow.", "कल सुबह की ट्रेन से पहले दूध चाहिए।"], [4, "You have finished your buttermilk and are holding the packet.", "छाछ पी ली है और पैकेट हाथ में है।"]],
+    greet: ["ಹೇಳಿ, ಏನು ಬೇಕು?", "Tell me, what would you like?", "बताइए, क्या चाहिए?"],
+    back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಇವತ್ತೂ ಅರ್ಧ ಲೀಟರ್ ಹಾಲಾ?", "You're back! Half a litre of milk again today?", "आप फिर आ गए! आज भी आधा लीटर दूध?"],
+    sells: [["Thick curd, packet", 28], ["Spiced buttermilk, packet", 10], ["Butter, small packet", 60], ["Cow ghee, small packet", 140], ["Mysore pak, quarter kilo", 140]],
+    goals: [["ಅರ್ಧ ಲೀಟರ್ ಹಾಲು ಕೊಡಿ", "Half a litre of milk, please", "आधा लीटर दूध दीजिए"], ["ಮೊಸರು ಇದೆಯಾ?", "Do you have curd?", "दही है?"], ["ಚಿಲ್ಲರೆ ಇಲ್ಲ, ಫೋನ್ ಪೇ ಮಾಡಲಾ?", "I have no change. Can I pay by phone?", "छुट्टे नहीं हैं, फ़ोन से पे करूँ?"]],
+    facts: "Milk comes in half litre and one litre packets, fresh every morning. Curd is in stock. Paying by phone is fine.",
+  },
+  chips: {
+    sign: ["ಹಾಟ್ ಚಿಪ್ಸ್", "Hot chips", "हॉट चिप्स"],
+    words: [["ಆಲೂಗಡ್ಡೆ ಚಿಪ್ಸ್", "Potato chips", "आलू के चिप्स"], ["ಮರಗೆಣಸಿನ ಚಿಪ್ಸ್", "Tapioca chips", "टैपिओका चिप्स"], ["ಹಾಗಲಕಾಯಿ ಚಿಪ್ಸ್", "Bitter gourd chips", "करेले के चिप्स"], ["ಕಾಂಗ್ರೆಸ್ ಕಡಲೆಕಾಯಿ", "Congress peanuts", "कांग्रेस मूंगफली"], ["ನಿಪ್ಪಟ್ಟು", "Nippattu crackers", "निप्पट्टू"], ["ಖಾರ ಬೂಂದಿ", "Savoury boondi", "नमकीन बूंदी"]],
+    board: [["ಬಿಸಿ ಚಿಪ್ಸ್ ಸಂಜೆ ಐದಕ್ಕೆ", "Hot chips at five in the evening", "गरम चिप्स शाम पाँच बजे"], ["ತೆಂಗಿನ ಎಣ್ಣೆಯಲ್ಲಿ ಕರಿದದ್ದು", "Fried in coconut oil", "नारियल तेल में तले हुए"], ["ಮದುವೆ ಆರ್ಡರ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ", "We take wedding orders", "शादी के ऑर्डर लेते हैं"], ["ಕಾಲು ಕೆಜಿಗಿಂತ ಕಡಿಮೆ ಇಲ್ಲ", "Nothing under a quarter kilo", "पाव किलो से कम नहीं"], ["ಎಲ್ಲವೂ ಇಲ್ಲೇ ತಯಾರಿಸಿದ್ದು", "Everything is made here", "सब कुछ यहीं बनता है"]],
+    asks: [[0, "You want them straight from the pan.", "आपको कड़ाही से निकले ताज़ा चिप्स चाहिए।"], [2, "Your cousin is getting married next month.", "अगले महीने आपके भाई की शादी है।"]],
+    greet: ["ಯಾವ ಚಿಪ್ಸ್ ಬೇಕು?", "Which chips would you like?", "कौन से चिप्स चाहिए?"],
+    back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಇವತ್ತೂ ಆಲೂಗಡ್ಡೆ ಚಿಪ್ಸ್ ಕೊಡಲಾ?", "You're back! Potato chips again today?", "आप फिर आ गए! आज भी आलू के चिप्स दूँ?"],
+    sells: [["Potato chips, quarter kilo packet", 100], ["Tapioca chips, quarter kilo packet", 90], ["Bitter gourd chips, quarter kilo packet", 120], ["Congress peanuts, quarter kilo packet", 80], ["Nippattu, quarter kilo packet", 90], ["Savoury boondi, quarter kilo packet", 80]],
+    goals: [["ಕಾಲು ಕೆಜಿ ಆಲೂಗಡ್ಡೆ ಚಿಪ್ಸ್ ಕೊಡಿ", "A quarter kilo of potato chips, please", "पाव किलो आलू के चिप्स दीजिए"], ["ಸ್ವಲ್ಪ ರುಚಿ ನೋಡಬಹುದಾ?", "Can I taste a little?", "थोड़ा चखकर देख सकते हैं?"], ["ಖಾರ ಕಡಿಮೆ ಇರೋದು ಯಾವುದು?", "Which one is less spicy?", "कम तीखा कौन सा है?"]],
+    facts: "Everything is fried here in coconut oil and sold in quarter kilo packets, so half a kilo is two packets. Tasting a little is free. The plain potato chips are salted, not spicy; the peanuts and nippattu are spicy.",
+  },
+  jewellery: {
+    sign: ["ಚಿನ್ನದ ಅಂಗಡಿ", "Jewellery shop", "सोने की दुकान"],
+    words: [["ಚಿನ್ನದ ಸರ", "Gold chain", "सोने की चेन"], ["ಉಂಗುರ", "Ring", "अँगूठी"], ["ಮೂಗುತಿ", "Nose pin", "नथनी"], ["ಬೆಳ್ಳಿ ಕಾಲ್ಗೆಜ್ಜೆ", "Silver anklets", "चाँदी की पायल"], ["ಮುತ್ತಿನ ಓಲೆ", "Pearl earrings", "मोती की बालियाँ"], ["ಬೆಳ್ಳಿ ದೀಪ", "Silver lamp", "चाँदी का दीया"]],
+    board: [["ಇಂದಿನ ಚಿನ್ನದ ದರ ಕೇಳಿ", "Ask for today's gold rate", "आज का सोने का भाव पूछें"], ["ಹಳೆಯ ಚಿನ್ನ ಕೊಳ್ಳುತ್ತೇವೆ", "We buy old gold", "पुराना सोना ख़रीदते हैं"], ["ಇಲ್ಲಿ ಕಿವಿ ಚುಚ್ಚಲಾಗುತ್ತದೆ", "Ear piercing done here", "यहाँ कान छेदे जाते हैं"], ["ಬೆಳ್ಳಿ ವಸ್ತುಗಳು ಮೇಲಿನ ಮಹಡಿಯಲ್ಲಿ", "Silver items are upstairs", "चाँदी का सामान ऊपर की मंज़िल पर"], ["ಬಿಲ್ ತಪ್ಪದೆ ಪಡೆಯಿರಿ", "Always take your bill", "बिल ज़रूर लें"]],
+    asks: [[1, "You want to sell a broken chain you never wear.", "आप एक टूटी चेन बेचना चाहते हैं।"], [2, "Your little niece is getting her first earrings.", "आपकी छोटी भतीजी पहली बार बालियाँ पहनेगी।"]],
+    greet: ["ಬನ್ನಿ, ಏನು ತೋರಿಸಲಿ?", "Come in, what shall I show you?", "आइए, क्या दिखाऊँ?"],
+    back: ["ಮತ್ತೆ ಬಂದ್ರಾ, ಬನ್ನಿ! ಕಾಲ್ಗೆಜ್ಜೆ ಇಷ್ಟ ಆಯ್ತಾ?", "You're back! Did you like the anklets?", "आप फिर आ गए! पायल पसंद आई?"],
+    sells: [["Silver anklets, pair", 3500], ["Silver lamp", 2800], ["Pearl earrings", 1500], ["Nose pin", 2500]],
+    goals: [["ಬೆಳ್ಳಿ ಕಾಲ್ಗೆಜ್ಜೆ ತೋರಿಸಿ", "Show me silver anklets, please", "चाँदी की पायल दिखाइए"], ["ಇದರ ತೂಕ ಎಷ್ಟು?", "How much does this weigh?", "इसका वज़न कितना है?"], ["ಸ್ವಲ್ಪ ಕಡಿಮೆ ಮಾಡಿ", "Bring the price down a little", "थोड़ा कम कीजिए"]],
+    facts: "The silver anklets weigh forty grams. Prices are fixed, but you will take a little off the making charge at billing. Gold prices change every day, so for gold you never say a number; you point to the rate screen on the wall.",
+  },
 };
 
 export const PLACES = { ml, kn };
+export type City = keyof typeof PLACES;
+/** The places on each street, from left to right. Bus, auto and petrol share a yard, so they stay together, and so do fruit and vegetables. */
+export const STREET: Record<City, readonly PlaceId[]> = {
+  ml: ["tea", "bakery", "medical", "fruit", "vegetable", "fancy", "juice", "bus", "auto", "petrol", "bank", "clothes", "shawarma"],
+  kn: ["tea", "thindi", "bakery", "medical", "fruit", "vegetable", "milk", "fancy", "chips", "juice", "bus", "auto", "petrol", "bank", "jewellery", "clothes", "shawarma"],
+};
+export const placeIn = (city: City, id: PlaceId) => PLACES[city][id]!;

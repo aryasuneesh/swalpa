@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { META, PLACES } from "../content/places.ts";
 const url = process.env.API ?? "http://localhost:8787";
 const mode = process.argv[2] ?? "read";
-const only = process.argv[3]?.split(","); // e.g. talk tea,bus
-const jobs = Object.entries(PLACES).flatMap(([city, ps]) => META.filter((m) => !only || only.includes(m.id)).flatMap(({ id }) => mode === "read"
+const only = process.argv[3]?.split(","); // e.g. talk tea,kn/bus
+const jobs = Object.entries(PLACES).flatMap(([city, ps]) => META.filter((m) => ps[m.id] && (!only || only.includes(m.id) || only.includes(`${city}/${m.id}`))).flatMap(({ id }) => mode === "read"
   ? ["sign", "w0", "w1", "w2", "w3", "w4", "w5"].map((word) => ({ city, place: id, word, want: word === "sign" ? ps[id].sign[0] : ps[id].words[word[1]][0] }))
   : ps[id].goals.map((g, i) => ({ city, place: id, text: g[0], want: "g" + i }))));
 const total = jobs.length;

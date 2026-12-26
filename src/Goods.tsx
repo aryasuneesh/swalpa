@@ -70,6 +70,55 @@ export function Good({ form, i }: { form: Meta["form"]; i: number }) {
           <circle cx="22" cy="34" r="11" fill="none" stroke={["#c4281c", "#c79a2c", "#9b2f5c", "#2c6b46", "#5a5f99", "#c0562e"][i % 6]} strokeWidth="4" /><circle cx="22" cy="54" r="3" fill="#c79a2c" />
         </>
       );
+    case "packet": // a clear bag of chips tied at the top
+      return (
+        <>
+          <path d="M14 10h16l-3 8 13 10v32c0 4-3 6-6 6H10c-3 0-6-2-6-6V28l13-10z" fill="#eef4f3" stroke="#c4cfd1" /><path d="M7 32h30v26c0 3-2 5-5 5H12c-3 0-5-2-5-5z" fill={["#f2c84b", "#f0e0b0", "#7f8f3e", "#c98a4a", "#b5652f", "#e0a02e"][i % 6]} />
+          {i < 3 ? <g fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="1.500">{[[14, 39], [27, 38], [20, 46], [31, 49], [13, 53], [25, 57]].map(([x, y]) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx="6" ry="4" transform={`rotate(${x! * 7} ${x} ${y})`} />)}</g>
+            : <g fill="#000" fillOpacity=".17">{[[12, 38], [20, 37], [29, 39], [15, 45], [24, 45], [32, 47], [12, 52], [21, 53], [30, 55], [17, 59]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={i === 4 ? 3.6 : 2.4} />)}</g>}
+          <path d="M15 14h14" stroke="#c4281c" strokeWidth="4" strokeLinecap="round" /><path d="M10 34v22" stroke="#fff" strokeOpacity=".6" strokeWidth="2.500" strokeLinecap="round" />
+        </>
+      );
+    case "velvet": { // each piece on its own dark stand
+      const gold = "#e6b93f", silver = "#dbe3e6";
+      return (
+        <>
+          <path d="M5 8h34l3 54H2z" fill="#5a1a2c" /><path d="M5 8h34l.6 9H4.500z" fill="#74273c" /><rect y="60" width="44" height="6" rx="2" fill="#3f1220" />
+          <g fill="none" stroke={i === 3 || i === 5 ? silver : gold} strokeWidth="3" strokeLinecap="round">
+            {i === 0 && <><path d="M11 16c0 22 6 28 11 28s11-6 11-28" strokeDasharray="1 4" /><circle cx="22" cy="48" r="3" fill={gold} /></>}
+            {i === 1 && <><circle cx="22" cy="42" r="9" /><path d="M18 29l4-5 4 5-4 5z" fill="#e9f3f7" strokeWidth="1.500" /></>}
+            {i === 2 && <><path d="M22 34v14" /><path d="M22 24l3 4 5 1-4 4 1 5-5-3-5 3 1-5-4-4 5-1z" fill="#e9f3f7" strokeWidth="1.500" /></>}
+            {i === 3 && [30, 46].map((y) => <g key={y}><path d={`M9 ${y}c6 8 20 8 26 0`} />{[13, 19, 25, 31].map((x) => <circle key={x} cx={x} cy={y + 7 - Math.abs(x - 22) / 5} r="1.500" fill={silver} strokeWidth="1" />)}</g>)}
+            {i === 4 && [14, 30].map((x) => <g key={x}><path d={`M${x} 26v7`} /><circle cx={x} cy="39" r="4.500" fill="#fbf7ee" strokeWidth="1.500" /></g>)}
+            {i === 5 && <><path d="M12 38c2 7 18 7 20 0z" fill={silver} /><path d="M22 45v8M15 54h14" /><path d="M22 34c-4-5 0-7 0-11 0 4 4 6 0 11z" fill="#f3a33a" stroke="none" /></>}
+          </g>
+        </>
+      );
+    }
+    case "steel": // breakfast on a steel plate, seen from a little above
+      return (
+        <>
+          <ellipse cx="22" cy="50" rx="22" ry="13" fill="#9fabaf" /><ellipse cx="22" cy="47" rx="22" ry="13" fill="#dfe6e8" /><ellipse cx="22" cy="47" rx="17" ry="9" fill="#c6d0d3" />
+          {i === 0 && <><path d="M1 44c8-9 34-13 42-7l-2 7c-9-4-28-1-37 7z" fill="#c9853a" /><path d="M5 43c9-6 25-9 34-6" fill="none" stroke="#f0c987" strokeWidth="2" /></>}
+          {i === 1 && <><ellipse cx="14" cy="45" rx="10" ry="6" fill="#fffdf5" stroke="#d9d4c3" /><ellipse cx="22" cy="40" rx="10" ry="6" fill="#fffdf5" stroke="#d9d4c3" /><circle cx="32" cy="47" r="7" fill="#b5702c" /><circle cx="32" cy="47" r="2" fill="#7d4a1c" /></>}
+          {i === 2 && [48, 44, 40].map((y) => <g key={y}><ellipse cx="22" cy={y} rx="14" ry="6.500" fill="#f0d9a4" stroke="#c9a05a" /><path d={`M14 ${y}h.1M20 ${y - 2}h.1M27 ${y + 1}h.1M31 ${y - 1}h.1`} stroke="#c9a05a" strokeWidth="2.500" strokeLinecap="round" /></g>)}
+          {(i === 3 || i === 4) && <><path d="M9 48c0-18 26-18 26 0-6 5-20 5-26 0z" fill={i === 3 ? "#e2b64a" : "#ee8a2a"} />{[[16, 42], [22, 38], [28, 42], [20, 46], [26, 47]].map(([x, y], n) => <circle key={n} cx={x} cy={y} r="1.800" fill={i === 3 ? ["#4c8a45", "#7d3d1c", "#d2452f"][n % 3] : "#f7dfa8"} />)}</>}
+          {i === 5 && <><circle cx="14" cy="42" r="9" fill="#dd9f45" stroke="#b5702c" /><circle cx="24" cy="38" r="9" fill="#e6ad55" stroke="#b5702c" /><path d="M24 50c0-6 14-6 14 0-3 4-11 4-14 0z" fill="#d9c04a" /></>}
+        </>
+      );
+    case "dairy":
+      return i < 3 ? ( // soft packets that sag a little
+        <>
+          <path d="M5 12c10 3 24 3 34 0 3 16 4 36 1 52-11 3-25 3-36 0-3-16-2-36 1-52z" fill="#fff" stroke="#c4cfd1" /><path d="M4 26h36v18H4z" fill={["#2a6fb8", "#2f8a5b", "#d98a2e"][i]} /><path d="M5 13c10 3 24 3 34 0" fill="none" stroke="#9fb2ba" strokeWidth="3" strokeDasharray="2 2" />
+          <path d="M22 29c5 6 5 11 0 11s-5-5 0-11z" fill="#fff" /><path d="M9 50h26M12 56h20" stroke="#c4cfd1" strokeWidth="3" />
+        </>
+      ) : i === 3 ? (
+        <><path d="M2 40l9-10h31l-7 10z" fill="#fff3b8" /><path d="M2 40h33v22H2z" fill="#f7dc72" /><path d="M35 40l7-10v22l-7 10z" fill="#dcb93f" /><path d="M8 46h21v9H8z" fill="#2a6fb8" /></>
+      ) : i === 4 ? (
+        <><rect x="5" y="20" width="34" height="46" rx="6" fill="#eec04a" /><rect x="8" y="10" width="28" height="12" rx="3" fill="#2f8a5b" /><path d="M5 36h34v16H5z" fill="#fffaf0" /><path d="M22 38c4 5 4 10 0 10s-4-5 0-10z" fill="#d98a2e" /><path d="M11 26v36" stroke="#fff" strokeOpacity=".6" strokeWidth="3" strokeLinecap="round" /></>
+      ) : (
+        <><path d="M3 52h38l-3 12H6z" fill="#c4281c" />{[[6, 40], [18, 40], [30, 40], [12, 28], [24, 28]].map(([x, y]) => <g key={`${x}${y}`}><rect x={x! - 1} y={y} width="11" height="11" rx="1.500" fill="#d99a35" /><path d={`M${x! + 2} ${y! + 4}h.1M${x! + 6} ${y! + 7}h.1`} stroke="#a86a1c" strokeWidth="2" strokeLinecap="round" /></g>)}</>
+      );
     case "plate": // folders and wrapped rolls sit on these shelves
       return (
         <>

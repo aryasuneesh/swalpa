@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import ml from "../content/ml.json";
-import kn from "../content/kn.json";
-import { PLACES, type PlaceId } from "../content/places.ts";
+import { CITIES, CITY_IDS } from "../content/cities.ts";
+import { STREET, placeIn, type City, type PlaceId } from "../content/places.ts";
+import { scriptOf } from "../worker/roman.ts";
 import type { Mood } from "./face.ts";
 import { Hunt } from "./Hunt";
 import { Alphabet, Practice } from "./Learn";
@@ -9,10 +9,8 @@ import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
 import { Aloud, Board, Lesson, Look, ReadSign, Talk, Warm, Won, helloOf, metaOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
 import { clip, file, hush, record, say } from "./voice";
-import { ORDER, type Spot, type Writing } from "./world";
+import type { Spot, Writing } from "./world";
 
-export const CITIES = { ml, kn };
-type City = keyof typeof CITIES;
 type Hint = "en" | "hi";
 type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | "hunt" | TripStep;
 export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past>; found?: Found[] }; // weak: right answers still needed
@@ -25,7 +23,10 @@ const load = (): Profile | null => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; }
 };
 const save = (p: Profile) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode: works until the tab closes */ } };
-const QUESTIONS: Step[] = ["city", "level", "hint"];
+/** Someone who can read Hindi can already read Marathi, so for both the only help offered is in English. */
+const hindiHelps = (city: City) => scriptOf(CITIES[city].sign.text) !== "deva";
+const questionsFor = (city: City): Step[] => (hindiHelps(city) ? ["city", "level", "hint"] : ["city", "level"]);
+const AND = new Intl.ListFormat("en");
 
 export default function App() {
   const [profile, setProfile] = useState<Profile>(() => load() ?? { city: "ml", hint: "en", speaks: true, name: "" });
@@ -33,8 +34,8 @@ export default function App() {
   const [built, setBuilt] = useState(0);
   const [served, setServed] = useState(false);
   const [mood, setMood] = useState<Mood>("calm");
-  const [visit, setVisit] = useState<Visit>(() => newVisit("tea", profile.city, new Set()));
-  const [here, setHere] = useState<PlaceId>("tea"); // where you are standing on the street
+  const [visit, setVisit] = useState<Visit>(() => newVisit(STREET[profile.city][0]!, profile.city, new Set()));
+  const [here, setHere] = useState<PlaceId>(STREET[profile.city][0]!); // where you are standing on the street
   const [redraw, setRedraw] = useState(0);
   const [plain, setPlain] = useState(false); // this device can't draw the street
   const stageBox = useRef<HTMLDivElement>(null);
@@ -87,16 +88,16 @@ export default function App() {
   const making = step === "letters" || step === "build";
   const done = built === c.letters.length;
   const partial = c.letters.slice(0, built).map((l) => l.glyph).join("");
-  const q = QUESTIONS.indexOf(step);
+  const questions = questionsFor(profile.city), q = questions.indexOf(step);
   const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "talk", "won"].includes(step);
   const closeUp = ["look", "aloud", "board"].includes(step) || (step === "hunt" && !!stage);
   const lesson = ["warm", "practice", "learn", "more"].includes(step); // letters are painted on the shop's own board
   const spot: Spot = lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
-  const place = away ? visit.place : spot === "street" || step === "practice" ? here : "tea";
-  const board = PLACES[profile.city][place].sign;
+  const place = away ? visit.place : spot === "street" || step === "practice" ? here : STREET[profile.city][0]!; // the opening demo is the first place on the street
+  const board = placeIn(profile.city, place).sign;
   const sign = lesson ? { en: "", ...writing } : making ? { text: partial, en: done ? undefined : "", lit: done } : spot === "sign" ? { en: "" } : {}; // no English while you are reading
   useEffect(() => { // keep the place you are walking to in view, but never slide the names away under the mouse
-    const box = strip.current, card = box?.children[ORDER.indexOf(here)] as HTMLElement | undefined;
+    const box = strip.current, card = box?.children[STREET[profile.city].indexOf(here)] as HTMLElement | undefined;
     if (box && card && !box.matches(":hover")) box.scrollTo({ left: card.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [here, step]);
   const finish = (said: number[]) => {
@@ -124,19 +125,19 @@ export default function App() {
           {step === "home" && (
             <>
               <h1 tabIndex={-1}>You speak it. Now learn to read it.</h1>
-              <p className="lead">Shop signs, bus boards, price lists. Practise the ones you meet every day in Kochi and Bengaluru.</p>
+              <p className="lead">Shop signs, bus boards, price lists. Practise the ones you meet every day in {AND.format(CITY_IDS.map((id) => CITIES[id].city))}.</p>
               <button className="main" onClick={() => go("city")}>Read your first sign</button>
               <p className="small">Takes about two minutes. No account needed.</p>
             </>
           )}
 
-          {q >= 0 && <p className="count">Question {q + 1} of 3</p>}
+          {q >= 0 && <p className="count">Question {q + 1} of {questions.length}</p>}
           {step === "city" && (
-            <Choice title="Which city are you in?" value={profile.city} pick={(city) => set({ city })} next={() => go("level")}
-              options={[["ml", "Kochi", "Malayalam"], ["kn", "Bengaluru", "Kannada"]]} />
+            <Choice title="Which city are you in?" value={profile.city} pick={(city) => { set({ city, ...(hindiHelps(city) ? {} : { hint: "en" }) }); setHere(STREET[city][0]!); }} next={() => go("level")}
+              options={CITY_IDS.map((id) => [id, CITIES[id].city, CITIES[id].language])} />
           )}
           {step === "level" && (
-            <Choice title={`How much ${c.language} do you know?`} value={profile.speaks ? "some" : "none"} pick={(v) => set({ speaks: v === "some" })} next={() => go("hint")}
+            <Choice title={`How much ${c.language} do you know?`} value={profile.speaks ? "some" : "none"} pick={(v) => set({ speaks: v === "some" })} next={() => go(hindiHelps(profile.city) ? "hint" : "letters")}
               options={[["some", "I speak or follow it, but can't read it", "Script comes first, with hints one tap away"], ["none", "I'm new to it", "We will also show how every line sounds"]]} />
           )}
           {step === "hint" && (
@@ -181,9 +182,9 @@ export default function App() {
                 <button className="quiet" onClick={() => go("hunt")}>Read a real sign</button>
               </div>
               <ul className="shops" ref={strip} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
-                {ORDER.map(metaOf).map((m) => {
+                {STREET[profile.city].map(metaOf).map((m) => {
                   const id = `${profile.city}:${m.id}`, seen = profile.done?.includes(id), n = profile.past?.[id]?.visits ?? 1;
-                  return <li key={m.id}><button className={m.id === here ? "at" : ""} aria-current={m.id === here || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && setHere(m.id)} onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHere(m.id)} onClick={() => enter(m.id)}><b lang={profile.city}>{PLACES[profile.city][m.id].sign[0]}</b><small>{m.en}{seen && <span className="seen"> {n > 1 ? `${n} visits` : "Visited"}</span>}</small></button></li>;
+                  return <li key={m.id}><button className={m.id === here ? "at" : ""} aria-current={m.id === here || undefined} onPointerEnter={(e) => e.pointerType === "mouse" && setHere(m.id)} onFocus={(e) => e.currentTarget.matches(":focus-visible") && setHere(m.id)} onClick={() => enter(m.id)}><b lang={profile.city}>{placeIn(profile.city, m.id).sign[0]}</b><small>{m.en}{seen && <span className="seen"> {n > 1 ? `${n} visits` : "Visited"}</span>}</small></button></li>;
                 })}
               </ul>
             </>

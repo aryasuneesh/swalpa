@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { PLACES, type PlaceId } from "../content/places.ts";
+import { STREET, placeIn, type City, type PlaceId } from "../content/places.ts";
+import { scriptOf, type Script } from "../worker/roman.ts";
 import { AutoFront, BusCabin, BusRail, BusSide, Car, Cart, CoffeeFilter, CoffeeTumbler, Counter, Kettle, PayStand, Person, Pump, PumpOffice, TeaGlass, faceOf, lookOf } from "./Art";
 import { drawFace, feel, newFace, type Face, type Mood } from "./face.ts";
 import { Good } from "./Goods";
-import type { City } from "./letters.ts";
 import { SHOPS } from "./Shops";
 
 // The street, drawn with WebGL. Units match the shop drawings: 800 per shopfront, y grows downwards,
@@ -29,9 +29,14 @@ type Look = { wall: string; top: number; roof: "tile" | "flat" | "balcony"; trim
 type Shop = { id: PlaceId; x: number; mid: number; face: Face; canvas: HTMLCanvasElement; faceTex: WebGLTexture; served: boolean; repaint: (w: Writing, ink?: number) => void };
 type Pen = CanvasRenderingContext2D;
 
-export const ORDER: PlaceId[] = ["tea", "bakery", "medical", "fruit", "vegetable", "fancy", "juice", "bus", "auto", "petrol", "bank", "clothes", "shawarma"];
+// What gives each city its own streets. Fruit and vegetables stand under one market board, side by side.
+const LOCAL: Record<City, { market: string; auto: string; bus: [body: string, band: string, floor: string]; tiles: boolean }> = {
+  ml: { market: "ചന്ത", auto: "#2a3033", bus: ["#bd3a2c", "#f2dfa9", "#a83224"], tiles: true },
+  kn: { market: "ಮಾರುಕಟ್ಟೆ", auto: "#3d8a4c", bus: ["#3b7cae", "#eef3f5", "#326c98"], tiles: false },
+};
+const FONT: Record<Script, string> = { deva: "Devanagari", beng: "Bangla", guru: "Gurmukhi", gujr: "Gujarati", orya: "Odia", taml: "Tamil", telu: "Telugu", knda: "Kannada", mlym: "Malayalam" };
 // Tea in Kochi and fruit and vegetables everywhere are sold outdoors, under a tarpaulin.
-const LOOKS: Record<City, Record<PlaceId, Look>> = {
+const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
   ml: {
     tea: { open: ["#2f6fa3", "#3b7fb5"] }, bakery: { wall: "#e3b98f", top: -250, roof: "flat", trim: "#8c5a3c" }, medical: { wall: "#f1efe6", top: -300, roof: "flat", trim: "#1f7a4d" },
     fruit: { open: ["#d97a35", "#e38a44"] }, vegetable: { open: ["#2f7f74", "#3a9085"] }, fancy: { wall: "#e2a9a4", top: -400, roof: "balcony", trim: "#8a4a6b" }, juice: { wall: "#ecd98f", top: -340, roof: "flat", trim: "#4f8a5b" },
@@ -42,10 +47,11 @@ const LOOKS: Record<City, Record<PlaceId, Look>> = {
     tea: { wall: "#d8c9a8", top: -280, roof: "flat", trim: "#6d5a52" }, bakery: { wall: "#c9b6cf", top: -400, roof: "balcony", trim: "#7a4f6b" }, medical: { wall: "#cfe0d6", top: -350, roof: "flat", trim: "#1f7a4d" },
     fruit: { open: ["#3a6ea5", "#4a80b8"] }, vegetable: { open: ["#c9a227", "#d8b545"] }, fancy: { wall: "#e8c79a", top: -330, roof: "flat", trim: "#8a4a6b" }, juice: { wall: "#b9d3a5", top: -420, roof: "balcony", trim: "#3f6f4a" },
     bus: { yard: true }, auto: { yard: true }, petrol: { yard: true },
+    thindi: { wall: "#f0e2bd", top: -340, roof: "flat", trim: "#8a2f1d" }, milk: { wall: "#dbe8ef", top: -260, roof: "flat", trim: "#2a5fa5" }, chips: { wall: "#f0c987", top: -300, roof: "flat", trim: "#b5452a" }, jewellery: { wall: "#ead9d2", top: -430, roof: "balcony", trim: "#6b1f33" },
     bank: { wall: "#dfe3e4", top: -460, roof: "flat", trim: "#1f4e79" }, clothes: { wall: "#e6b7a2", top: -380, roof: "balcony", trim: "#24425e" }, shawarma: { wall: "#d5d0c0", top: -290, roof: "flat", trim: "#7a3a2e" },
   },
 };
-const MARKET_SIGN = { ml: "ചന്ത", kn: "ಮಾರುಕಟ್ಟೆ" };
+const PLAIN: Look = { wall: "#e0d3b8", top: -320, roof: "flat", trim: "#6d5a52" };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -104,7 +110,8 @@ type Hooks = { moved: (place: PlaceId) => void; entered: (place: PlaceId) => voi
 export async function createWorld(canvas: HTMLCanvasElement, city: City, first: PlaceId, hooks: Hooks) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false })!;
   if (!gl) throw new Error("no WebGL");
-  const ml = city === "ml", font = ml ? '"Anek Malayalam Variable","Alte Haas",sans-serif' : '"Anek Kannada Variable","Alte Haas",sans-serif';
+  const ORDER = STREET[city], local = LOCAL[city], ml = local.tiles, lookAt = (id: PlaceId) => LOOKS[city][id] ?? PLAIN;
+  const script = `"Anek ${FONT[scriptOf(placeIn(city, ORDER[0]!).sign[0])!]} Variable"`, font = `${script},"Alte Haas",sans-serif`;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const Q = Math.min(innerWidth, innerHeight) < 600 ? 0.72 : 1; // phones get smaller pictures
   const off = new AbortController(), on = { signal: off.signal };
@@ -158,7 +165,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   const post = (tex: WebGLTexture, x: number, y: number, w: number, h: number, z: number, o: Extra = {}): Quad => ({ u: 1, v: 1, light: 1, ...o, tex, post: { x, y, w, h, z } });
 
   /* ---------- pictures that everything shares ---------- */
-  const auto = ml ? "#20292c" : "#3d8a4c";
+  const auto = local.auto;
   const T = {
     ledge: solid("#d9d4c5"), under: solid("#8f8b80"), metal: solid("#59686e"), pole: solid("#7a5c40"), tube: solid("#fffff4"),
     pave: paint(200, 190, 1.6, (g) => { box(g, "#b9b6ab", 0, 0, 200, 190); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) box(g, (i * 3 + j) % 3 ? "#c4c1b5" : "#bcb8ab", i * 50 + 2, j * 47.5 + 2, 46, 43.5); }, { repeat: true }),
@@ -211,8 +218,9 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   // Two surfaces in exactly the same place flicker, so floors sit 1 above the ground and yards get extra room.
   const at = {} as Record<PlaceId, number>;
   let X = 0, LANE = 0;
-  for (const id of ORDER) { if (id === "bus") X += 120; at[id] = X; X += 800; if (id === "bus" || id === "auto") X += 380; if (id === "medical") { LANE = X; X += 360; } }
-  const END = X, YARD = at.bus - 120, YARD_END = at.bank;
+  const yards = ORDER.filter((id) => "yard" in lookAt(id)), laneAfter = ORDER.includes("medical") ? "medical" : ORDER[1];
+  for (const id of ORDER) { if (id === yards[0]) X += 120; at[id] = X; X += 800; if (yards.slice(0, -1).includes(id)) X += 380; if (id === laneAfter) { LANE = X; X += 360; } }
+  const END = X, YARD = yards.length ? at[yards[0]!] - 120 : 0, YARD_END = yards.length ? at[yards.at(-1)!] + 800 : 0;
   const street: Quad[] = [], blocks: Block[] = [], shops: Shop[] = [];
   const W0 = -4200, W1 = END + 4200, span = W1 - W0;
   street.push(flat(T.road, W0, span, ROAD, -1700, KERB, { u: span / 600 }), flat(T.pave, W0, span, PAVE, KERB, 0, { u: span / 200 }), face(T.kerb, W0, PAVE, span, ROAD - PAVE, KERB, { u: span / 160 }));
@@ -220,11 +228,13 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   street.push(flat(T.pave, LANE, 360, PAVE - 1, 0, 1010, { u: 2, v: 5, light: 0.96 }), face(T.lane, LANE - 70, -274, 500, 900, 1000));
   const ground = (tex: WebGLTexture, x: number, w: number) => street.push(flat(tex, x - 900, w + 1800, PAVE, 701, 1500, { u: (w + 1800) / 400, v: 2 }), flat(tex, x, w, PAVE, 0, 701, { u: w / 400, v: 1.75 }));
   const wall = (x: number, w: number) => street.push(face(T.garden, x, PAVE - 900, w, 900, 1300, { u: w / 2600 }));
-  if (ml) { ground(T.earth, 0, 800); wall(-900, 2600); }
+  if ("open" in lookAt(ORDER[0]!)) { ground(T.earth, 0, 800); wall(-900, 2600); }
   // Buses, autos and cars pull off the road here, over a ramp.
+  if (yards.length) {
   ground(T.tarmac, YARD, YARD_END - YARD);
   for (let x = YARD - 900; x < YARD_END + 900; x += 1500) wall(x, 1500);
   street.push(flat(T.tarmac, YARD, YARD_END - YARD, PAVE - 1, KERB, 0, { u: 6, v: 0.5 }), quad(T.tarmac, [[YARD, PAVE - 1, KERB], [YARD_END, PAVE - 1, KERB], [YARD_END, ROAD - 1, KERB - 150], [YARD, ROAD - 1, KERB - 150]], { u: 6, v: 0.4, light: 0.95 }));
+  }
 
   function facade({ wall, top, roof, trim }: Extract<Look, { wall: string }>, open: boolean) {
     return paint(800, PAVE - top, 1.25, (g) => {
@@ -256,15 +266,15 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   /* ---------- one place ---------- */
   const FACE = [350, 326, 100, 80] as const; // the part of a head that moves
   async function build(id: PlaceId) {
-    const x = at[id], look = LOOKS[city][id], art = SHOPS[id], colours = lookOf(id, ml), words = PLACES[city][id].sign, k = Q;
+    const x = at[id], look = lookAt(id), art = SHOPS[id], colours = lookOf(id, ml), words = placeIn(city, id).sign, k = Q;
     const draw = (node: ReactNode, frame: number[], scale: number) => image(node, frame, scale * k, colours);
     const stall = "open" in look ? look.open : null, yard = "yard" in look;
     const inside = await draw(id === "bus" ? <BusCabin /> : id === "petrol" ? <PumpOffice /> : art?.inside ?? <><path d="M130 338h166M504 338h166M130 430h166M504 430h166" stroke="#6b5442" strokeWidth="8" />{[268, 360].map((y, r) => [142, 196, 250, 506, 560, 614].map((gx, i) => <g key={gx + y} transform={`translate(${gx} ${y})`}><Good form="jar" i={(i + r * 2) % 6} /></g>))}</>, [130, 238, 540, 272], 2);
     const front = id === "auto" ? null : upload(await draw(
       id === "bus" ? <BusRail /> : id === "petrol" ? <Car />
-        : <>{art ? art.front : ml ? <Cart /> : <Counter />}{!art && (ml ? <Kettle /> : <CoffeeFilter />)}{id !== "bank" && <PayStand />}</>, [80, 380, 640, 256], 2.4));
+        : <>{art ? art.front : stall ? <Cart /> : <Counter />}{!art && (stall ? <Kettle /> : <CoffeeFilter />)}{id !== "bank" && <PayStand />}</>, [80, 380, 640, 256], 2.4));
     const person = upload(await draw(<Person place={id} live />, [296, 260, 208, 264], 3.6));
-    const served = art ? art.served : yard ? null : ml ? <TeaGlass /> : <CoffeeTumbler />;
+    const served = art ? art.served : yard ? null : stall ? <TeaGlass /> : <CoffeeTumbler />;
     const order = served && upload(await draw(served, [420, 400, 160, 124], 2.4));
     const sides = art?.side ? [upload(await draw(art.side, [0, 230, 110, 410], 1.6)), upload(await draw(art.side, [690, 230, 110, 410], 1.6))] : [];
 
@@ -288,7 +298,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     });
     const sign = upload(board({ text: words[0], en: words[1].toUpperCase() }));
     shop.repaint = (w, ink) => { gl.bindTexture(gl.TEXTURE_2D, sign); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, board(w, ink)); gl.generateMipmap(gl.TEXTURE_2D); };
-    const flag = paint(130, 116, 2.4, (g) => { box(g, colours.letter, 0, 0, 130, 116); box(g, colours.board, 5, 5, 120, 106); lettering(g, font, words[0], 14, 28, 102, 60, colours.letter); });
+    const flag = paint(130, 116, 2.4, (g) => { box(g, colours.letter, 0, 0, 130, 116); box(g, colours.board, 5, 5, 120, 106); const rows = words[0].split(" "), h = rows.length > 1 ? 88 / rows.length : 60; rows.forEach((r, i) => lettering(g, font, r, 16, rows.length > 1 ? 14 + i * h + 4 : 28, 98, rows.length > 1 ? h - 8 : 60, colours.letter)); });
 
     const personAt = (z: number) => q.push({ ...face(person, x + 296, 260, 208, 264, z, I), sway: shop }, { ...face(faceTex, x + FACE[0], FACE[1], FACE[2], FACE[3], z - 1, I), sway: shop });
     const counterAt = (z: number, top?: string) => {
@@ -296,7 +306,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       q.push(flat(T.shadow, x + 60, 680, PAVE - 2, z - 60, z + 60, I)); if (front) q.push(face(front, x + 80, 380, 640, 256, z, I));
       if (order) q.push(face(order, x + 420, 400, 160, 124, z - 1, { ...I, when: () => shop.served }));
     };
-    const top = { fruit: "#8a6239", vegetable: "#b98a55" }[id as string] ?? "#dfe5e6";
+    const top = { fruit: "#8a6239", vegetable: "#b98a55", jewellery: "#7a2b3f" }[id as string] ?? "#dfe5e6";
     const poles = (z = -14) => [112, 688].map((d) => post(T.pole, x + d, 40, 15, PAVE - 40, z));
 
     if (stall) {
@@ -307,16 +317,16 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
         quad(cloth, [[x + 40, 236, 760], [x + 760, 236, 760], [x + 760, 214, -24], [x + 40, 214, -24]], { light: 0.96 }), face(hem, x + 40, 236, 720, 34, 760), post(T.bulb, x + 400, 216, 22, 50, 420));
       personAt(610); counterAt(499, top); q.push(...poles());
     } else if (id === "bus") {
-      const body = ml ? "#bd3a2c" : "#3b7cae", skin = solid(body), cabin = "#e6e2d2";
+      const [body, band, deck] = local.bus, skin = solid(body), cabin = "#e6e2d2";
       const back = paint(860, 336, 1.7, (g) => { box(g, cabin, 0, 0, 860, 336); g.drawImage(inside, 160, 0, 540, 272); for (const dx of [-540, 540]) g.drawImage(inside, 160 + dx, 0, 540, 272); box(g, "#0002", 0, 272, 860, 64); });
       const floor = paint(200, 200, 1, (g) => { box(g, "#7b858a", 0, 0, 200, 200); g.strokeStyle = "#6a7478"; g.lineWidth = 3; for (let i = 10; i < 200; i += 20) line(g, 0, i, 200, i); }, { repeat: true });
-      const nose = paint(700, 370, 1, (g) => { box(g, body, 0, 0, 700, 336); box(g, "#1c2224", 90, 14, 520, 60); lettering(g, font, PLACES[city].bus.words[0]![0], 110, 24, 480, 40, "#ffbe3d"); shade(g, 60, 90, 580, 130, [[0, "#a9c6cf"], [1, "#7f9fab"]]); box(g, body, 344, 90, 12, 130); box(g, ml ? "#f2dfa9" : "#eef3f5", 0, 236, 700, 30); g.fillStyle = "#fff6d8"; dot(g, 80, 296, 20); dot(g, 620, 296, 20); box(g, "#23292b", 40, 330, 90, 40); box(g, "#23292b", 570, 330, 90, 40); });
+      const nose = paint(700, 370, 1, (g) => { box(g, body, 0, 0, 700, 336); box(g, "#1c2224", 90, 14, 520, 60); lettering(g, font, placeIn(city, "bus").words[0]![0], 110, 24, 480, 40, "#ffbe3d"); shade(g, 60, 90, 580, 130, [[0, "#a9c6cf"], [1, "#7f9fab"]]); box(g, body, 344, 90, 12, 130); box(g, band, 0, 236, 700, 30); g.fillStyle = "#fff6d8"; dot(g, 80, 296, 20); dot(g, 620, 296, 20); box(g, "#23292b", 40, 330, 90, 40); box(g, "#23292b", 570, 330, 90, 40); });
       q.push(flat(T.shadow, x - 90, 1000, PAVE - 2, -20, 860), flat(floor, x - 20, 860, 596, 62, 760, { u: 4, v: 3 }), flat(solid("#f1eee2"), x - 20, 860, 252, 62, 760, { light: 0.94 }), face(back, x - 20, 250, 860, 336, 758));
       personAt(610); counterAt(520);
-      q.push(flat(solid(ml ? "#a83224" : "#326c98"), x - 20, 860, 250, 60, 760), wing(solid(cabin), x - 18, 252, 344, 64, 758, { light: 0.9 }), wing(solid(cabin), x + 838, 252, 344, 64, 758, { light: 0.9 }), wing(skin, x - 20, 250, 336, 60, 760, { light: 0.82 }), wing(nose, x + 840, 250, 370, 60, 760, { light: 0.94 }),
-        face(upload(await draw(<BusSide ml={ml} />, [-22, 246, 864, 392], 1.8)), x - 22, 246, 864, 392, 60), ...poles());
+      q.push(flat(solid(deck), x - 20, 860, 250, 60, 760), wing(solid(cabin), x - 18, 252, 344, 64, 758, { light: 0.9 }), wing(solid(cabin), x + 838, 252, 344, 64, 758, { light: 0.9 }), wing(skin, x - 20, 250, 336, 60, 760, { light: 0.82 }), wing(nose, x + 840, 250, 370, 60, 760, { light: 0.94 }),
+        face(upload(await draw(<BusSide body={body} band={band} />, [-22, 246, 864, 392], 1.8)), x - 22, 246, 864, 392, 60), ...poles());
     } else if (id === "auto") {
-      const open = upload(await draw(<AutoFront ml={ml} open />, [170, 240, 460, 396], 2.2)), shut = upload(await draw(<AutoFront ml={ml} />, [170, 240, 460, 396], 1.6)), hood = solid("#d9aa22"), back = solid("#3a3330");
+      const open = upload(await draw(<AutoFront body={local.auto} open />, [170, 240, 460, 396], 2.2)), shut = upload(await draw(<AutoFront body={local.auto} />, [170, 240, 460, 396], 1.6)), hood = solid("#d9aa22"), back = solid("#3a3330");
       for (const [dx, z, tex] of [[-430, 640, shut], [430, 700, shut], [0, 440, open]] as const) {
         const l = x + dx + 214, far = z + 420;
         q.push(flat(T.shadow, l - 50, 472, PAVE - 2, z - 40, far + 60), face(back, l, 262, 372, 340, far), wing(hood, l, 276, 230, z, far, { light: 0.84 }), wing(hood, l + 372, 276, 230, z, far, { light: 0.9 }), flat(hood, l + 20, 332, 250, z, far, { light: 0.97 }));
@@ -347,7 +357,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       q.push(face(T.metal, x + 728, 66, 6, 6, -40), { tex: flag, flag: { x: x + 731, y: 70, h: 116, from: -166, to: -36 }, u: 1, v: 1, light: 1 });
     }
     q.push(flat(T.metal, x + 126, 548, 226, -30, 0, { light: 0.7 }), wing(T.metal, x + 126, 54, 172, -30, 0, { light: 0.9 }), wing(T.metal, x + 674, 54, 172, -30, 0, { light: 0.9 }), face(sign, x + 126, 54, 548, 172, -30));
-    if (id === "tea") q.push(flat(T.shadow, x - 10, 150, PAVE - 1, -100, 0), face(T.stool, x + 14, PAVE - 92, 96, 92, -50), flat(T.shadow, x + 690, 130, PAVE - 1, ml ? 90 : -100, ml ? 200 : 0), ...(ml ? [face(T.stool, x + 700, PAVE - 92, 96, 92, 150), face(T.stool, x + 4, PAVE - 92, 96, 92, 210)] : [face(T.stool, x + 700, PAVE - 92, 96, 92, -50)]));
+    if (id === "tea") q.push(flat(T.shadow, x - 10, 150, PAVE - 1, -100, 0), face(T.stool, x + 14, PAVE - 92, 96, 92, -50), flat(T.shadow, x + 690, 130, PAVE - 1, stall ? 90 : -100, stall ? 200 : 0), ...(stall ? [face(T.stool, x + 700, PAVE - 92, 96, 92, 150), face(T.stool, x + 4, PAVE - 92, 96, 92, 210)] : [face(T.stool, x + 700, PAVE - 92, 96, 92, -50)]));
     sides.forEach((tex, i) => q.push(flat(T.shadow, x + (i ? 686 : -6), 120, PAVE - 2, -86, -20), face(tex, x + (i ? 690 : 0), 230, 110, 400, -52)));
     blocks.push({ mid: shop.mid, quads: q });
     shops.push(shop); shops.sort((a, b) => a.x - b.x);
@@ -361,7 +371,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     street.push(
       face(paint(2700, 1000, 0.75, (g) => { leafy(g, 2700, 520, 38, 100); for (let i = 0; i < 9; i++) stall(g, people[(i + 1) % 6]!, 30 + i * 298, 1000, 0.78, i + 1); }), x - 500, PAVE - 1000, 2700, 1000, 1480),
       face(paint(1840, 480, 1, (g) => { stall(g, people[0]!, 30, 480, 1, 0); stall(g, people[3]!, 714, 480, 1, 3); stall(g, people[5]!, 1440, 480, 1, 5); }), x - 100, PAVE - 480, 1840, 480, 1010));
-    const banner = paint(660, 150, 2, (g) => { box(g, "#1f6b52", 0, 0, 660, 150); g.strokeStyle = "#f3cf7a"; g.lineWidth = 4; g.strokeRect(8, 8, 644, 134); lettering(g, font, MARKET_SIGN[city], 60, 26, 540, 64, "#fff6dd"); g.font = '700 22px "Alte Haas"'; g.letterSpacing = "1.5px"; g.fillText("MARKET", 330, 126); });
+    const banner = paint(660, 150, 2, (g) => { box(g, "#1f6b52", 0, 0, 660, 150); g.strokeStyle = "#f3cf7a"; g.lineWidth = 4; g.strokeRect(8, 8, 644, 134); lettering(g, font, local.market, 60, 26, 540, 64, "#fff6dd"); g.font = '700 22px "Alte Haas"'; g.letterSpacing = "1.5px"; g.fillText("MARKET", 330, 126); });
     blocks.push({ mid: x + 801, quads: [...[-778, 778].map((d) => post(T.pole, x + 800 + d, -190, 17, PAVE + 190, 26)), face(T.metal, x + 22, -174, 1556, 4, 24), face(banner, x + 470, -180, 660, 150, 20)] });
   }
 
@@ -369,7 +379,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     ([["#d8cfae", -300, "flat", "#6d8f9a"], ["#c5b3c9", -360, ml ? "tile" : "balcony", "#7a5a86"], ["#e6d5b8", -270, "flat", "#9a6a4a"], ["#b7cfae", -380, "balcony", "#5b7f5a"]] as const).forEach(([wall, top, roof, trim], i) => {
       for (const x of i < 2 ? [-800 * (i + 1), -800 * (i + 3)] : [END + 800 * (i - 2), END + 800 * i]) blocks.push({ mid: x + 400, quads: building(x, { wall, top, roof, trim }, false) });
     });
-    const poles = [-1600, -800, 0, 1600, at.vegetable, at.juice, YARD, at.auto, YARD_END, at.shawarma, END + 800, END + 1600];
+    const poles = [-1600, -800, ...[...ORDER.filter((id, i) => i % 2 === 0 && id !== "bus").map((id) => at[id]), ...(yards.length ? [YARD] : [])].sort((a, b) => a - b), END + 800, END + 1600];
     poles.forEach((x, i) => {
       const before = poles[i - 1];
       if (before !== undefined) blocks.push({ mid: (x + before) / 2, near: true, quads: [-150, -170].map((z) => face(T.wire, before, -300, x - before, 70, z)) });
@@ -514,7 +524,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   canvas.addEventListener("webglcontextlost", () => { if (alive) hooks.lost(); }, on); // phones drop the drawing when a tab sleeps
 
   /* ---------- start: nearest places first, the rest while you are already looking ---------- */
-  await Promise.all(['800 26px "Cooper"', '700 24px "Alte Haas"', `650 90px ${ml ? '"Anek Malayalam Variable"' : '"Anek Kannada Variable"'}`].map((f, i) => document.fonts.load(f, i < 2 ? "Aa" : PLACES[city].tea.sign[0])));
+  await Promise.all(['800 26px "Cooper"', '700 24px "Alte Haas"', `650 90px ${script}`].map((f, i) => document.fonts.load(f, i < 2 ? "Aa" : placeIn(city, ORDER[0]!).sign[0])));
   let last = 0, frames = 0, since = 0, slow = 0;
   const frame = (t: number) => {
     if (!alive) return;
@@ -550,7 +560,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     nearest: () => ORDER.reduce((b, id) => (Math.abs(at[id] + 400 - cam.x) < Math.abs(at[b] + 400 - cam.x) ? id : b)),
     /** Repaint a board: part of a word while it is being learned, or without its English. */
     paint: (id: PlaceId, w: Partial<Writing> = {}) => {
-      const usual = { text: PLACES[city][id].sign[0], en: PLACES[city][id].sign[1].toUpperCase() }, old = signs.get(id) ?? usual, want = { ...usual, ...w };
+      const usual = { text: placeIn(city, id).sign[0], en: placeIn(city, id).sign[1].toUpperCase() }, old = signs.get(id) ?? usual, want = { ...usual, ...w };
       if (JSON.stringify(old) === JSON.stringify(want)) return;
       signs.set(id, want); const s = shops.find((v) => v.id === id); if (!s) return;
       const fades = !calm && spot === "board" && want.text !== old.text && !want.whole; // a new letter fades in; the board itself never leaves

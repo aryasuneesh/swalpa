@@ -8,7 +8,7 @@ import { Alphabet, Practice } from "./Learn";
 import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
 import { Aloud, Board, Lesson, Look, Menu, Practise, ReadSign, Talk, Warm, Won, helloOf, metaOf, nameOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
-import { clip, file, hush, record, say } from "./voice";
+import { finished, clip, file, hush, record, say } from "./voice";
 import type { Spot, Writing } from "./world";
 
 type Hint = "en" | "hi";
@@ -146,7 +146,7 @@ export default function App() {
           )}
 
           {step === "letters" && <Letters key={profile.city} city={profile.city} hint={profile.hint} next={() => go("build")} />}
-          {step === "build" && <Build key={profile.city} city={profile.city} hint={profile.hint} built={built} setBuilt={setBuilt} next={() => { go("order"); setTimeout(speak, 900, "greeting"); }} />}
+          {step === "build" && <Build key={profile.city} city={profile.city} hint={profile.hint} built={built} setBuilt={setBuilt} next={() => { go("order"); finished(900).then((ok) => { if (ok) speak("greeting"); }); }} />}
 
           {step === "order" && (
             <Order city={profile.city} profile={profile} served={served}
@@ -273,7 +273,7 @@ function Build({ city, hint, built, setBuilt, next }: { city: City; hint: Hint; 
                   setMissed(null);
                   setWrong("");
                   setBuilt(built + 1);
-                  if (built + 1 === c.letters.length) setTimeout(() => clip(city, "sign"), 700);
+                  if (built + 1 === c.letters.length) finished(300).then((ok) => { if (ok) clip(city, "sign"); });
                 }}>{l.glyph}</button>
             );
           })}
@@ -301,8 +301,6 @@ export function Caption({ line, profile, who, reading }: { line: Line; profile: 
 function Order({ city, profile, served, say, reply, again, next }: { city: City; profile: Profile; served: boolean; say: (id: string) => Promise<void>; reply: () => void; again: () => void; next: () => void }) {
   const c = CITIES[city];
   const [chosen, setChosen] = useState("");
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <>
       <h1 tabIndex={-1}>{served ? "That worked." : "What will you say?"}</h1>
@@ -310,7 +308,7 @@ function Order({ city, profile, served, say, reply, again, next }: { city: City;
       {served ? <button className="main" onClick={next}>Continue</button> : (
         <div className="phrases">
           {c.phrases.map((p) => (
-            <button key={p.id} disabled={!!chosen} className={chosen === p.id ? "chosen" : ""} onClick={() => { setChosen(p.id); say(p.id); timer.current = window.setTimeout(() => { if (p.id === "one") reply(); else setChosen(""); }, 1900); }}>
+            <button key={p.id} disabled={!!chosen} className={chosen === p.id ? "chosen" : ""} onClick={async () => { setChosen(p.id); say(p.id); if ((await finished(500, 1200)) && p.id === "one") reply(); else setChosen(""); }}>
               <Caption line={p} profile={profile} />
             </button>
           ))}

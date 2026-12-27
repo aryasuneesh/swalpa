@@ -1,15 +1,29 @@
 const player = new Audio();
 let speaking = ""; // the clip that belongs to the person in front of you, not to the teacher
+let sounds = 0; // goes up with every new sound and every hush, so a wait can tell it was overtaken
+let played = Promise.resolve();
 const start = (src: string) => {
+  sounds++;
   player.src = src;
-  return player.play().catch(() => {}); // blocked or muted: captions carry the meaning
+  return (played = new Promise<void>((ok) => {
+    player.onended = player.onerror = () => ok();
+    setTimeout(ok, 10_000); // a stalled download must not hold anyone up
+    player.play().catch(() => ok()); // blocked: captions carry the meaning
+  }));
 };
+const sleep = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+/** Waits for the sound playing now to end, then a breath. False if another sound or screen took over meanwhile. */
+export async function finished(breath = 500, least = 0) {
+  const mine = sounds;
+  await Promise.all([played.then(() => sleep(breath)), sleep(least)]);
+  return mine === sounds;
+}
 export const play = (src: string) => { speaking = ""; return start(src); };
 /** Same, but the person behind the counter is the one talking, so their mouth moves. */
 export const say = (src: string) => { speaking = src; shapes(src); return start(src); };
 /** Slows down the clip that is playing now. The next one is back to normal speed. */
 export const slower = () => { player.playbackRate = 0.7; };
-export const hush = () => { speaking = ""; player.pause(); };
+export const hush = () => { sounds++; played = Promise.resolve(); speaking = ""; player.pause(); };
 export const file = (city: string, id: string) => `${import.meta.env.BASE_URL}audio/${city}/${id}.mp3`;
 export const clip = (city: string, id: string) => play(file(city, id));
 
@@ -39,7 +53,7 @@ export function envelope(): [number, number, boolean] {
 
 const MAX_MS = 15_000;
 export async function record(onLimit: () => void) {
-  player.pause();
+  hush();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   const type = ["audio/webm;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
   const rec = new MediaRecorder(stream, { ...(type && { mimeType: type }), audioBitsPerSecond: 32_000 });

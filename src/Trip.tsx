@@ -9,7 +9,7 @@ import { Good } from "./Goods";
 import { Learn, Practice } from "./Learn";
 import { deva, plan, soFarClip, unread } from "./letters.ts";
 import type { Mood } from "./face.ts";
-import { ask, clip, file, hush, say, type Reply } from "./voice";
+import { finished as soundOver, ask, clip, file, hush, say, type Reply } from "./voice";
 import type { Writing } from "./world";
 
 // One visit: letters missed before, letters of the sign, sign, letters of the labels, shelf, two labels aloud, board, listening and answering, conversation.
@@ -315,7 +315,7 @@ export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profi
     setDone((d) => [...new Set([...d, ...r.line!.done])]);
     if (r.line.done.includes("g0")) serve();
     last.current = "data:audio/mpeg;base64," + r.audio;
-    say(last.current);
+    if (await soundOver(0)) say(last.current); // let a phrase you tapped while waiting end first
   };
 
   return (

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { pieces } from "../worker/roman.ts";
 import type { Profile } from "./App";
 import { allBeats, allUnits, beatClip, beatsOf, clipOf, deva, family, kindOf, nearMisses, partsOf, shown, soFarClip, soundIn, soundOf, standsAlone, tipOf, unitsOf, type Beat, type City, type Kind, type Said } from "./letters.ts";
-import { clip, hush } from "./voice";
+import { finished, clip, hush } from "./voice";
 import type { Writing } from "./world";
 
 type Hint = Profile["hint"];
@@ -105,13 +105,14 @@ function Check({ city, hint, beat, word, knew = [], setSign, missed, next }: { c
   const [picked, setPicked] = useState("");
   useLayoutEffect(() => setSign({ text: beat.chunk, below: [] }), []);
   const right = picked === beat.chunk;
+  const forward = () => finished(500, 1000).then((ok) => { if (ok) next(); });
   const pick = (o: { chunk: string }) => {
     setPicked(o.chunk);
     if (o.chunk !== beat.chunk) { if (allBeats(city).has(o.chunk)) clip(city, beatClip(o.chunk)); else hush(); return missed(); }
-    if (!word) { clip(city, beatClip(beat.chunk)); return setTimeout(next, 1000); }
+    if (!word) { clip(city, beatClip(beat.chunk)); return forward(); }
     clip(city, soFarClip(word.text, word.audio, beat.i));
     setSign(grown(word.text, beat.i + 1));
-    setTimeout(next, 1500);
+    forward();
   };
   return (
     <>

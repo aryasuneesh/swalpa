@@ -44,7 +44,8 @@ const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
     tea: { open: ["#2f6fa3", "#3b7fb5"] }, bakery: { wall: "#e3b98f", top: -250, roof: "flat", trim: "#8c5a3c" }, medical: { wall: "#f1efe6", top: -300, roof: "flat", trim: "#1f7a4d" },
     fruit: { open: ["#d97a35", "#e38a44"] }, vegetable: { open: ["#2f7f74", "#3a9085"] }, fancy: { wall: "#e2a9a4", top: -400, roof: "balcony", trim: "#8a4a6b" }, juice: { wall: "#ecd98f", top: -340, roof: "flat", trim: "#4f8a5b" },
     bus: { yard: true }, auto: { yard: true }, petrol: { yard: true },
-    bank: { wall: "#e9e4d3", top: -430, roof: "flat", trim: "#1f4e79" }, clothes: { wall: "#c3d5d6", top: -260, roof: "tile", trim: "#24425e" }, shawarma: { wall: "#dcbf98", top: -330, roof: "flat", trim: "#7a3a2e" },
+    bank: { wall: "#e9e4d3", top: -430, roof: "flat", trim: "#1f4e79" }, mess: { wall: "#e6dfc8", top: -270, roof: "tile", trim: "#a8391c" }, jewellery: { wall: "#dcd0c0", top: -450, roof: "flat", trim: "#8a2f1d" }, fish: { open: ["#2f8066", "#3f9478"] },
+    clothes: { wall: "#c3d5d6", top: -260, roof: "tile", trim: "#24425e" }, shawarma: { wall: "#dcbf98", top: -330, roof: "flat", trim: "#7a3a2e" },
   },
   kn: {
     tea: { wall: "#d8c9a8", top: -280, roof: "flat", trim: "#6d5a52" }, bakery: { wall: "#c9b6cf", top: -400, roof: "balcony", trim: "#7a4f6b" }, medical: { wall: "#cfe0d6", top: -350, roof: "flat", trim: "#1f7a4d" },
@@ -57,16 +58,19 @@ const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
     sweets: { wall: "#f0cf9a", top: -400, roof: "balcony", trim: "#a8324a" }, momos: { open: ["#c4281c", "#d94a36"] }, medical: { wall: "#c9866a", top: -360, roof: "flat", trim: "#1f7a4d" },
     metro: { station: true }, auto: { yard: true }, tea: { open: ["#3a6ea5", "#4a80b8"] }, chaat: { open: ["#e0902c", "#eba545"] },
     books: { wall: "#dcc9a4", top: -440, roof: "balcony", trim: "#6b4a28" }, bank: { wall: "#b5705a", top: -330, roof: "flat", trim: "#f0e6d2" }, paratha: { wall: "#d3a78c", top: -410, roof: "balcony", trim: "#1d5c4a" },
+    kirana: { wall: "#cbb58e", top: -350, roof: "flat", trim: "#2c5f8a" }, flowers: { open: ["#d9772c", "#e88f3f"] }, bangles: { wall: "#d9a6b8", top: -430, roof: "balcony", trim: "#a01f4a" },
     milk: { booth: "#1f56a0" }, clothes: { wall: "#e8b7c0", top: -390, roof: "balcony", trim: "#5a2d6e" }, juice: { wall: "#efd9a0", top: -300, roof: "flat", trim: "#e8731c" },
   },
   ta: {
     tea: { open: ["#1f6b52", "#2f8066"] }, flowers: { open: ["#c22a5e", "#d9487a"] }, mess: { wall: "#b9d9b0", top: -310, roof: "tile", trim: "#2f7d4a" }, bus: { yard: true }, auto: { yard: true },
     clothes: { wall: "#f0c46a", top: -470, roof: "flat", trim: "#a8232c" }, fruit: { open: ["#e8a51c", "#f0b840"] }, vegetable: { open: ["#8a3f7d", "#9c5490"] }, jewellery: { wall: "#8fc4c0", top: -420, roof: "balcony", trim: "#0f4a4a" },
-    medical: { wall: "#cfe0f0", top: -290, roof: "flat", trim: "#1f56a0" }, bank: { wall: "#f0d9c0", top: -380, roof: "balcony", trim: "#1f5f8a" }, fish: { open: ["#2a6fb8", "#3f86cc"] }, sundal: { open: ["#f2a51d", "#fff3cf"] },
+    medical: { wall: "#cfe0f0", top: -290, roof: "flat", trim: "#1f56a0" }, bank: { wall: "#f0d9c0", top: -380, roof: "balcony", trim: "#1f5f8a" }, milk: { booth: "#1f7fae" }, biryani: { wall: "#e8a07a", top: -350, roof: "flat", trim: "#7a1f1a" }, kirana: { wall: "#c9d49a", top: -280, roof: "tile", trim: "#1f5f8a" },
+    fish: { open: ["#2a6fb8", "#3f86cc"] }, sundal: { open: ["#f2a51d", "#fff3cf"] },
   },
   te: {
     thindi: { wall: "#f3dc8f", top: -300, roof: "flat", trim: "#7a1f1a" }, bakery: { wall: "#d3c3e0", top: -350, roof: "flat", trim: "#5a2d6e" }, bangles: { open: ["#8a3f7d", "#a8559a"] }, jewellery: { wall: "#ece6da", top: -450, roof: "flat", trim: "#24425e" },
     tea: { wall: "#c9b08c", top: -380, roof: "balcony", trim: "#6b1f1a" }, biryani: { wall: "#dfe8d6", top: -430, roof: "flat", trim: "#0f5c3f" }, auto: { yard: true }, petrol: { yard: true },
+    milk: { booth: "#2f8a4e" }, flowers: { open: ["#2f8a4e", "#45a065"] }, clothes: { wall: "#c8b4dc", top: -460, roof: "flat", trim: "#6b1f5a" }, sweets: { wall: "#f3c1a0", top: -370, roof: "balcony", trim: "#a8391c" },
     kirana: { wall: "#a9c8d6", top: -260, roof: "tile", trim: "#c4281c" }, curry: { wall: "#f0b98a", top: -340, roof: "flat", trim: "#c4281c" }, medical: { wall: "#e0ead0", top: -400, roof: "balcony", trim: "#157347" }, juice: { wall: "#f2c9bd", top: -280, roof: "flat", trim: "#a8233f" },
   },
 };

@@ -6,11 +6,11 @@ Each place starts with its own sign, learned one syllable at a time: മെ, ഡ
 
 There are five cities, and each street has its own shops, order, colours and people:
 
-- Kochi (Malayalam, 13 places): tea stall, bakery, fancy store, shawarma shop and more.
+- Kochi (Malayalam, 16 places): tea stall, bakery, meals place, shawarma shop, harbour fish stall and more.
 - Bengaluru (Kannada, 17): thindi house, Nandini milk shop, hot chips, jewellery and more.
-- Delhi (Hindi, 13): sweet shop, momos, chaat, metro station, bookshop, paratha shop and more.
-- Chennai (Tamil, 13): flower stall, vegetarian mess, fish stall and sundal cart on the beach, and more.
-- Hyderabad (Telugu, 12): Irani café, biryani, bangles beside Charminar, kirana, curry point and more.
+- Delhi (Hindi, 16): sweet shop, momos, chaat, metro station, bookshop, paratha shop, bangles and more.
+- Chennai (Tamil, 16): flower stall, vegetarian mess, fish stall and sundal cart on the beach, and more.
+- Hyderabad (Telugu, 16): Irani café, biryani, bangles beside Charminar, kirana, curry point and more.
 
 ## How Sarvam is used
 

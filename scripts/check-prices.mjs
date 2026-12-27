@@ -30,8 +30,19 @@ const cases = [
   ["te", "biryani", ["ఒక చికెన్ బిర్యానీ ఇవ్వండి", "ఎంత అయింది?"], 220],
   ["te", "kirana", ["ఒక కిలో బియ్యం ఇవ్వండి", "మొత్తం ఎంత అయింది?"], 60],
   ["te", "bangles", ["ఒక డజను మట్టి గాజులు ఇవ్వండి", "ఎంత అయింది?"], 60],
+  ["ml", "mess", ["രണ്ട് മീൻ കറി ഊണ് തരൂ", "എത്രയായി?"], 200],
+  ["ml", "fish", ["അര കിലോ നെയ്മീൻ തരൂ", "എത്രയായി?"], 450],
+  ["hi", "kirana", ["एक किलो बासमती चावल दीजिए", "कुल कितना हुआ?"], 120],
+  ["hi", "flowers", ["दो गेंदे की माला दीजिए", "कितना हुआ?"], 60],
+  ["hi", "bangles", ["एक दर्जन काँच की चूड़ियाँ दीजिए", "कितना हुआ?"], 60],
+  ["ta", "milk", ["ஒரு லிட்டர் பால் குடுங்க", "எவ்வளவு ஆச்சு?"], 44],
+  ["ta", "biryani", ["ரெண்டு சிக்கன் பிரியாணி குடுங்க", "எவ்வளவு ஆச்சு?"], 400],
+  ["ta", "kirana", ["ஒரு கிலோ இட்லி அரிசி குடுங்க", "மொத்தம் எவ்வளவு ஆச்சு?"], 50],
+  ["te", "sweets", ["అర కిలో కాజు కత్లీ ఇవ్వండి", "ఎంత అయింది?"], 500],
+  ["te", "milk", ["ఒక లీటరు పాలు ఇవ్వండి", "ఎంత అయింది?"], 58],
+  ["te", "flowers", ["రెండు మూరల మల్లెపూలు ఇవ్వండి", "ఎంత అయింది?"], 60],
 ].filter(([city, place]) => !only || only === `${city}/${place}`);
-const WORDS = { 20: "twenty", 28: "twenty-eight", 36: "thirty-six", 40: "forty", 50: "fifty", 60: "sixty", 80: "eighty", 92: "ninety-two", 100: "(one |a )?hundred", 140: "(one |a )?hundred (and )?forty", 200: "two hundred", 3500: "(3,500|three thousand,? five hundred)" };
+const WORDS = { 20: "twenty", 28: "twenty-eight", 36: "thirty-six", 40: "forty", 44: "forty-four", 50: "fifty", 58: "fifty-eight", 60: "sixty", 80: "eighty", 92: "ninety-two", 100: "(one |a )?hundred", 140: "(one |a )?hundred (and )?forty", 120: "(one |a )?hundred (and )?twenty", 200: "two hundred", 400: "four hundred", 450: "four hundred (and )?fifty", 500: "five hundred", 3500: "(3,500|three thousand,? five hundred)" };
 let bad = 0;
 const jobs = cases.flatMap((c) => Array.from({ length: runs }, () => c));
 // Three at a time, and a pause when Sarvam says slow down: more than that hits its rate limit.

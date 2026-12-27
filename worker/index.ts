@@ -216,6 +216,8 @@ export default {
       // A clear order counts even when the model forgets to tick it: right words, and the right item in the order.
       const main = place.goals[0]!, items = String(line.order ?? "").toLowerCase().split(/[;,]/).map((o) => o.replace(/\(.*?\)|[x×]\s*[\d.]+/g, "").trim()).filter(Boolean);
       if (!covered.includes(0) && !done.includes(0) && items.some((o) => main[1].toLowerCase().includes(o)) && echoes(steady, main[0])) done.unshift(0);
+      // The first goal always names an amount, so it has already answered "How many...?".
+      if (done.includes(0)) listen.forEach((l, i) => { if (l.question?.lines[0][1].startsWith("How many") && !covered.includes(i) && !done.includes(i)) done.push(i); });
       // Anything sensible said after a question answers it, unless it was only a question back.
       if (asked && !done.includes(waiting!) && (asked.lines.slice(1).some((l) => reads(heard, l[0])) || (line.unclear !== true && !done.some((i) => i > 0 && !covered.includes(i))))) done.push(waiting!);
       if (done.length) line.unclear = false;

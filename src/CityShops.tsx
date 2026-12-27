@@ -148,7 +148,15 @@ const IRANI: Shop = { // mirrors, a big clock and marble-topped tables
 type Own = { look?: [counter: string, shirt: string, board: string, letter: string, en: string]; who?: Who; art?: Shop; room?: string; turn?: boolean; side?: ReactNode };
 /** turn: the shelves swap sides. */
 const OWN: Partial<Record<City, Partial<Record<PlaceId, Own>>>> = {
+  ml: {
+    mess: { look: ["#8a5a3a", "#fffaf0", "#fff6dd", "#a8391c", "#2c5f3a"], who: { skin: 1, style: "short", tache: true }, room: "#ece3cb", turn: true, side: both((i) => i ? <Stand fill="#fffaf0" edge="#a8391c" /> : <Pots />) },
+    jewellery: { look: ["#8a2f1d", "#24425e", "#8a2f1d", "#ffe27a", "#ffffff"], who: { skin: 0, style: "short", tache: true, badge: true }, room: "#f0e2cf", side: both(() => <Plant tall />) },
+    fish: { look: ["#4c7a92", "#c98d4a", "#ffffff", "#1f5c8a", "#c4281c"], who: { skin: 1, style: "thin", hair: "#8b8f90", tache: true }, turn: true, side: both((i) => i ? <Crates a="#2f8066" b="#f2c230" /> : <Crates a="#c4533a" b="#3a6ea5" />) },
+  },
   hi: {
+    kirana: { look: ["#8a6239", "#b5705a", "#f2c230", "#a8231c", "#24425e"], who: { skin: 2, style: "thin", hair: "#5b5654", glasses: true }, room: "#e6d3ae", turn: true },
+    flowers: { look: ["#6b5442", "#5b88a6", "#c4501c", "#ffffff", "#ffe27a"], who: { skin: 0, style: "short", tache: true }, turn: true, side: both((i) => <Bucket fill={i ? "#c4533a" : "#3a6ea5"} blooms={i ? "#f08a1d" : "#c4283a"} />) },
+    bangles: { look: ["#a01f4a", "#7d8f9a", "#a01f4a", "#ffe9a6", "#ffffff"], who: { skin: 2, style: "short", glasses: true }, room: "#f3d6dc", turn: true },
     momos: { look: ["#c4281c", "#3a4a52", "#c4281c", "#ffe9a6", "#ffffff"], who: { skin: 2, style: "cap", hair: "#26343a", apron: "#f2c230" } },
     metro: { look: ["#53616b", "#4a78a3", "#26343a", "#ffffff", "#f2c230"], who: { skin: 2, style: "turban", hair: "#c4281c", beard: true, badge: true } },
     books: { look: ["#8a6239", "#7d8f9a", "#f4ecd8", "#8a2f1d", "#24425e"], who: { skin: 0, style: "thin", hair: "#c9ccca", glasses: true } },
@@ -161,6 +169,9 @@ const OWN: Partial<Record<City, Partial<Record<PlaceId, Own>>>> = {
     auto: { who: { skin: 0, style: "short", hair: "#5b5654", tache: true } },
   },
   ta: {
+    milk: { look: ["#1f7fae", "#c98d4a", "#ffffff", "#1f5fa0", "#c4281c"], who: { skin: 1, style: "thin", hair: "#8b8f90", mark: true }, room: "#e3f0f4", turn: true, side: both((i) => i ? <Crates a="#1f7fae" b="#e9eef0" /> : <Crates a="#c4533a" b="#1f7fae" />) },
+    biryani: { look: ["#7a1f1a", "#e9e4d8", "#7a1f1a", "#ffd23f", "#ffffff"], who: { skin: 0, style: "topi", hair: "#26343a", beard: true, apron: "#7a1f1a" }, room: "#f0cfae", turn: true },
+    kirana: { look: ["#6b5442", "#6a8fb0", "#f2e2a8", "#1f5f8a", "#a8231c"], who: { skin: 1, style: "short", mark: true, tache: true }, room: "#dfe3c0", side: both((i) => i ? <Pots /> : <Cans />) },
     tea: { look: ["#3f7d92", "#d9d2bf", "#1f6b52", "#ffe27a", "#ffffff"], who: { skin: 0, style: "short", tache: true } },
     mess: { look: ["#c9b08a", "#fffaf0", "#2f7d4a", "#fff6dd", "#ffe27a"], who: { skin: 0, style: "short", mark: true } },
     flowers: { look: ["#7a5a3a", "#c9a24a", "#fff1d6", "#b01e58", "#2c6b46"], who: { skin: 1, style: "thin", hair: "#c9ccca", tache: true, mark: true } },
@@ -176,6 +187,10 @@ const OWN: Partial<Record<City, Partial<Record<PlaceId, Own>>>> = {
     auto: { who: { skin: 2, style: "short", tache: true } },
   },
   te: {
+    sweets: { look: ["#a8391c", "#fffaf0", "#a8391c", "#ffe9a6", "#ffffff"], who: { skin: 0, style: "curly", tache: true }, room: "#f7dcc0", turn: true, side: both((i) => i ? <Plant /> : <Stand fill="#fffaf0" edge="#a8391c" />) },
+    clothes: { look: ["#6b1f5a", "#c9bfa8", "#6b1f5a", "#ffd97a", "#ffffff"], who: { skin: 1, style: "short", glasses: true, badge: true }, room: "#e6daf0", side: both(() => <Plant tall />) },
+    milk: { look: ["#2f8a4e", "#5b88a6", "#2f7d4a", "#ffffff", "#ffe27a"], who: { skin: 0, style: "cap", hair: "#2f8a4e" }, room: "#e6f2e4", side: both((i) => i ? <Crates a="#2f8a4e" b="#e9eef0" /> : <Plant />) },
+    flowers: { look: ["#8a5a3a", "#b98a43", "#ffe9a6", "#2f7d4a", "#a01f4a"], who: { skin: 1, style: "short", beard: true }, side: both((i) => <Bucket fill={i ? "#8a3f7d" : "#2f8a4e"} blooms={i ? "#fffef6" : "#f2c230"} />) },
     thindi: { look: ["#aab6ba", "#dfe6ea", "#e8a51c", "#7a1f1a", "#20292c"], who: { skin: 1, style: "short", tache: true, apron: "#fffaf0" }, room: "#f7ebc6", turn: true, side: both((i) => i ? <Stand fill="#fff3cf" edge="#7a1f1a" /> : <Pots />) },
     bakery: { look: ["#5a3a6b", "#e9e4d8", "#5a2d6e", "#ffe9a6", "#ffffff"], who: { skin: 2, style: "short", beard: true, apron: "#5a2d6e" }, room: "#e6d6ec", turn: true, side: both((i) => i ? <Chair fill="#5a2d6e" /> : <Stand fill="#fffaf0" edge="#5a2d6e" />) },
     bangles: { look: ["#8a3f7d", "#e9e4d8", "#f7d3e0", "#a01f6a", "#5a2d6e"], who: { skin: 2, style: "thin", hair: "#8b8f90", beard: true } },

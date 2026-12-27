@@ -70,6 +70,7 @@ const SoundOut = ({ on, set, back }: { on: boolean; set: (on: boolean) => void; 
 function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { text: string; audio: string; word: string; profile: Profile; visit: Visit; label: string; onRight: () => void; skip: () => void }) {
   const [busy, setBusy] = useState(false);
   const [split, setSplit] = useState(false);
+  const [tries, setTries] = useState(0);
   const [note, setNote] = useState<ReactNode>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -80,13 +81,13 @@ function SayIt({ text, audio, word, profile, visit, label, onRight, skip }: { te
     setBusy(false);
     if (r.error) setNote(PROBLEM[r.error] ?? PROBLEM.busy);
     else if (r.ok) onRight();
-    else if (r.heard) { setNote(<>We heard <b lang={profile.city}>{r.heard}</b>. Try it piece by piece.</>); setSplit(true); }
+    else if (r.heard) { setNote(<>We heard <b lang={profile.city}>{r.heard}</b>. Try it piece by piece.</>); setSplit(true); setTries(tries + 1); }
     else setNote("We didn't hear anything. Try again, a little closer to the microphone.");
   };
   return (
     <>
       {split && <Pieces text={text} audio={audio} city={profile.city} hint={profile.hint} />}
-      <Mic label={label} busy={busy} onAudio={check} onFail={() => setNote(PROBLEM.mic)} />
+      <Mic label={label} busy={busy} turn={tries < 3 ? tries : -1} onAudio={check} onFail={() => setNote(PROBLEM.mic)} />
       <p className="note" role="status">{note}</p>
       <div className="row">
         <button className="quiet" aria-expanded={split} onClick={() => setSplit(!split)}>{split ? "Hide the pieces" : "Break it up"}</button>
@@ -341,7 +342,7 @@ export function Talk({ profile, visit, serve, setMood, leave }: { profile: Profi
         <form className="type" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const t = String(new FormData(f).get("t")).trim(); if (t) { f.reset(); turn(t); } }}>
           <label htmlFor="t" className="hush">What you want to say</label><input id="t" name="t" maxLength={200} autoComplete="off" placeholder={roman(p.goals[0]![0])} /><button className="main" disabled={busy}>{busy ? "Sending…" : "Say it"}</button>
         </form>
-      ) : <Mic label="Start speaking" busy={busy} onOpen={() => setMood("listening")} onAudio={turn} onFail={() => { setNote(PROBLEM.mic!); setTyping(true); }} />}
+      ) : <Mic label="Start speaking" busy={busy} turn={history.current.length} onOpen={() => setMood("listening")} onIdle={() => setMood("calm")} onAudio={turn} onFail={() => { setNote(PROBLEM.mic!); setTyping(true); }} />}
       <p className="note" role="status">{note}</p>
       {!finished && <div className="row"><button className="quiet" onClick={() => setTyping(!typing)}>{typing ? "Use my voice" : "Type instead"}</button><button className="quiet" onClick={bye}>Finish here</button></div>}
     </>

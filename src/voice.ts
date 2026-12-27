@@ -2,7 +2,9 @@ const player = new Audio();
 let speaking = ""; // the clip that belongs to the person in front of you, not to the teacher
 let sounds = 0; // goes up with every new sound and every hush, so a wait can tell it was overtaken
 let played = Promise.resolve();
+let cut: (() => void) | null = null; // set while the microphone is open, so it never records the app itself
 const start = (src: string) => {
+  cut?.();
   sounds++;
   player.src = src;
   return (played = new Promise<void>((ok) => {
@@ -51,21 +53,52 @@ export function envelope(): [number, number, boolean] {
   return [open, wide, true];
 }
 
-const MAX_MS = 15_000;
-export async function record(onLimit: () => void) {
+const PAUSE = 1.5, PATIENCE = 10; // seconds: learners stop between syllables, so a short gap is not the end
+/** Follows how loud the room is, one reading at a time, and says when someone starts, when they are done, and when nobody came. */
+export function listener() {
+  const recent: number[] = [];
+  let waited = 0, voice = 0, quiet = 0, run = 0, spoke = false, told = false;
+  return (level: number, secs: number): "voice" | "done" | "nobody" | undefined => {
+    recent.push(level); if (recent.length > 80) recent.shift();
+    const floor = [...recent].sort((a, b) => a - b)[Math.floor(recent.length * 0.1)]!, loud = level > Math.max(0.006, Math.min(floor * 2.5, 0.05));
+    waited += secs; run = loud ? run + secs : 0; quiet = run > 0.06 ? 0 : quiet + secs; // a click is not a voice
+    voice = loud ? voice + secs : spoke ? voice : Math.max(0, voice - secs / 2);
+    if (told) return;
+    if (!spoke && voice > 0.15) { spoke = true; quiet = 0; return "voice"; }
+    if (spoke ? quiet > PAUSE : waited > PATIENCE) { told = true; return spoke ? "done" : "nobody"; }
+  };
+}
+let allowed = false, ears: AudioContext | undefined;
+/** Whether the microphone can open without a question popping up. The first time has to be a tap. */
+export const mayListen = async () => allowed || (await navigator.permissions?.query({ name: "microphone" as PermissionName }).then((p) => p.state === "granted", () => false)) === true;
+
+const MAX_MS = 25_000;
+/** voice: someone began. done: they stopped. nobody: silence. cut: the app started a sound. limit: too long. */
+export async function record(on: (why: "voice" | "done" | "nobody" | "cut" | "limit") => void) {
   hush();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const mine = (cut = () => on("cut"));
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).catch((e) => { if (cut === mine) cut = null; throw e; });
+  allowed = true;
   const type = ["audio/webm;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
   const rec = new MediaRecorder(stream, { ...(type && { mimeType: type }), audioBitsPerSecond: 32_000 });
   const parts: Blob[] = [];
   rec.ondataavailable = (e) => parts.push(e.data);
   const ended = new Promise<Blob>((done) => (rec.onstop = () => {
     stream.getTracks().forEach((t) => t.stop());
-    clearTimeout(timer);
+    clearTimeout(timer); clearInterval(ticker); source.disconnect(); if (cut === mine) cut = null;
     done(new Blob(parts, { type: rec.mimeType }));
   }));
   rec.start();
-  const timer = setTimeout(onLimit, MAX_MS);
+  const timer = setTimeout(on, MAX_MS, "limit");
+  const room = (ears ??= new AudioContext()), source = room.createMediaStreamSource(stream), meter = room.createAnalyser(), wave = new Float32Array(meter.fftSize), hear = listener();
+  room.resume().catch(() => {}); source.connect(meter);
+  let last = performance.now();
+  const ticker = setInterval(() => {
+    const t = performance.now(), secs = Math.min(0.25, (t - last) / 1000); last = t;
+    if (room.state !== "running") return; // can't measure: the button still stops it
+    meter.getFloatTimeDomainData(wave);
+    const why = hear(Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length), secs); if (why) on(why);
+  }, 50);
   return () => {
     if (rec.state !== "inactive") rec.stop();
     return ended;

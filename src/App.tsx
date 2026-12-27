@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { STREET, placeIn, type City, type PlaceId } from "../content/places.ts";
 import { scriptOf } from "../worker/roman.ts";
@@ -8,12 +8,12 @@ import { Alphabet, Practice } from "./Learn";
 import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
 import { Aloud, Board, Lesson, Look, Menu, Practise, ReadSign, Talk, Warm, Won, helloOf, metaOf, nameOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
-import { finished, clip, file, hush, record, say } from "./voice";
+import { clip, file, finished, hush, mayListen, record, say } from "./voice";
 import type { Spot, Writing } from "./world";
 
 type Hint = "en" | "hi";
 type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | "hunt" | TripStep;
-export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past>; found?: Found[] }; // weak: right answers still needed
+export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past>; found?: Found[]; manual?: boolean }; // weak: right answers still needed
 /** A real sign you photographed. Only its words are kept, never the photo. */
 export type Found = { city: City; lines: string[]; meaning: string };
 export type Line = { text: string; roman: string; en: string; hi: string };
@@ -108,6 +108,7 @@ export default function App() {
   const trip = { profile, visit, setStage };
 
   return (
+    <Hands value={{ auto: !profile.manual, setAuto: (yes) => keep(() => ({ manual: !yes })) }}>
     <div className={`app s-${step}`}>
       <Street key={profile.city + redraw} ref={street} city={profile.city} spot={spot} place={place} mood={mood} served={served} walking={step === "street"} ambling={step === "home"} sign={sign} room={stageBox}
         label={spot === "street" ? `A street in ${c.city}` : `${nameOf(profile.city, place)} in ${c.city}`} onMove={setHere} onEnter={enter} onFail={() => setPlain(true)} onLost={() => setRedraw((n) => n + 1)} />
@@ -207,6 +208,7 @@ export default function App() {
         </section>
       </main>
     </div>
+    </Hands>
   );
 }
 
@@ -326,35 +328,56 @@ export const PROBLEM: Record<string, string> = {
   mic: "Your microphone is off. Allow it in your browser, or type instead.",
 };
 
-export function Mic({ label, busy, onOpen, onAudio, onFail }: { label: string; busy: boolean; onOpen?: () => void; onAudio: (b: Blob) => void; onFail: () => void }) {
-  const [on, setOn] = useState(false);
+/** Whether the microphone opens by itself when it is your turn to speak. */
+const Hands = createContext({ auto: true, setAuto: (_: boolean) => {} });
+
+/** turn: a new number is a new turn to speak. Below zero it waits to be tapped. */
+export function Mic({ label, busy, turn = 0, onOpen, onIdle, onAudio, onFail }: { label: string; busy: boolean; turn?: number; onOpen?: () => void; onIdle?: () => void; onAudio: (b: Blob) => void; onFail: () => void }) {
+  const { auto, setAuto } = useContext(Hands);
+  const [state, setState] = useState<"off" | "on" | "heard">("off");
+  const on = state !== "off";
+  const now = useRef({ auto, busy, onAudio, onIdle }); now.current = { auto, busy, onAudio, onIdle }; // a recording outlives the render it began in
   const stop = useRef<null | (() => Promise<Blob>)>(null);
   const since = useRef(0);
   const starting = useRef(false);
+  const plan = useRef(0); // goes up when an earlier start is no longer wanted
+  const take = () => { plan.current++; const s = stop.current; stop.current = null; setState("off"); return s?.(); };
   const end = async () => {
-    const s = stop.current;
-    if (!s) return;
-    stop.current = null;
-    setOn(false);
-    const b = await s();
-    if (Date.now() - since.current > 350 && b.size) onAudio(b);
+    const b = await take();
+    if (b?.size && Date.now() - since.current > 350) now.current.onAudio(b);
   };
   const begin = async () => {
-    if (starting.current || busy) return;
+    if (starting.current || stop.current || now.current.busy) return;
     starting.current = true;
-    since.current = Date.now();
-    try { stop.current = await record(end); since.current = Date.now(); setOn(true); onOpen?.(); } catch { onFail(); }
+    const mine = ++plan.current;
+    try {
+      const s = await record((why) => {
+        if (why === "voice") setState((was) => (was === "on" ? "heard" : was));
+        else if (why === "cut") { take(); if (now.current.auto) listen(); }
+        else if (why === "limit" || (why === "done" && now.current.auto)) end();
+        else if (why === "nobody" && now.current.auto) { take(); now.current.onIdle?.(); }
+      });
+      if (mine !== plan.current) s();
+      else { stop.current = s; since.current = Date.now(); setState("on"); onOpen?.(); }
+    } catch { if (mine === plan.current) onFail(); }
     starting.current = false;
   };
-  useEffect(() => () => { stop.current?.(); stop.current = null; }, []);
+  const listen = async () => { // once it is quiet, and only if that never brings up a permission question
+    const mine = ++plan.current;
+    if (!(await mayListen())) return;
+    while (!(await finished(400))) if (mine !== plan.current) return;
+    if (mine === plan.current) begin();
+  };
+  useEffect(() => { if (auto && turn >= 0) listen(); return () => { take(); }; }, [turn, auto]);
   // Tap to start, tap to stop: easier than holding, and works with a keyboard.
-  return (
+  return (<>
     <button className={`mic ${on ? "on" : ""}`} disabled={busy} aria-pressed={on} onClick={() => (on ? end() : begin())}>
       <span className="icons" aria-hidden="true">
         <svg viewBox="0 0 24 24" className={on ? "" : "shown"}><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" /></svg>
         <svg viewBox="0 0 24 24" className={on ? "shown" : ""}><rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor" /></svg>
       </span>
-      {busy ? "Listening back…" : on ? "Tap when you finish" : label}
+      {busy ? "Listening back…" : !on ? label : !auto ? "Tap when you finish" : state === "heard" ? "Listening. Tap to finish" : "Listening. Go ahead"}
     </button>
-  );
+    <label className="auto"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />Start and stop listening for me</label>
+  </>);
 }

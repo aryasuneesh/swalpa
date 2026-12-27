@@ -27,6 +27,12 @@ globalThis.Audio ??= class {};
 const { voiced } = await import("../src/voice.ts"), hum = (secs, level) => Array.from({ length: secs * 16000 }, (_, i) => Math.sin(i / 3) * level);
 for (const quiet of [hum(3, 0), hum(3, 0.002), hum(0.5, 0), [...hum(1, 0), ...hum(0.03, 0.3), ...hum(1, 0)]]) assert(!voiced(Float32Array.from(quiet), 16000), "silence would be sent");
 for (const speech of [hum(0.3, 0.1), [...hum(1, 0.001), ...hum(0.25, 0.02), ...hum(1, 0.001)], [...hum(1, 0.01), ...hum(0.4, 0.05), ...hum(1, 0.01)]]) assert(voiced(Float32Array.from(speech), 16000), "speech would be dropped");
+// The microphone stops by itself: after a slow word with gaps, never inside it, and never on a click, a hum or silence.
+const { listener } = await import("../src/voice.ts"), hears = (...parts) => { const ear = listener(); let t = 0; const out = []; for (const [secs, level] of parts) for (let i = 0; i < secs * 20; i++) { t += 0.05; const why = ear(level, 0.05); if (why) out.push(why + Math.round(t)); } return out.join(); };
+assert.equal(hears([2, 0.001], [0.4, 0.1], [1.2, 0.001], [0.5, 0.08], [1.2, 0.001], [0.4, 0.1], [3, 0.001]), "voice2,done7");
+assert.equal(hears([0.6, 0.1], [2, 0.002]), "voice0,done2", "speaking at once is heard");
+assert.equal(hears([1, 0.012], [0.5, 0.1], [0.05, 0.012], [0.4, 0.1], [2, 0.012]), "voice1,done3", "a fan in the room");
+assert.equal(hears([12, 0.001]), "nobody10"); assert.equal(hears([1, 0.012], [0.05, 0.3], [11, 0.012]), "nobody10", "a click is not a voice");
 assert(charges("120 a kilo, so 60 rupees", 60) && !charges("3,500 each, so 7,000 for two", 3500));
 assert(!totalOf("", bakery) && !totalOf("Cement x1", bakery));
 const known = {

@@ -25,7 +25,7 @@ type Quad = {
   fan?: P3; sway?: Shop; flag?: { x: number; y: number; h: number; from: number; to: number };
 };
 type Block = { mid: number; near?: boolean; quads: Quad[] };
-type Look = { wall: string; top: number; roof: "tile" | "flat" | "balcony"; trim: string } | { open: [string, string] } | { yard: true };
+type Look = { wall: string; top: number; roof: "tile" | "flat" | "balcony"; trim: string } | { open: [string, string] } | { yard: true } | { station: true } | { booth: string };
 type Shop = { id: PlaceId; x: number; mid: number; face: Face; canvas: HTMLCanvasElement; faceTex: WebGLTexture; served: boolean; repaint: (w: Writing, ink?: number) => void };
 type Pen = CanvasRenderingContext2D;
 
@@ -50,14 +50,14 @@ const LOOKS: Record<City, Partial<Record<PlaceId, Look>>> = {
     tea: { wall: "#d8c9a8", top: -280, roof: "flat", trim: "#6d5a52" }, bakery: { wall: "#c9b6cf", top: -400, roof: "balcony", trim: "#7a4f6b" }, medical: { wall: "#cfe0d6", top: -350, roof: "flat", trim: "#1f7a4d" },
     fruit: { open: ["#3a6ea5", "#4a80b8"] }, vegetable: { open: ["#c9a227", "#d8b545"] }, fancy: { wall: "#e8c79a", top: -330, roof: "flat", trim: "#8a4a6b" }, juice: { wall: "#b9d3a5", top: -420, roof: "balcony", trim: "#3f6f4a" },
     bus: { yard: true }, auto: { yard: true }, petrol: { yard: true },
-    thindi: { wall: "#f0e2bd", top: -340, roof: "flat", trim: "#8a2f1d" }, milk: { wall: "#dbe8ef", top: -260, roof: "flat", trim: "#2a5fa5" }, chips: { wall: "#f0c987", top: -300, roof: "flat", trim: "#b5452a" }, jewellery: { wall: "#ead9d2", top: -430, roof: "balcony", trim: "#6b1f33" },
+    thindi: { wall: "#f0e2bd", top: -340, roof: "flat", trim: "#8a2f1d" }, milk: { booth: "#2a5fa5" }, chips: { wall: "#f0c987", top: -300, roof: "flat", trim: "#b5452a" }, jewellery: { wall: "#ead9d2", top: -430, roof: "balcony", trim: "#6b1f33" },
     bank: { wall: "#dfe3e4", top: -460, roof: "flat", trim: "#1f4e79" }, clothes: { wall: "#e6b7a2", top: -380, roof: "balcony", trim: "#24425e" }, shawarma: { wall: "#d5d0c0", top: -290, roof: "flat", trim: "#7a3a2e" },
   },
   hi: {
     sweets: { wall: "#f0cf9a", top: -400, roof: "balcony", trim: "#a8324a" }, momos: { open: ["#c4281c", "#d94a36"] }, medical: { wall: "#c9866a", top: -360, roof: "flat", trim: "#1f7a4d" },
-    metro: { wall: "#cfd8dc", top: -240, roof: "flat", trim: "#c4281c" }, auto: { yard: true }, tea: { open: ["#3a6ea5", "#4a80b8"] }, chaat: { open: ["#e0902c", "#eba545"] },
+    metro: { station: true }, auto: { yard: true }, tea: { open: ["#3a6ea5", "#4a80b8"] }, chaat: { open: ["#e0902c", "#eba545"] },
     books: { wall: "#dcc9a4", top: -440, roof: "balcony", trim: "#6b4a28" }, bank: { wall: "#b5705a", top: -330, roof: "flat", trim: "#f0e6d2" }, paratha: { wall: "#d3a78c", top: -410, roof: "balcony", trim: "#1d5c4a" },
-    milk: { wall: "#e6edf2", top: -230, roof: "flat", trim: "#1f56a0" }, clothes: { wall: "#e8b7c0", top: -390, roof: "balcony", trim: "#5a2d6e" }, juice: { wall: "#efd9a0", top: -300, roof: "flat", trim: "#e8731c" },
+    milk: { booth: "#1f56a0" }, clothes: { wall: "#e8b7c0", top: -390, roof: "balcony", trim: "#5a2d6e" }, juice: { wall: "#efd9a0", top: -300, roof: "flat", trim: "#e8731c" },
   },
   ta: {
     tea: { open: ["#1f6b52", "#2f8066"] }, flowers: { open: ["#c22a5e", "#d9487a"] }, mess: { wall: "#b9d9b0", top: -310, roof: "tile", trim: "#2f7d4a" }, bus: { yard: true }, auto: { yard: true },
@@ -249,12 +249,28 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
   street.push(flat(T.pave, LANE, 360, PAVE - 1, 0, 1010, { u: 2, v: 5, light: 0.96 }), face(T.lane, LANE - 70, -274, 500, 900, 1000));
   const ground = (tex: WebGLTexture, x: number, w: number) => street.push(flat(tex, x - 900, w + 1800, PAVE, 701, 1500, { u: (w + 1800) / 400, v: 2 }), flat(tex, x, w, PAVE, 0, 701, { u: w / 400, v: 1.75 }));
   const wall = (x: number, w: number) => street.push(face(T.garden, x, PAVE - 900, w, 900, 1300, { u: w / 2600 }));
+  if (ORDER.includes("metro")) { // the line runs above the whole street, and the platforms stand over the station entrance
+    const x = at.metro - 3600, w = 9600, top = PAVE - 1340;
+    const track = paint(800, 1340, 0.5, (g) => {
+      box(g, "#b9bdb8", 355, 420, 90, 920); shape(g, "#a9aea9", 265, 420, 535, 420, 445, 520, 355, 520); box(g, "#0001", 420, 420, 25, 920);
+      box(g, "#c9ccc6", 0, 340, 800, 84); box(g, "#a4a9a4", 0, 412, 800, 12); box(g, "#e3e6e1", 0, 340, 800, 10);
+    }, { repeat: true });
+    const train = paint(1236, 140, 0.7, (g) => { for (let i = 0; i < 3; i++) { const x = i * 412; g.fillStyle = "#dfe4e6"; g.beginPath(); g.roundRect(x, 0, 404, 136, [14, 14, 4, 4]); g.fill(); box(g, "#c4281c", x, 96, 404, 14); for (let k = 0; k < 6; k++) box(g, k % 3 === 1 ? "#bfc8cb" : "#4d626c", x + 20 + k * 62, k % 3 === 1 ? 20 : 30, 50, k % 3 === 1 ? 74 : 46); } });
+    const platforms = paint(3000, 700, 0.55, (g) => {
+      g.fillStyle = "#8d9ca3"; g.beginPath(); g.moveTo(0, 190); g.quadraticCurveTo(1500, -80, 3000, 190); g.lineTo(3000, 226); g.quadraticCurveTo(1500, -30, 0, 226); g.fill(); // curved roof
+      g.strokeStyle = "#dfe5e7"; g.lineWidth = 8; g.beginPath(); g.moveTo(0, 190); g.quadraticCurveTo(1500, -80, 3000, 190); g.stroke();
+      for (let i = 0; i < 13; i++) { const u = (110 + i * 232) / 3000, y = 208 - 268 * 2 * u * (1 - u); box(g, "#a3afb3", u * 3000, y, 14, 420 - y); }
+      box(g, "#d3d9d9", 0, 392, 3000, 70); box(g, "#f2c230", 0, 392, 3000, 9);
+      box(g, "#c9ccc6", 0, 462, 3000, 34); shade(g, 0, 496, 3000, 170, [[0, "#7fa3b1"], [1, "#a9c6cf"]]); // glass hall under the platforms
+      for (let i = 0; i <= 30; i++) box(g, "#e6eaea", i * 100 - 4, 496, 8, 170); box(g, "#e6eaea", 0, 574, 3000, 7); box(g, "#b0b7b5", 0, 662, 3000, 26);
+      for (const x of [560, 2440]) { g.fillStyle = "#c4281c"; dot(g, x, 578, 62); g.fillStyle = "#fff"; g.font = '700 82px "Alte Haas"'; g.textAlign = "center"; g.fillText("M", x, 607); }
+    });
+    street.push(face(track, x, top, w, 1340, 1262, { u: w / 800 }), face(train, at.metro + 640, top + 226, 1236, 140, 1258), face(train, at.metro + 3500, top + 206, 1236, 140, 1258), face(platforms, at.metro - 900, top - 50, 3000, 700, 1252));
+  }
+  for (const id of ORDER) if ("booth" in lookAt(id)) { // 1 lower at the back, so it never shares a surface with the market next door
+    street.push(flat(T.pave, at[id] - 900, 2600, PAVE + 1, 701, 1500, { u: 13, v: 4 }), flat(T.pave, at[id], 800, PAVE, 0, 701, { u: 4, v: 3.5 })); wall(at[id] - 900, 2600);
+  }
   for (const id of ORDER) if ("open" in lookAt(id) && id !== "fruit" && id !== "vegetable") {
-    if (id === "chaat") street.push(face(paint(6400, 1700, 0.35, (g) => { // the metro line runs above the trees
-      for (let x = 200; x < 6400; x += 800) { box(g, "#b9bdb8", x, 200, 90, 1500); shape(g, "#a9aea9", x - 90, 200, x + 180, 200, x + 90, 290, x, 290); }
-      box(g, "#c9ccc6", 0, 150, 6400, 70); box(g, "#a4a9a4", 0, 212, 6400, 10);
-      for (let i = 0; i < 4; i++) { const x = 2300 + i * 412; box(g, "#dfe4e6", x, 20, 400, 128); box(g, "#c4281c", x, 108, 400, 14); for (let k = 0; k < 6; k++) box(g, "#4d626c", x + 22 + k * 62, 44, 46, 42); }
-    }), at[id] - 2800, PAVE - 1700, 6400, 1700, 1400));
     if (id === "bangles") street.push(face(paint(1100, 1500, 0.8, (g) => { // the lane of bangle shops starts beside Charminar
       const stone = "#e3cfa4", dark = "#cbb384", shut = "#8a7450", arch = (x: number, y: number, w: number, h: number) => { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * 0.42); g.quadraticCurveTo(x + w * 0.08, y + h * 0.14, x + w / 2, y); g.quadraticCurveTo(x + w * 0.92, y + h * 0.14, x + w, y + h * 0.42); g.lineTo(x + w, y + h); g.fill(); };
       box(g, stone, 190, 640, 720, 860); g.fillStyle = shut; arch(330, 860, 440, 640); g.fillStyle = "#d4e7ec"; arch(370, 910, 360, 590);
@@ -323,7 +339,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     const pad = document.createElement("canvas"); pad.width = 500; pad.height = 400;
     const live = newFace(faceOf(id, city)); drawFace(pad.getContext("2d")!, live);
     const faceTex = upload(pad);
-    const daylight = !!stall || yard, I = { inside: !daylight };
+    const daylight = !("wall" in look), I = { inside: !daylight };
     const q: Quad[] = [];
     const shop: Shop = { id, x, mid: x + 400, face: live, canvas: pad, faceTex, served: false, repaint: () => {} };
 
@@ -348,6 +364,7 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     shop.repaint = (w, ink) => { gl.bindTexture(gl.TEXTURE_2D, sign); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, board(w, ink)); gl.generateMipmap(gl.TEXTURE_2D); };
     const flag = paint(130, 116, 2.4, (g) => { box(g, colours.letter, 0, 0, 130, 116); box(g, colours.board, 5, 5, 120, 106); const rows = words[0].split(" "), h = rows.length > 1 ? 88 / rows.length : 60; rows.forEach((r, i) => lettering(g, font, r, 16, rows.length > 1 ? 14 + i * h + 4 : 28, 98, rows.length > 1 ? h - 8 : 60, colours.letter)); });
 
+    const solidPoles = (color: string) => [112, 674].map((d) => face(solid(color), x + d, 40, 14, PAVE - 40, -12));
     const personAt = (z: number) => q.push({ ...face(person, x + 296, 260, 208, 264, z, I), sway: shop }, { ...face(faceTex, x + FACE[0], FACE[1], FACE[2], FACE[3], z - 1, I), sway: shop });
     const counterAt = (z: number, top?: string) => {
       if (top) q.push(flat(solid(top), x + 96, 608, 508, z + 1, z + 97, { ...I, light: 0.92 }));
@@ -392,6 +409,48 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       const red = await pump("#c4281c"), blue = await pump("#1f4e79");
       for (const [px, pz, tex] of [[60, 700, red], [610, 700, blue], [120, 560, red], [560, 560, blue]] as const) q.push(flat(island, x + px - 30, 180, PAVE - 14, pz - 60, pz + 90), face(island, x + px - 30, PAVE - 14, 180, 14, pz - 60, { light: 0.85 }), wing(solid("#cdd5d6"), x + (px < 400 ? px + 120 : px), 306, 300, pz, pz + 60, { light: 0.85 }), face(tex, x + px, 306, 120, 306, pz));
       personAt(610); counterAt(450); q.push(...poles());
+    } else if ("station" in look) { // an open entrance: canopy, gates, escalators up to the platforms, and a ticket booth in the middle
+      const steel = "#e9edee", W = 860;
+      const tiles = paint(W, 1290, 0.9, (g) => { box(g, "#bfc1bb", 0, 0, W, 1290); for (let i = 0; i < 11; i++) for (let j = 0; j < 17; j++) box(g, (i + j) % 2 ? "#cfd0ca" : "#d8d9d3", i * 80, j * 80, 78, 78); box(g, "#e3b23a", 382, 620, 36, 670); g.fillStyle = "#c99a28"; for (let y = 628; y < 1290; y += 18) for (let k = 0; k < 3; k++) dot(g, 389 + k * 11, y, 3); });
+      const tactile = paint(36, 190, 2, (g) => { box(g, "#e3b23a", 0, 0, 36, 190); g.fillStyle = "#c99a28"; for (let y = 8; y < 190; y += 18) for (let c = 0; c < 3; c++) dot(g, 7 + c * 11, y, 3); });
+      const lines = ["#c4281c", "#f2c230", "#2a6fb8", "#6b4a9a", "#2f8a4e"], map = (g: Pen, mx: number, my: number, k: number) => {
+        g.save(); g.translate(mx, my); g.scale(k, k); box(g, "#9fb2ba", -4, -4, 208, 158); box(g, "#fff", 0, 0, 200, 150); g.lineWidth = 7; g.lineJoin = g.lineCap = "round";
+        [[14, 40, 70, 28, 186, 40], [40, 12, 40, 70, 96, 110, 96, 138], [14, 116, 80, 116, 150, 60, 186, 60], [70, 14, 150, 50, 150, 138], [20, 90, 100, 90, 186, 116]].forEach((at, i) => { g.strokeStyle = lines[i]!; line(g, ...at); });
+        for (const [a, b] of [[40, 34], [96, 104], [150, 60], [70, 28]] as const) { g.fillStyle = "#26343a"; dot(g, a, b, 8); g.fillStyle = "#fff"; dot(g, a, b, 5); } g.restore();
+      };
+      const tiled = (w: number, draw: (g: Pen) => void) => paint(w, 390, 1.1, (g) => { box(g, "#dfe4e4", 0, 0, w, 390); g.strokeStyle = "#c9d1d2"; g.lineWidth = 2; for (let u = 0; u < w; u += 65) line(g, u, 0, u, 390); for (let v = 0; v < 390; v += 65) line(g, 0, v, w, v); lines.slice(0, 3).forEach((c, i) => box(g, c, 0, 300 + i * 9, w, 9)); draw(g); shade(g, 0, 0, w, 60, [[0, "#0003"], [1, "#0000"]]); });
+      const far = tiled(W, (g) => { for (const u of [10, 716]) box(g, "#3a474c", u - 4, 0, 128, 110); map(g, 190, 60, 1.1); map(g, 460, 60, 1.1); });
+      const near = tiled(1000, (g) => { map(g, 90, 70, 1.2); map(g, 420, 70, 1.2); map(g, 720, 70, 1.2); });
+      const steps = paint(120, 520, 1, (g) => { for (let i = 0; i < 26; i++) { box(g, "#6f7b80", 0, i * 20, 120, 20); box(g, "#4b565b", 0, i * 20 + 13, 120, 7); box(g, "#e3b23a", 0, i * 20 + 11, 120, 2.500); } });
+      const gates = paint(140, 130, 3, (g) => { for (const [i, u] of [4, 57, 110].entries()) { box(g, "#c3ccd0", u, 18, 26, 112); box(g, "#eef1f2", u, 18, 26, 12); box(g, "#20292c", u + 4, 36, 18, 14); g.strokeStyle = i === 1 ? "#e0503f" : "#5fd08a"; g.lineWidth = 3; line(g, u + 8, 43, u + 18, 43); box(g, "#c4281c", u, 66, 26, 7); if (i < 2) { shape(g, "#c4281cd0", u + 26, 62, u + 38, 68, u + 38, 104, u + 26, 110); shape(g, "#c4281cd0", u + 53, 62, u + 41, 68, u + 41, 104, u + 53, 110); } } });
+      const booth = paint(560, 380, 1.7, (g) => { box(g, "#dfe5e8", 0, 0, 560, 380); g.drawImage(inside, 10, 30, 540, 272); });
+      const head = paint(600, 44, 2, (g) => { box(g, "#26343a", 0, 0, 600, 44); box(g, "#f2c230", 0, 40, 600, 4); lettering(g, font, "टिकट", 190, 9, 100, 22, "#fff"); g.font = '700 21px "Alte Haas"'; g.letterSpacing = "1.500px"; g.textAlign = "left"; g.fillStyle = "#f2c230"; g.fillText("TICKETS", 304, 29); });
+      const glass = paint(190, 380, 1, (g) => { box(g, "#bfdde62e", 0, 0, 190, 380); box(g, "#8fa5ae", 0, 0, 7, 380); box(g, "#8fa5ae", 183, 0, 7, 380); box(g, "#dfe5e8", 0, 262, 190, 118); });
+      const fascia = paint(W + 30, 24, 1.4, (g) => { box(g, steel, 0, 0, W + 30, 24); lines.slice(0, 3).forEach((c, i) => box(g, c, 0, 9 + i * 5, W + 30, 5)); });
+      const round = paint(52, 400, 1.4, (g) => shade(g, 0, 0, 52, 400, [[0, "#9ba6a9"], [0.35, "#eef1f1"], [1, "#8b979b"]], false));
+      const totem = paint(96, 330, 2.4, (g) => { g.fillStyle = "#26343a"; g.beginPath(); g.roundRect(0, 0, 96, 330, 8); g.fill(); g.fillStyle = "#c4281c"; dot(g, 48, 52, 36); g.fillStyle = "#fff"; g.font = '700 48px "Alte Haas"'; g.textAlign = "center"; g.fillText("M", 48, 69); lines.forEach((c, i) => box(g, c, 16, 112 + i * 17, 64, 9)); g.strokeStyle = "#fff"; g.lineWidth = 7; line(g, 48, 290, 48, 226); line(g, 28, 246, 48, 226, 68, 246); });
+      q.push(flat(tiles, x, W, PAVE - 1, 0, 1290), flat(tactile, x + 382, 36, PAVE - 1, KERB, 0), face(far, x, 236, W, 390, 1000), wing(near, x + 1, 236, 390, 0, 1000, { light: 0.92 }),
+        flat(solid("#eef1ef"), x - 10, W + 20, 236, -20, 1000, { light: 0.9 }), face(fascia, x - 15, 214, W + 30, 24, -22));
+      for (const z of [140, 380, 760]) q.push(flat(T.tube, x + 170, 460, 238, z, z + 16));
+      for (const ex of [10, 716]) {
+        q.push(quad(steps, [[x + ex, 252, 985], [x + ex + 120, 252, 985], [x + ex + 120, PAVE - 2, 660], [x + ex, PAVE - 2, 660]]));
+        for (const s of [0, 120]) q.push(quad(solid("#5b6a70"), [[x + ex + s, 200, 985], [x + ex + s, PAVE - 60, 650], [x + ex + s, PAVE - 2, 650], [x + ex + s, 252, 985]], { light: s ? 0.85 : 1 }));
+      }
+      for (const gx of [-2, 710]) q.push(flat(T.shadow, x + gx - 10, 160, PAVE - 2, 560, 640), face(gates, x + gx, 496, 140, 130, 600));
+      q.push(face(booth, x + 120, 246, 560, 380, 690), wing(glass, x + 120, 246, 380, 500, 690), wing(glass, x + 680, 246, 380, 500, 690));
+      personAt(610); counterAt(499); q.push(face(head, x + 100, 238, 600, 44, 494));
+      for (const [px, pz] of [[790, 900], [34, 60], [774, 60]] as const) q.push(post(round, x + px, 236, 52, PAVE - 236, pz));
+      q.push(...solidPoles("#59686e"), flat(T.shadow, x - 176, 150, PAVE - 1, -110, -40), face(totem, x - 150, PAVE - 330, 96, 330, -76));
+    } else if ("booth" in look) { // a milk booth stands by itself on the pavement, with trees behind it
+      const blue = look.booth, room = art?.room ?? "#dcebf4", skin = paint(400, 390, 1, (g) => { box(g, "#f4f7f8", 0, 0, 400, 390); box(g, blue, 0, 250, 400, 140); box(g, "#0001", 0, 250, 400, 6); });
+      const back = paint(620, 390, 1.7, (g) => { box(g, room, 0, 0, 620, 390); g.drawImage(inside, 40, 2, 540, 272); shade(g, 0, 0, 620, 50, [[0, "#0003"], [1, "#0000"]]); });
+      const slats = paint(800, 760, 0.8, (g) => { box(g, "#eef2f3", 0, 0, 800, 760); for (let i = 0; i < 20; i++) box(g, "#d9e1e4", i * 40, 0, 4, 760); });
+      const hem = paint(800, 40, 1.4, (g) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "#fff" : blue; g.beginPath(); g.roundRect(i * 50, -10, 50, 46, [0, 0, 22, 22]); g.fill(); } });
+      q.push(flat(T.shadow, x + 20, 760, PAVE - 2, 420, 960), face(back, x + 90, 236, 620, 390, 860), wing(solid(room), x + 91, 236, 390, 500, 860, { light: 0.9 }), wing(solid(room), x + 709, 236, 390, 500, 860, { light: 0.9 }),
+        wing(skin, x + 76, 236, 390, 500, 880, { light: 0.86 }), wing(skin, x + 724, 236, 390, 500, 880, { light: 0.92 }), face(skin, x + 76, 236, 34, 390, 500), face(skin, x + 690, 236, 34, 390, 500),
+        flat(slats, x, 800, 236, 0, 900, { light: 0.94 }), face(solid("#dfe5e7"), x, 218, 800, 18, -1), face(hem, x, 234, 800, 40, -2), flat(T.tube, x + 330, 140, 239, 560, 574));
+      personAt(610); counterAt(499);
+      q.push(...solidPoles("#8fa5ae"));
     } else if ("wall" in look) {
       const room = art?.room ?? "#a58c70";
       const back = paint(620, 411, 1.7, (g) => { box(g, room, 0, 0, 620, 411); g.drawImage(inside, 40, 23, 540, 272); box(g, "#0000002b", 0, 311, 620, 100); shade(g, 0, 0, 620, 60, [[0, "#0003"], [1, "#0000"]]); shade(g, 0, 0, 90, 411, [[0, "#0003"], [1, "#0000"]], false); shade(g, 530, 0, 90, 411, [[0, "#0000"], [1, "#0003"]], false); });

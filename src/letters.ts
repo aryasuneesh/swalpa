@@ -1,4 +1,5 @@
 // What a learner has to recognise: letters, vowel marks, joined letters and endings. No screen code, so scripts can test it.
+import { DAYS, daySign } from "../content/daily.ts";
 import { META, PLACES, placeIn, type City, type PlaceId } from "../content/places.ts";
 import { blockOf, isNorth, pieces, roman, scriptOf } from "../worker/roman.ts";
 
@@ -114,7 +115,7 @@ export function soFar(text: string, i: number) {
 }
 export const soFarClip = (text: string, audio: string, i: number) => (soFar(text, i) === plain(text) ? audio : `${audio}-${i}`);
 const placesOf = (city: City) => META.filter(({ id }) => PLACES[city][id]);
-const wordsOf = (city: City) => placesOf(city).flatMap(({ id }) => [{ text: placeIn(city, id).sign[0] }, ...[...placeIn(city, id).words, ...placeIn(city, id).board].map((w) => ({ text: w[0] }))]);
+const wordsOf = (city: City) => [...placesOf(city).flatMap(({ id }) => [{ text: placeIn(city, id).sign[0] }, ...[...placeIn(city, id).words, ...placeIn(city, id).board].map((w) => ({ text: w[0] }))]), ...DAYS.map((d) => ({ text: daySign(city, d.id)[0] }))];
 /** ട is ta at the start of a word but da inside one, so its sound comes from the piece it is in. */
 export const soundIn = (u: string, piece: { own: string; ownSaid: string }, hint: "en" | "hi") => (isTamil(u) && kindOf(u) === "letter" && offset(u) >= 0x15 ? (hint === "hi" ? deva([...piece.ownSaid][0]!) : piece.own.match(/^[^aeiou]*/)![0] + "a") : /^ട(?!്)/.test(u) && piece.own.startsWith("d") ? soundOf(u, hint).replace(/^t/, "d").replace(/^ट/, "ड") : soundOf(u, hint));
 

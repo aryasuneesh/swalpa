@@ -662,8 +662,8 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     }
     return q.pts!;
   }
-  function draw() {
-    const dpr = Math.min(devicePixelRatio || 1, detail), vw = canvas.clientWidth || innerWidth, vh = canvas.clientHeight || innerHeight, W = Math.round(vw * dpr), H = Math.round(vh * dpr);
+  function draw(vw = canvas.clientWidth || innerWidth, vh = canvas.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, detail)) {
+    const W = Math.round(vw * dpr), H = Math.round(vh * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT);
     const fx = 2 * lens.f / vw, fy = 2 * lens.f / vh, up = 1 - 2 * lens.cy / vh, right = 2 * lens.cx / vw - 1;
@@ -792,6 +792,15 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
       wanted = who;
       if (guest) { if (who) drop(guest); else { guest.walk.x = guest.mid; guest.state = "leaving"; } }
       if (who) greet(who).catch((e) => { console.error("guest", e); hooks.met(); });
+    },
+    /** A wide picture of the street around one place, for a postcard. The screen itself doesn't change. */
+    snap: (id: PlaceId, w: number, h: number) => {
+      const was = { cam: { ...cam }, lens: { ...lens } };
+      Object.assign(cam, { x: at[id] + 400, y: EYE, z: HOME, yaw: 0 }); Object.assign(lens, { f: w * -HOME / 2250, cx: w / 2, cy: h * 0.6 });
+      draw(w, h, 1);
+      const out = document.createElement("canvas"); out.width = w; out.height = h; out.getContext("2d")!.drawImage(canvas, 0, 0);
+      Object.assign(cam, was.cam); Object.assign(lens, was.lens); draw();
+      return out;
     },
     serve: (id: PlaceId | null) => { ordered = id; for (const s of shops) s.served = s.id === id; },
     run: (s: number) => { for (let i = 0; i < s * 60; i++) step(1 / 60); for (let i = 0; i < 40; i++) tick(1 / 60); }, // skips ahead, for checking stills

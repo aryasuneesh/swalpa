@@ -5,7 +5,7 @@ import type { Mood } from "./face.ts";
 import type { City } from "./letters.ts";
 import { createWorld, type Spot, type World, type Writing } from "./world";
 
-export type StreetHandle = { nearest: () => PlaceId };
+export type StreetHandle = { nearest: () => PlaceId; snap: World["snap"] | (() => null) };
 type Props = {
   city: City; spot: Spot; place: PlaceId; mood: Mood; served: boolean;
   walking: boolean; // the street belongs to the visitor: hover, drag, arrow keys and clicks move them
@@ -24,7 +24,7 @@ export function Street({ city, spot, place, mood, served, walking, ambling, gues
   const [shown, setShown] = useState(false);
   const calls = useRef({ onMove, onEnter, onFail, onLost, onMet });
   calls.current = { onMove, onEnter, onFail, onLost, onMet };
-  useImperativeHandle(ref, () => ({ nearest: () => world?.nearest() ?? place }), [world, place]);
+  useImperativeHandle(ref, () => ({ nearest: () => world?.nearest() ?? place, snap: world?.snap ?? (() => null) }), [world, place]);
 
   useEffect(() => {
     let live = true, made: World | null = null;

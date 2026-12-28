@@ -7,6 +7,8 @@ import { kannada, spoken } from "../worker/speak.ts";
 import { signLines } from "../worker/sign.ts";
 import { charges, pricesOf, totalOf, says } from "../worker/prices.ts";
 import { VOICES, passerClips, someoneStops, storiesIn, wordsFrom } from "../content/passers.ts";
+import { DAYS, daySign, dayOf, signFor } from "../content/daily.ts";
+import { ERRANDS, nextErrand } from "../content/errands.ts";
 import { PLACES, STREET } from "../content/places.ts";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { LIVE, talksIn } from "../content/talks.ts";
@@ -106,6 +108,16 @@ for (const lang of CITY_IDS) {
   for (const { line, not } of storiesIn(lang)) assert(new Set([line, ...not].map((l) => l[1])).size === 3 && new Set([line, ...not].map((l) => l[2])).size === 3);
   for (const id of STREET[lang]) { const w = wordsFrom(lang, [id]); assert(w.length >= 5 && new Set(w.map((k) => k.word[2])).size === w.length, `${lang} ${id} needs five different words after one visit`); }
 }
+// A sign a day, each spoken syllable by syllable; errands only go to places on that street, and ask for a label that is there.
+for (const lang of CITY_IDS) {
+  for (const { id } of DAYS) { const t = daySign(lang, id)[0]; assert(existsSync(`public/audio/${lang}/day/${id}.mp3`), `${lang} day ${id} audio missing`); pieces(t).forEach((_, i) => assert(existsSync(`public/audio/${lang}/${soFarClip(t, `day/${id}`, i)}.mp3`), `${lang} day ${id} audio missing (${soFar(t, i)})`)); }
+  for (const e of ERRANDS[lang]) for (const x of e.stops) assert(STREET[lang].includes(x.place) && PLACES[lang][x.place].words[x.item] && x.en && x.hi, `${lang} ${e.id} ${x.place}`);
+  assert.equal(new Set(ERRANDS[lang].map((e) => e.id)).size, ERRANDS[lang].length);
+  assert(!nextErrand(lang, STREET[lang].slice(0, 2), []).missing, `${lang}: the first errand is ready after two shops`);
+  assert.equal(nextErrand(lang, STREET[lang], ERRANDS[lang].map((e) => `${lang}:${e.id}`)), null);
+}
+assert.equal(new Set(Array.from({ length: 7 }, (_, i) => signFor(20000 + i).id)).size, 7);
+assert.equal(dayOf(new Date(2026, 11, 28, 23, 59)) + 1, dayOf(new Date(2026, 11, 29, 0, 1)));
 assert.deepEqual([1, 2, 3, 4].map(someoneStops), [true, false, true, false]);
 
 // The other scripts the app can already read: each piece has a sound, the pieces rebuild the word, and nothing is asked that cannot be said.

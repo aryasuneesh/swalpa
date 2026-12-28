@@ -1,9 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { PASSERS, someoneStops } from "../content/passers.ts";
+import { dayOf, signFor } from "../content/daily.ts";
+import { nextErrand } from "../content/errands.ts";
 import { STREET, placeIn, type City, type PlaceId } from "../content/places.ts";
 import { scriptOf } from "../worker/roman.ts";
 import type { Mood } from "./face.ts";
+import { Day, Postcard, Run } from "./Extra";
 import { Hunt } from "./Hunt";
 import { Alphabet, Practice } from "./Learn";
 import { Meet } from "./Meet";
@@ -14,8 +17,8 @@ import { clip, file, finished, hush, mayListen, record, say } from "./voice";
 import type { Spot, Writing } from "./world";
 
 type Hint = "en" | "hi";
-type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | "hunt" | "meet" | TripStep;
-export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past>; found?: Found[]; manual?: boolean }; // weak: right answers still needed
+type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | "hunt" | "meet" | "day" | "errand" | "postcard" | TripStep;
+export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past>; found?: Found[]; manual?: boolean; days?: Record<string, number>; errands?: string[] }; // weak: right answers still needed; days: signs of the day and when you read them
 /** A real sign you photographed. Only its words are kept, never the photo. */
 export type Found = { city: City; lines: string[]; meaning: string };
 export type Line = { text: string; roman: string; en: string; hi: string };
@@ -39,6 +42,7 @@ export default function App() {
   const [visit, setVisit] = useState<Visit>(() => newVisit(STREET[profile.city][0]!, profile.city, new Set()));
   const [here, setHere] = useState<PlaceId>(STREET[profile.city][0]!); // where you are standing on the street
   const [met, setMet] = useState(false); // the person who stopped you has reached you
+  const [stand, setStand] = useState<{ place: PlaceId; spot: Spot } | null>(null); // where an errand has taken you
   const [redraw, setRedraw] = useState(0);
   const [plain, setPlain] = useState(false); // this device can't draw the street
   const stageBox = useRef<HTMLDivElement>(null);
@@ -68,7 +72,7 @@ export default function App() {
   // Each step is a history entry, so the phone's back gesture works.
   const show = (s: Step, v?: Visit) => {
     if (v) setVisit(v);
-    setStage(null); setWriting(null); setMet(false); setMood(s === "won" ? "pleased" : "calm"); hush();
+    setStage(null); setWriting(null); setStand(null); setMet(false); setMood(s === "won" ? "pleased" : "calm"); hush();
     if (s === "letters" || s === "build") setBuilt(0);
     if (s !== "save" && s !== "won") setServed(false);
     setStep(s);
@@ -93,16 +97,18 @@ export default function App() {
   const partial = c.letters.slice(0, built).map((l) => l.glyph).join("");
   const questions = questionsFor(profile.city), q = questions.indexOf(step);
   const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "menu", "chat", "talk", "won", "meet"].includes(step);
-  const closeUp = ["look", "aloud", "board"].includes(step) || (step === "hunt" && !!stage);
+  const closeUp = ["look", "aloud", "board"].includes(step) || (["hunt", "day", "errand", "postcard"].includes(step) && !!stage);
   const lesson = ["warm", "practice", "learn", "more", "menu"].includes(step); // letters are painted on the shop's own board
-  const spot: Spot = step === "meet" ? "meet" : lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
-  const place = away ? visit.place : spot === "street" || step === "practice" ? here : STREET[profile.city][0]!; // the opening demo is the first place on the street
+  const spot: Spot = stand ? stand.spot : step === "meet" ? "meet" : lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
+  const place = stand ? stand.place : away ? visit.place : spot === "street" || step === "practice" ? here : STREET[profile.city][0]!; // the opening demo is the first place on the street
   const board = placeIn(profile.city, place).sign;
-  const sign = lesson ? { en: "", ...writing } : making ? { text: partial, en: done ? undefined : "", lit: done } : spot === "sign" ? { en: "" } : {}; // no English while you are reading
+  const sign = lesson ? { en: "", ...writing } : making ? { text: partial, en: done ? undefined : "", lit: done } : spot === "sign" || step === "errand" ? { en: "" } : {}; // no English while you are reading
   useEffect(() => { // keep the place you are walking to in view, but never slide the names away under the mouse
     const box = strip.current, card = box?.children[STREET[profile.city].indexOf(here)] as HTMLElement | undefined;
     if (box && card && !box.matches(":hover")) box.scrollTo({ left: card.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [here, step]);
+  const finishedHere = (profile.done ?? []).filter((d) => d.startsWith(profile.city + ":")).map((d) => d.split(":")[1] as PlaceId);
+  const errand = nextErrand(profile.city, finishedHere, profile.errands ?? []), today = dayOf(), daily = `${profile.city}:${signFor(today).id}`;
   const visits = Object.entries(profile.past ?? {}).reduce((n, [id, p]) => n + (id.startsWith(profile.city + ":") ? p.visits : 0), 0); // in this city
   const turn = Math.floor(visits / 2), who = PASSERS[turn % PASSERS.length]!;
   const finish = (said: number[]) => {
@@ -115,7 +121,7 @@ export default function App() {
   return (
     <Hands value={{ auto: !profile.manual, setAuto: (yes) => keep(() => ({ manual: !yes })) }}>
     <div className={`app s-${step}`}>
-      <Street key={profile.city + redraw} ref={street} city={profile.city} spot={spot} place={place} mood={mood} served={served} walking={step === "street"} ambling={step === "home"} guest={step === "meet" ? who : null} decked={(profile.done ?? []).filter((d) => d.startsWith(profile.city + ":")).map((d) => d.split(":")[1] as PlaceId)} onMet={() => setMet(true)} sign={sign} room={stageBox}
+      <Street key={profile.city + redraw} ref={street} city={profile.city} spot={spot} place={place} mood={mood} served={served} walking={step === "street"} ambling={step === "home"} guest={step === "meet" ? who : null} decked={finishedHere} onMet={() => setMet(true)} sign={sign} room={stageBox}
         label={spot === "street" ? `A street in ${c.city}` : `${nameOf(profile.city, place)} in ${c.city}`} onMove={setHere} onEnter={enter} onFail={() => setPlain(true)} onLost={() => setRedraw((n) => n + 1)} />
       <header>
         <button className="brand" onClick={() => go("home")} aria-label="Swalpa, go to start">Swalpa</button>
@@ -186,7 +192,12 @@ export default function App() {
                 <button className="quiet" onClick={() => go("alphabet")}>Your letters: {allUnits(profile.city).filter((u) => known.has(u)).length} of {allUnits(profile.city).length}</button>
                 {weakIn.length > 0 && <button className="quiet" onClick={() => go("practice")}>Practise {weakIn.length === 1 ? "the one" : weakIn.length} you missed</button>}
                 <button className="quiet" onClick={() => go("hunt")}>Read a real sign</button>
+                {finishedHere.length > 0 && !plain && <button className="quiet" onClick={() => go("postcard")}>Your postcard</button>}
               </div>
+              {(profile.days?.[daily] !== today || (errand && finishedHere.length > 0)) && <div className="today">
+                {profile.days?.[daily] !== today && <button className="offer" onClick={() => go("day")}><b>Sign of the day</b><small>One new sign, under a minute</small></button>}
+                {errand && finishedHere.length > 0 && <button className="offer" onClick={() => (errand.missing ? enter(errand.missing) : go("errand"))}><b lang={profile.hint}>{profile.hint === "hi" ? errand.errand.hi : errand.errand.en}</b><small>{errand.missing ? `Errand. First visit: ${nameOf(profile.city, errand.missing)}` : `Errand, ${errand.errand.stops.length} stops`}</small></button>}
+              </div>}
               <ul className="shops" ref={strip} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
                 {STREET[profile.city].map(metaOf).map((m) => {
                   const id = `${profile.city}:${m.id}`, seen = profile.done?.includes(id), n = profile.past?.[id]?.visits ?? 1;
@@ -198,6 +209,10 @@ export default function App() {
           {step === "alphabet" && <Alphabet city={profile.city} hint={profile.hint} known={known} back={() => go("street")} />}
           {step === "hunt" && <Hunt profile={profile} known={known} setStage={setStage} next={() => go("street")}
             onFound={(f) => keep((old) => ({ found: [f, ...(old.found ?? []).filter((o) => o.lines.join() !== f.lines.join())].slice(0, 20) }))} />}
+          {step === "day" && <Day profile={profile} setStage={setStage} onRead={(id, day) => keep((old) => ({ days: { ...old.days, [`${old.city}:${id}`]: day } }))} next={() => go("street")} />}
+          {step === "errand" && <Run profile={profile} errand={errand && !errand.missing ? errand.errand : null} from={here} stand={(place, spot) => { setStand({ place, spot }); setHere(place); }} setStage={setStage} setMood={setMood}
+            onDone={(id) => keep((old) => ({ errands: [...new Set([...(old.errands ?? []), `${old.city}:${id}`])] }))} card={plain ? undefined : () => go("postcard")} next={() => go("street")} />}
+          {step === "postcard" && <Postcard profile={profile} street={street} done={finishedHere} setStage={setStage} next={() => go("street")} />}
           {step === "practice" && <Practice city={profile.city} hint={profile.hint} units={weakIn} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go("street")} />}
           {step === "warm" && <Warm {...trip} setSign={setWriting} onMiss={miss} onRight={gotIt} next={() => go(visit.learn ? "learn" : "read")} />}
           {step === "learn" && <Lesson {...trip} setSign={setWriting} step="learn" known={known} onKnown={learned} onMiss={miss} next={() => go("read")} />}

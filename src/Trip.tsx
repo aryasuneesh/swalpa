@@ -144,6 +144,21 @@ export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
 const HOW = "Point at any letter, or tap it, to hear how it is said.";
 const Label = ({ text, city }: { text: string; city: Profile["city"] }) => <b lang={city}>{text}</b>;
 
+/** The labels in a place, as things on a shelf. Open ones show what they mean. */
+export function Shelf({ city, hint, place, order, open, wrong, onPick, onShaken }: { city: City; hint: Profile["hint"]; place: PlaceId; order: number[]; open: number[]; wrong: number; onPick: (i: number) => void; onShaken?: () => void }) {
+  const meta = metaOf(place), p = placeIn(city, place), sign = meta.form === "plate" || meta.form === "route";
+  return (
+    <div className={`shelf f-${meta.form}`} role="group" aria-label={`Labels on ${meta.shelf}`}>
+      {order.map((i) => (
+        <button key={i} className={`item ${open.includes(i) && wrong !== i ? "open" : ""} ${wrong === i ? "wrong" : ""}`} onAnimationEnd={onShaken} onClick={() => onPick(i)}>
+          {!sign && <svg viewBox="0 0 44 66" aria-hidden="true"><Good form={meta.form} i={i} /></svg>}
+          <span className="label"><Label text={p.words[i]![0]} city={city} />{open.includes(i) && <small lang={hint}>{hint === "hi" ? p.words[i]![2] : p.words[i]![1]}</small>}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSlip: (i: number) => void }) {
   const { city } = profile;
   const p = placeIn(city, visit.place);
@@ -164,20 +179,11 @@ export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSli
     setWrong(-1); setNote(<>Yes, that says <strong>{meant(w, profile)}</strong>.</>); setRound(round + 1);
   };
   useEffect(() => {
-    setStage(
+    setStage(sounding ? (
       <div className={`shelf f-${meta.form}`} role="group" aria-label={`Labels on ${meta.shelf}`}>
-        {visit.shelf.map((i) => {
-          const sign = meta.form === "plate" || meta.form === "route";
-          if (sounding) return <div key={i} className="item"><Bits text={p.words[i]![0]} audio={`${visit.place}/w${i}`} city={city} hint={profile.hint} /></div>;
-          return (
-            <button key={i} className={`item ${open.includes(i) ? "open" : ""} ${wrong === i ? "wrong" : ""}`} onAnimationEnd={() => setWrong(-1)} onClick={() => pick(i)}>
-              {!sign && <svg viewBox="0 0 44 66" aria-hidden="true"><Good form={meta.form} i={i} /></svg>}
-              <span className="label"><Label text={p.words[i]![0]} city={city} />{open.includes(i) && <small>{meant(p.words[i]!, profile)}</small>}</span>
-            </button>
-          );
-        })}
-      </div>,
-    );
+        {visit.shelf.map((i) => <div key={i} className="item"><Bits text={p.words[i]![0]} audio={`${visit.place}/w${i}`} city={city} hint={profile.hint} /></div>)}
+      </div>
+    ) : <Shelf city={city} hint={profile.hint} place={visit.place} order={visit.shelf} open={open} wrong={wrong} onPick={pick} onShaken={() => setWrong(-1)} />);
   }, [open, wrong, round, sounding]);
   const w = want === undefined ? null : p.words[want]!;
   return (

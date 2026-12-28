@@ -4,30 +4,34 @@ import { PLACES, type City, type PlaceId, type Text } from "./places.ts";
 export type PasserId = "student" | "grandpa" | "cricket" | "auntie";
 /** The order you meet them in. */
 export const PASSERS: PasserId[] = ["student", "grandpa", "cricket", "auntie"];
-export const WHO: Record<PasserId, { en: string; go: string; again: "her" | "him" }> = {
-  student: { en: "A student with a backpack", go: "Read it for her", again: "her" },
-  grandpa: { en: "An old man out for a walk", go: "Go on, tell me", again: "him" },
-  cricket: { en: "A cricketer on his way home", go: "Play", again: "him" },
-  auntie: { en: "A woman doing her shopping", go: "Look at her list", again: "her" },
+export const WHO: Record<PasserId, { en: string; back: string; go: string; again: "her" | "him" }> = {
+  student: { en: "A student with a backpack", back: "The student with the backpack", go: "Read it for her", again: "her" },
+  grandpa: { en: "An old man out for a walk", back: "The old man", go: "Go on, tell me", again: "him" },
+  cricket: { en: "A cricketer on his way home", back: "The cricketer", go: "Play", again: "him" },
+  auntie: { en: "A woman doing her shopping", back: "The woman with the shopping list", go: "Look at her list", again: "her" },
 };
 type Row = [en: string, hi: string, ml: string, kn: string, ta: string, te: string];
 const COLUMN: Partial<Record<City, number>> = { hi: 1, ml: 2, kn: 3, ta: 4, te: 5 };
 
-const LINES: Record<PasserId, { hello: Row; bye: Row }> = {
+const LINES: Record<PasserId, { hello: Row; again: Row; bye: Row }> = {
   student: {
     hello: ["One minute, I'm new here. What does this board say?", "एक मिनट, मैं यहाँ नई हूँ। इस बोर्ड पर क्या लिखा है?", "ഒരു മിനിറ്റ്, ഞാൻ ഇവിടെ പുതിയതാ. ഈ ബോർഡിൽ എന്താ എഴുതിയിരിക്കുന്നത്?", "ಒಂದು ನಿಮಿಷ, ನಾನು ಇಲ್ಲಿಗೆ ಹೊಸಬಳು. ಈ ಬೋರ್ಡ್ ಮೇಲೆ ಏನು ಬರೆದಿದೆ?", "ஒரு நிமிஷம், நான் ஊருக்குப் புதுசு. இந்த போர்டுல என்ன எழுதியிருக்கு?", "ఒక్క నిమిషం, నేను ఇక్కడికి కొత్త. ఈ బోర్డు మీద ఏం రాసి ఉంది?"],
+    again: ["Hey, it's you again! This one is a bit harder. Can you help?", "अरे, आप फिर मिल गए! यह थोड़ा मुश्किल है। मदद करेंगे?", "ആഹാ, വീണ്ടും കണ്ടല്ലോ! ഇത് കുറച്ച് പാടാ. ഒന്നു സഹായിക്കാമോ?", "ಅರೆ, ಮತ್ತೆ ಸಿಕ್ಕಿದ್ರಲ್ಲ! ಇದು ಸ್ವಲ್ಪ ಕಷ್ಟ. ಹೆಲ್ಪ್ ಮಾಡ್ತೀರಾ?", "அட, மறுபடியும் பாத்துட்டோமே! இது கொஞ்சம் கஷ்டம். உதவி பண்றீங்களா?", "అరే, మళ్ళీ కలిశామే! ఇది కొంచెం కష్టం. సహాయం చేస్తారా?"],
     bye: ["Thank you so much! I'll learn to read too.", "बहुत शुक्रिया! मैं भी पढ़ना सीखूँगी।", "വളരെ നന്ദി! ഞാനും വായിക്കാൻ പഠിക്കും.", "ತುಂಬಾ ಥ್ಯಾಂಕ್ಸ್! ನಾನೂ ಓದೋದು ಕಲೀತೀನಿ.", "ரொம்ப நன்றி! நானும் படிக்கக் கத்துக்கறேன்.", "చాలా థాంక్స్! నేను కూడా చదవడం నేర్చుకుంటాను."],
   },
   grandpa: {
     hello: ["Shall I tell you something fun?", "एक मज़ेदार बात बताऊँ?", "ഒരു രസമുള്ള കാര്യം പറയട്ടെ?", "ಒಂದು ಮಜವಾದ ವಿಷಯ ಹೇಳ್ಲಾ?", "ஒரு சுவாரசியமான விஷயம் சொல்லட்டுமா?", "ఒక సరదా విషయం చెప్పనా?"],
+    again: ["Good to see you again! Here is another one.", "फिर मिलकर अच्छा लगा! एक और बात सुनिए।", "വീണ്ടും കണ്ടതിൽ സന്തോഷം! ഒരു കാര്യം കൂടി പറയാം.", "ಮತ್ತೆ ಸಿಕ್ಕಿದ್ದು ಖುಷಿ ಆಯ್ತು! ಇನ್ನೊಂದು ವಿಷಯ ಹೇಳ್ತೀನಿ.", "மறுபடியும் பாத்ததுல சந்தோஷம்! இன்னொரு விஷயம் சொல்றேன்.", "మళ్ళీ కలవడం సంతోషం! ఇంకో విషయం చెప్తాను."],
     bye: ["Come again, I have more stories.", "फिर आइएगा, और भी किस्से हैं।", "ഇനിയും വരൂ, കഥകൾ വേറെയുമുണ്ട്.", "ಮತ್ತೆ ಬನ್ನಿ, ಇನ್ನೂ ಕಥೆಗಳಿವೆ.", "மறுபடியும் வாங்க, இன்னும் கதை இருக்கு.", "మళ్ళీ రండి, ఇంకా కథలు ఉన్నాయి."],
   },
   cricket: {
     hello: ["Shall we play a game? Read three words before the time runs out!", "एक खेल खेलें? समय ख़त्म होने से पहले तीन शब्द पढ़ने हैं!", "ഒരു കളി കളിച്ചാലോ? സമയം തീരുന്നതിനു മുമ്പ് മൂന്നു വാക്ക് വായിക്കണം!", "ಒಂದು ಆಟ ಆಡೋಣ್ವಾ? ಟೈಮ್ ಮುಗಿಯೋ ಮುಂಚೆ ಮೂರು ಪದ ಓದಬೇಕು!", "ஒரு விளையாட்டு விளையாடலாமா? டைம் முடியறதுக்குள்ள மூணு வார்த்தை படிக்கணும்!", "ఒక ఆట ఆడదామా? టైమ్ అయ్యేలోపు మూడు పదాలు చదవాలి!"],
+    again: ["Another game? Four lines this time!", "फिर से खेलें? इस बार चार लाइनें!", "ഒന്നുകൂടി കളിച്ചാലോ? ഇത്തവണ നാലു വരി!", "ಇನ್ನೊಂದು ಆಟ ಆಡೋಣ್ವಾ? ಈ ಸಲ ನಾಲ್ಕು ಸಾಲು!", "இன்னொரு ஆட்டம் ஆடலாமா? இந்த தடவை நாலு வரி!", "ఇంకో ఆట ఆడదామా? ఈసారి నాలుగు లైన్లు!"],
     bye: ["Super! You read well!", "वाह! आप तो अच्छा पढ़ते हैं!", "അടിപൊളി! നന്നായി വായിക്കുന്നുണ്ടല്ലോ!", "ಸೂಪರ್! ಚೆನ್ನಾಗಿ ಓದ್ತೀರಾ!", "சூப்பர்! நல்லா படிக்கிறீங்க!", "సూపర్! బాగా చదువుతున్నారు!"],
   },
   auntie: {
     hello: ["I left my glasses at home. Will you read this list for me?", "चश्मा घर पर भूल आई। ज़रा यह लिस्ट पढ़ देंगे?", "കണ്ണട വീട്ടിൽ മറന്നുപോയി. ഈ ലിസ്റ്റ് ഒന്നു വായിച്ചു തരുമോ?", "ಕನ್ನಡಕ ಮನೇಲಿ ಮರೆತು ಬಂದೆ. ಈ ಲಿಸ್ಟ್ ಸ್ವಲ್ಪ ಓದ್ತೀರಾ?", "கண்ணாடிய வீட்லயே மறந்துட்டேன். இந்த லிஸ்ட்ட கொஞ்சம் படிக்கிறீங்களா?", "కళ్ళజోడు ఇంట్లో మర్చిపోయాను. ఈ లిస్ట్ కొంచెం చదువుతారా?"],
+    again: ["Oh, you again! Today's list is a bit longer.", "अरे, आप! आज की लिस्ट थोड़ी लंबी है।", "ആഹാ, വീണ്ടും കണ്ടല്ലോ! ഇന്നത്തെ ലിസ്റ്റ് കുറച്ചു നീളമുള്ളതാ.", "ಅರೆ, ಮತ್ತೆ ನೀವೇ! ಇವತ್ತಿನ ಲಿಸ್ಟ್ ಸ್ವಲ್ಪ ಉದ್ದ ಇದೆ.", "அட, நீங்களா! இன்னைக்கு லிஸ்ட் கொஞ்சம் நீளம்.", "అరే, మళ్ళీ మీరేనా! ఈరోజు లిస్ట్ కొంచెం పెద్దది."],
     bye: ["Very good! Now I won't forget anything.", "बहुत अच्छा! अब कुछ नहीं भूलूँगी।", "നന്നായി! ഇനി ഒന്നും മറക്കില്ല.", "ತುಂಬಾ ಒಳ್ಳೇದು! ಇನ್ನು ಏನೂ ಮರೆಯಲ್ಲ.", "ரொம்ப நல்லது! இனி எதையும் மறக்க மாட்டேன்.", "చాలా బాగుంది! ఇక ఏదీ మర్చిపోను."],
   },
 };
@@ -58,14 +62,16 @@ const STORIES: Partial<Record<City, Story[]>> = {
   ],
 };
 
-export const lineFrom = (city: City, who: PasserId, k: "hello" | "bye"): Text => { const r = LINES[who][k]; return [r[COLUMN[city]!]!, r[0], r[1]]; };
+export const lineFrom = (city: City, who: PasserId, k: "hello" | "again" | "bye"): Text => { const r = LINES[who][k]; return [r[COLUMN[city]!]!, r[0], r[1]]; };
 export const storiesIn = (city: City) => STORIES[city]!;
 
 /** A word you have met, and its recording. */
 export type Known = { word: Text; audio: string; place: PlaceId };
-export function wordsFrom(city: City, places: PlaceId[]): Known[] {
+/** Labels, or with hard the longer lines on boards and notices too, those first. */
+export function wordsFrom(city: City, places: PlaceId[], hard = false): Known[] {
   const seen = new Set<string>();
-  return places.flatMap((place) => { const p = PLACES[city][place]; return p ? p.words.map((word, i) => ({ word, audio: `${place}/w${i}`, place })) : []; })
+  const from = (k: "words" | "board") => places.flatMap((place) => (PLACES[city][place]?.[k] ?? []).map((word, i) => ({ word, audio: `${place}/${k[0]}${i}`, place })));
+  return [...(hard ? from("board") : []), ...from("words")]
     .filter((k) => !seen.has(k.word[1]) && !seen.has(k.word[0]) && !!seen.add(k.word[1]) && !!seen.add(k.word[0]));
 }
 
@@ -82,6 +88,6 @@ export const VOICES: Partial<Record<City, Record<PasserId, [speaker: string, pac
 };
 /** Every line that needs recording, by clip name. */
 export const passerClips = (city: City) => [
-  ...PASSERS.flatMap((who) => (["hello", "bye"] as const).map((k) => ({ id: `pass/${who}-${k}`, who, text: lineFrom(city, who, k)[0] }))),
+  ...PASSERS.flatMap((who) => (["hello", "again", "bye"] as const).map((k) => ({ id: `pass/${who}-${k}`, who, text: lineFrom(city, who, k)[0] }))),
   ...storiesIn(city).map((s, i) => ({ id: `pass/story-${i}`, who: "grandpa" as const, text: s.line[0] })),
 ];

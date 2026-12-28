@@ -8,27 +8,28 @@ import { clip, file, finished, hush, say, slower } from "./voice";
 
 const mix = <T,>(a: T[]) => a.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 /** Words from places you have finished here. The ones you missed come first. */
-function review(p: Profile, n: number): Known[] {
+function review(p: Profile, n: number, hard = false): Known[] {
   const places = (p.done ?? []).filter((d) => d.startsWith(p.city + ":")).map((d) => d.split(":")[1] as PlaceId);
   const missed = (k: Known) => p.past?.[`${p.city}:${k.place}`]?.missed.some((i) => k.audio === `${k.place}/w${i}`) ?? false;
-  return mix(wordsFrom(p.city, places)).sort((a, b) => Number(missed(b)) - Number(missed(a))).slice(0, n);
+  const line = (k: Known) => hard && /\/b\d$/.test(k.audio); // people who come back bring whole lines from boards and notices
+  return mix(wordsFrom(p.city, places, hard)).sort((a, b) => Number(line(b)) - Number(line(a)) || Number(missed(b)) - Number(missed(a))).slice(0, n);
 }
 
 type Props = { profile: Profile; who: PasserId; turn: number; here: boolean; setMood: (m: Mood) => void; next: () => void };
 /** Someone on the pavement who wants a word. They say hello, you help them or play along, and they walk on. */
 export function Meet({ profile, who, turn, here, setMood, next }: Props) {
-  const { city } = profile, about = WHO[who];
+  const { city } = profile, about = WHO[who], hard = turn > 0; // you have met before
   const [step, setStep] = useState<"hello" | "task" | "bye">("hello");
-  const line = lineFrom(city, who, step === "bye" ? "bye" : "hello"), sound = file(city, `pass/${who}-${step === "bye" ? "bye" : "hello"}`);
+  const part = step === "bye" ? "bye" : hard ? "again" : "hello", line = lineFrom(city, who, part), sound = file(city, `pass/${who}-${part}`);
   useEffect(() => { if (here && step !== "task") say(sound); }, [here, step]);
   useEffect(() => () => hush(), []);
   const bye = () => { setMood("pleased"); setStep("bye"); };
   if (step === "task") {
-    const common = { profile, setMood, next: bye };
+    const common = { profile, setMood, hard, next: bye };
     return (
       <div className="card">
-        {who === "student" && <Words {...common} count={2} />}
-        {who === "cricket" && <Words {...common} count={3} seconds={25} />}
+        {who === "student" && <Words {...common} count={hard ? 3 : 2} />}
+        {who === "cricket" && <Words {...common} count={hard ? 4 : 3} seconds={hard ? 35 : 25} />}
         {who === "auntie" && <List {...common} />}
         {who === "grandpa" && <Story {...common} turn={turn} />}
         <div className="row"><button className="quiet" onClick={next}>Walk on</button></div>
@@ -37,7 +38,7 @@ export function Meet({ profile, who, turn, here, setMood, next }: Props) {
   }
   return (
     <>
-      <h1 tabIndex={-1}>{step === "bye" ? "You made a friend." : `${about.en} stops you.`}</h1>
+      <h1 tabIndex={-1}>{step === "bye" ? (hard ? "See you around." : "You made a friend.") : hard ? `${about.back} is back.` : `${about.en} stops you.`}</h1>
       <Phrase line={line} profile={profile} play={() => say(sound)} />
       {step === "bye" ? <button className="main" onClick={next}>Walk on</button> : (
         <>
@@ -49,11 +50,11 @@ export function Meet({ profile, who, turn, here, setMood, next }: Props) {
   );
 }
 
-type Task = { profile: Profile; setMood: (m: Mood) => void; next: () => void };
+type Task = { profile: Profile; setMood: (m: Mood) => void; hard: boolean; next: () => void };
 /** A word at a time, and what it means. With seconds, against the clock. */
-function Words({ profile, setMood, next, count, seconds }: Task & { count: number; seconds?: number }) {
+function Words({ profile, setMood, next, hard, count, seconds }: Task & { count: number; seconds?: number }) {
   const [go, setGo] = useState(0); // which attempt
-  const deal = () => { const all = review(profile, 99); return all.slice(0, count).map((k, i) => ({ ...k, options: mix([k.word, ...mix(all.filter((_, j) => j !== i)).slice(0, 2).map((o) => o.word)]) })); };
+  const deal = () => { const all = review(profile, 99, hard); return all.slice(0, count).map((k, i) => ({ ...k, options: mix([k.word, ...mix(all.filter((_, j) => j !== i)).slice(0, 2).map((o) => o.word)]) })); };
   const [cards, setCards] = useState(deal);
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<Text | null>(null);
@@ -84,25 +85,26 @@ function Words({ profile, setMood, next, count, seconds }: Task & { count: numbe
 }
 
 /** A shopping list to find things on. */
-function List({ profile, setMood, next }: Task) {
-  const [lines] = useState(() => review(profile, 5));
-  const [asks] = useState(() => mix(lines).slice(0, 3));
+function List({ profile, setMood, hard, next }: Task) {
+  const count = hard ? 4 : 3;
+  const [lines] = useState(() => mix(review(profile, count + 2, hard)));
+  const [asks] = useState(() => mix(lines).slice(0, count));
   const [round, setRound] = useState(0);
   const [found, setFound] = useState<Known[]>([]);
   const [wrong, setWrong] = useState<Known | null>(null);
-  const want = asks[Math.min(round, 2)]!;
+  const want = asks[Math.min(round, count - 1)]!;
   useEffect(() => setMood("listening"), []);
   const pick = (k: Known) => {
     clip(profile.city, k.audio);
     if (k !== want) { setMood("puzzled"); return setWrong(k); }
     setMood("pleased"); setWrong(null); setFound([...found, k]); setRound(round + 1);
-    if (round === 2) finished().then((ok) => { if (ok) next(); });
+    if (round === count - 1) finished().then((ok) => { if (ok) next(); });
   };
   return (
     <>
       <h1 tabIndex={-1} aria-live="polite">Find “<span className="target" lang={profile.hint}>{inHint(want.word, profile)}</span>” on her list.</h1>
-      <div className="paper">{lines.map((k) => <button key={k.audio} disabled={found.includes(k) || round > 2} className={wrong === k ? "wrong" : ""} onClick={() => pick(k)}><b lang={profile.city}>{k.word[0]}</b>{found.includes(k) && <small lang={profile.hint}>{inHint(k.word, profile)}</small>}</button>)}</div>
-      <p className="note" role="status">{wrong ? <>That line says <b lang={profile.hint}>{inHint(wrong.word, profile)}</b>.</> : `${found.length} of 3 found`}</p>
+      <div className="paper">{lines.map((k) => <button key={k.audio} disabled={found.includes(k) || round >= count} className={wrong === k ? "wrong" : ""} onClick={() => pick(k)}><b lang={profile.city}>{k.word[0]}</b>{found.includes(k) && <small lang={profile.hint}>{inHint(k.word, profile)}</small>}</button>)}</div>
+      <p className="note" role="status">{wrong ? <>That line says <b lang={profile.hint}>{inHint(wrong.word, profile)}</b>.</> : `${found.length} of ${count} found`}</p>
     </>
   );
 }

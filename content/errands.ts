@@ -1,0 +1,45 @@
+import type { City, PlaceId } from "./places.ts";
+
+/** A small story over several places you have already visited. item is the label to find there, by its number in places.ts. */
+export type Stop = { place: PlaceId; item: number; en: string; hi: string };
+export type Errand = { id: string; en: string; hi: string; stops: Stop[]; end: [en: string, hi: string] };
+const s = (place: PlaceId, item: number, en: string, hi: string): Stop => ({ place, item, en, hi });
+
+export const ERRANDS: Partial<Record<City, Errand[]>> = {
+  ml: [
+    { id: "guests", en: "Guests at four", hi: "चार बजे मेहमान", stops: [s("tea", 2, "Friends are coming over. Get banana fritters.", "दोस्त आ रहे हैं। केले के पकौड़े ले आइए।"), s("bakery", 0, "One of them only eats egg puffs.", "एक दोस्त सिर्फ़ एग पफ़ खाता है।")], end: ["Everything is on the table by four.", "चार बजे तक सब तैयार है।"] },
+    { id: "fever", en: "A friend has a fever", hi: "दोस्त को बुखार है", stops: [s("medical", 2, "Your friend feels hot. Find something to check the fever.", "दोस्त का माथा गरम है। बुखार नापने की चीज़ लाइए।"), s("fruit", 2, "They ask for guavas.", "वे अमरूद माँग रहे हैं।"), s("auto", 1, "The fever goes up. Take them to the hospital.", "बुखार बढ़ गया। उन्हें अस्पताल ले जाइए।")], end: ["The doctor says they need rest. You got them there.", "डॉक्टर ने आराम करने को कहा है। आपने सही जगह पहुँचा दिया।"] },
+    { id: "fort", en: "A day in Fort Kochi", hi: "फ़ोर्ट कोच्चि की सैर", stops: [s("bank", 1, "You need cash first. Find the right counter.", "पहले पैसे निकालने हैं। सही काउंटर ढूँढिए।"), s("juice", 1, "It is hot. Have a lime water.", "गर्मी है। नींबू पानी पी लीजिए।"), s("bus", 4, "Now find the bus to Fort Kochi.", "अब फ़ोर्ट कोच्चि की बस ढूँढिए।")], end: ["You are on the right bus, with a window seat.", "आप सही बस में हैं, खिड़की वाली सीट पर।"] },
+    { id: "dinner", en: "Fish curry tonight", hi: "आज मछली करी", stops: [s("vegetable", 4, "You are cooking. Get green chillies.", "आज आप खाना बना रहे हैं। हरी मिर्च लाइए।"), s("fish", 1, "Now the sardines.", "अब सार्डीन मछली।"), s("petrol", 0, "The scooter is nearly empty. It takes petrol.", "स्कूटर में तेल ख़त्म हो रहा है। इसमें पेट्रोल पड़ता है।")], end: ["Home with everything. The curry is on the stove.", "सब कुछ लेकर घर। करी चूल्हे पर है।"] },
+  ],
+  kn: [
+    { id: "morning", en: "Breakfast before work", hi: "काम से पहले नाश्ता", stops: [s("thindi", 1, "You are hungry. Have idli and vada.", "भूख लगी है। इडली-वड़ा खाइए।"), s("tea", 3, "Take a Maddur vada for later.", "बाद के लिए एक मद्दूर वड़ा ले लीजिए।")], end: ["Full, and still on time.", "पेट भर गया, और देर भी नहीं हुई।"] },
+    { id: "milk", en: "Buy milk, then catch the bus", hi: "दूध लेकर बस पकड़िए", stops: [s("milk", 0, "Your aunt in Jayanagar asked for a packet of milk.", "जयनगर वाली मौसी ने दूध का पैकेट मँगाया है।"), s("bakery", 2, "She loves butter biscuits. Take some.", "उन्हें बटर बिस्कुट पसंद हैं। थोड़े ले लीजिए।"), s("bus", 1, "Now find the bus to Jayanagar.", "अब जयनगर की बस ढूँढिए।")], end: ["Your aunt opens the biscuits before you sit down.", "आपके बैठने से पहले ही मौसी ने बिस्कुट खोल लिए।"] },
+    { id: "wedding", en: "A friend's wedding", hi: "दोस्त की शादी", stops: [s("bank", 1, "Take out some money first.", "पहले पैसे निकालिए।"), s("clothes", 1, "Your friend's mother would like a silk sari.", "दोस्त की माँ को रेशमी साड़ी चाहिए।"), s("jewellery", 1, "And the couple still needs a ring.", "और अभी एक अंगूठी भी लेनी है।")], end: ["Everyone looks wonderful in the photos.", "तस्वीरों में सब बहुत अच्छे लग रहे हैं।"] },
+    { id: "visit", en: "Visiting someone in hospital", hi: "अस्पताल में किसी से मिलने", stops: [s("fruit", 0, "Take bananas with you.", "साथ में केले ले जाइए।"), s("medical", 5, "They also need hand soap.", "उन्हें हाथ धोने का साबुन भी चाहिए।"), s("auto", 1, "Tell the driver: the hospital.", "ड्राइवर से कहिए: अस्पताल।")], end: ["They are glad you came.", "आपके आने से वे बहुत ख़ुश हैं।"] },
+  ],
+  hi: [
+    { id: "evening", en: "An evening out", hi: "शाम की सैर", stops: [s("momos", 1, "Start with paneer momos.", "पहले पनीर मोमोज़।"), s("sweets", 4, "Then something sweet and hot: jalebi.", "फिर कुछ मीठा और गरम: जलेबी।")], end: ["No room left for dinner.", "अब रात के खाने की जगह नहीं बची।"] },
+    { id: "friend", en: "Meet a friend at Rajiv Chowk", hi: "राजीव चौक पर दोस्त से मिलिए", stops: [s("tea", 0, "Take some matthi along.", "साथ में मट्ठी ले लीजिए।"), s("books", 0, "Your friend loves stories. Find that shelf.", "दोस्त को कहानियाँ पसंद हैं। वह शेल्फ़ ढूँढिए।"), s("metro", 0, "Now find Rajiv Chowk on the board.", "अब बोर्ड पर राजीव चौक ढूँढिए।")], end: ["Your friend is waiting at the gate.", "दोस्त गेट पर इंतज़ार कर रहा है।"] },
+    { id: "home", en: "Cooking at home", hi: "घर का खाना", stops: [s("kirana", 1, "You are out of toor dal.", "तूर दाल ख़त्म हो गई है।"), s("milk", 1, "Get fresh curd too.", "ताज़ा दही भी लाइए।"), s("medical", 4, "The mosquitoes are bad tonight. Get a coil.", "आज मच्छर बहुत हैं। कॉइल ले आइए।")], end: ["Dal on the stove, and no mosquitoes.", "दाल चूल्हे पर है, और मच्छर ग़ायब।"] },
+    { id: "wedding", en: "Getting ready for a wedding", hi: "शादी की तैयारी", stops: [s("clothes", 1, "You need a sari.", "एक साड़ी चाहिए।"), s("bangles", 1, "Glass bangles to go with it.", "साथ में काँच की चूड़ियाँ।"), s("flowers", 0, "And jasmine for the hair.", "और बालों के लिए चमेली।")], end: ["Ready before everyone else.", "सबसे पहले आप तैयार हैं।"] },
+  ],
+  ta: [
+    { id: "morning", en: "A slow morning", hi: "आराम की सुबह", stops: [s("tea", 0, "Buy murukku to have with your tea.", "चाय के साथ मुरुक्कू लीजिए।"), s("flowers", 0, "Take jasmine home.", "घर के लिए चमेली ले जाइए।")], end: ["The whole house smells of jasmine.", "पूरा घर चमेली से महक रहा है।"] },
+    { id: "milk", en: "Buy milk, then catch the bus", hi: "दूध लेकर बस पकड़िए", stops: [s("milk", 0, "Your grandmother in Mylapore needs a packet of milk.", "मयिलापुर वाली दादी को दूध का पैकेट चाहिए।"), s("mess", 3, "You have not eaten. Have idli.", "आपने कुछ खाया नहीं। इडली खा लीजिए।"), s("bus", 2, "Now find the bus to Mylapore.", "अब मयिलापुर की बस ढूँढिए।")], end: ["She already has the kettle on.", "उन्होंने चाय पहले ही चढ़ा दी है।"] },
+    { id: "beach", en: "Sunset at the beach", hi: "समुद्र किनारे शाम", stops: [s("fruit", 2, "Pack a few guavas.", "कुछ अमरूद रख लीजिए।"), s("auto", 3, "Tell the driver: Marina Beach.", "ड्राइवर से कहिए: मरीना बीच।"), s("sundal", 3, "Now get roasted corn.", "अब भुना हुआ भुट्टा लीजिए।")], end: ["Warm corn, cool wind.", "गरम भुट्टा, ठंडी हवा।"] },
+    { id: "wedding", en: "A cousin's wedding", hi: "भाई की शादी", stops: [s("bank", 1, "Take out some money first.", "पहले पैसे निकालिए।"), s("clothes", 1, "Choose a silk sari for the bride.", "दुल्हन के लिए रेशमी साड़ी चुनिए।"), s("jewellery", 1, "And pick up the ring.", "और अंगूठी ले आइए।")], end: ["Nothing forgotten. Not even the ring.", "कुछ नहीं भूले। अंगूठी भी नहीं।"] },
+  ],
+  te: [
+    { id: "morning", en: "Breakfast and a birthday", hi: "नाश्ता और जन्मदिन", stops: [s("thindi", 0, "Start with a masala dosa.", "पहले मसाला डोसा।"), s("bakery", 2, "It is your neighbour's birthday. Get a plum cake.", "पड़ोसी का जन्मदिन है। प्लम केक लाइए।")], end: ["The cake is gone in five minutes.", "पाँच मिनट में केक ख़त्म।"] },
+    { id: "fort", en: "A day at Golconda Fort", hi: "गोलकोंडा क़िले की सैर", stops: [s("tea", 0, "Take Osmania biscuits for the climb.", "चढ़ाई के लिए उस्मानिया बिस्कुट लीजिए।"), s("biryani", 2, "Pack a veg biryani for lunch.", "दोपहर के लिए वेज बिरयानी पैक कराइए।"), s("auto", 3, "Tell the driver: Golconda Fort.", "ड्राइवर से कहिए: गोलकोंडा क़िला।")], end: ["Lunch, with the whole city below you.", "पूरा शहर नीचे, और आपका खाना ऊपर।"] },
+    { id: "home", en: "Cooking at home", hi: "घर का खाना", stops: [s("milk", 1, "You need thick curd.", "गाढ़ा दही चाहिए।"), s("kirana", 4, "Get tamarind for the rasam.", "रसम के लिए इमली लाइए।"), s("curry", 3, "Too tired to fry okra. Buy some.", "भिंडी तलने का मन नहीं। बनी हुई ले लीजिए।")], end: ["Dinner is served, and nobody will know.", "खाना तैयार है, और किसी को पता नहीं चलेगा।"] },
+    { id: "wedding", en: "Getting ready for a wedding", hi: "शादी की तैयारी", stops: [s("clothes", 1, "You need a silk sari.", "रेशमी साड़ी चाहिए।"), s("bangles", 0, "Lac bangles, near Charminar.", "चारमीनार के पास लाख की चूड़ियाँ।"), s("flowers", 1, "And roses for the couple.", "और दूल्हा-दुल्हन के लिए गुलाब।")], end: ["Ready before everyone else.", "सबसे पहले आप तैयार हैं।"] },
+  ],
+};
+/** The next one to offer: one whose places you have all visited, or else the one closest to it, with the place still missing. */
+export function nextErrand(city: City, visited: PlaceId[], finished: string[]): { errand: Errand; missing?: PlaceId } | null {
+  const left = ERRANDS[city]!.filter((e) => !finished.includes(`${city}:${e.id}`)).map((errand) => ({ errand, gaps: errand.stops.map((x) => x.place).filter((p) => !visited.includes(p)) }));
+  const best = left.sort((a, b) => a.gaps.length - b.gaps.length)[0];
+  return best ? { errand: best.errand, missing: best.gaps[0] } : null;
+}

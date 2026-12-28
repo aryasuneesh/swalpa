@@ -40,7 +40,7 @@ export const CoffeeFilter = () => (
 );
 
 // A different person in every place. Skin is [face, neck, nose]; hair is a style and a colour.
-export type Who = { skin?: 0 | 1 | 2; hair?: string; style?: "short" | "thin" | "curly" | "cap" | "turban" | "topi"; mark?: boolean; tache?: boolean; beard?: boolean; glasses?: boolean; apron?: string; badge?: boolean };
+export type Who = { skin?: 0 | 1 | 2; hair?: string; style?: "short" | "thin" | "curly" | "cap" | "turban" | "topi" | "long" | "bun"; bindi?: boolean; strap?: string; mark?: boolean; tache?: boolean; beard?: boolean; glasses?: boolean; apron?: string; badge?: boolean };
 const SKIN = [["#a66f4b", "#8f5b3c", "#83502f"], ["#8a5638", "#74452b", "#633920"], ["#bd8660", "#a56f4c", "#96613f"]] as const;
 const WHO: Partial<Record<PlaceId, Who>> = {
   bakery: { skin: 2, style: "thin", hair: "#8b8f90", tache: true, apron: "#fffaf0" },
@@ -64,23 +64,26 @@ const WHO: Partial<Record<PlaceId, Who>> = {
   paratha: { skin: 2, style: "curly", beard: true, apron: "#fffaf0" },
 };
 const whoOf = (place: PlaceId, city: City): Who => ownOf(city, place).who ?? WHO[place] ?? {};
-export const faceOf = (place: PlaceId, city: City) => {
-  const { hair, tache } = whoOf(place, city);
+export const faceOf = (place: PlaceId, city: City) => browOf(whoOf(place, city));
+export const browOf = ({ hair, tache }: Who) => {
   return { brow: hair === "#c9ccca" || hair === "#8b8f90" ? "#77797a" : "#241d1b", tache: !!tache };
 };
 /** `live` leaves out brows, eyes and mouth: the street paints those itself so they can move. */
-export function Person({ place, city, live }: { place: PlaceId; city: City; live?: boolean }) {
-  const { skin = 0, hair = "#241d1b", style = "short", tache, beard, glasses, apron, badge, mark } = whoOf(place, city);
+export function Person({ live, ...of }: { live?: boolean } & ({ place: PlaceId; city: City } | { who: Who })) {
+  const who = "who" in of ? of.who : whoOf(of.place, of.city), { skin = 0, hair = "#241d1b", style = "short", tache, beard, glasses, apron, badge, mark, bindi, strap } = who;
   const [face, neck, nose] = SKIN[skin];
-  const { brow } = faceOf(place, city);
+  const { brow } = browOf(who);
   return (
     <g className="person">
+      {style === "bun" && <circle cx="400" cy="276" r="21" fill={hair} />}
+      {style === "long" && <path d="M350 344c-8-50 18-74 50-74s58 24 50 74c-2 30 4 54 8 84h-116c4-30 10-54 8-84z" fill={hair} />}
       <path d="M304 520c0-70 34-104 72-110h48c38 6 72 40 72 110z" className="shirt" />
       <path d="M378 392h44v26c-8 16-36 16-44 0z" fill={neck} />
       <path d="M376 410l24 24 24-24 9 5-16 34-17-14-17 14-16-34z" className="collar" />
       <path d="M400 436v80" stroke="#000" strokeOpacity=".16" strokeWidth="2" />
       {apron && <><path d="M362 412l8 46M438 412l-8 46" stroke={apron} strokeWidth="9" /><path d="M362 456h76l10 64h-96z" fill={apron} /><path d="M362 456h76" stroke="#000" strokeOpacity=".12" strokeWidth="4" /></>}
       {badge && <><rect x="430" y="454" width="30" height="13" rx="2" fill="#fffaf0" stroke="#7b858a" /><path d="M435 460.500h20" stroke="#7b858a" strokeWidth="2.500" /></>}
+      {strap && <path d="M352 416l-6 104h20l4-108zM448 416l6 104h-20l-4-108z" fill={strap} />}
       <ellipse cx="357" cy="358" rx="8" ry="13" fill={neck} /><ellipse cx="443" cy="358" rx="8" ry="13" fill={neck} />
       <path d="M358 340c0-42 18-54 42-54s42 12 42 54c0 40-16 66-42 66s-42-26-42-66z" fill={face} />
       {beard && <path d="M359 354c5 14 10 20 20 19 12-6 30-6 42 0 10 1 15-5 20-19 0 32-14 55-41 55s-41-23-41-55z" fill={/^#(8|c9)/.test(hair) ? "#a3a7a6" : "#241d1b"} />}
@@ -91,6 +94,8 @@ export function Person({ place, city, live }: { place: PlaceId; city: City; live
       {style === "cap" && <><path d="M355 344c-3-14-2-26 2-34h86c4 8 5 20 2 34-3-10-6-16-10-20h-70c-4 4-7 10-10 20z" fill="#241d1b" /><path d="M356 316c0-32 18-46 44-46s44 14 44 46z" fill={hair} /><path d="M350 314h100c4 0 4 9 0 9H350c-4 0-4-9 0-9z" fill={hair} /><path d="M352 319h96" stroke="#000" strokeOpacity=".25" strokeWidth="5" /></>}
       {style === "turban" && <><path d="M354 326c-4-40 18-62 46-62s50 22 46 62c-26-20-66-20-92 0z" fill={hair} /><path d="M356 312c20-34 60-44 86-14M360 292c18-20 46-26 70-8M400 264c-6 16-6 28 0 42" fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="4" /></>}
       {style === "topi" && <><path d="M354 344c-3-16-2-28 3-36h86c5 8 6 20 3 36-3-12-6-18-10-22h-72c-4 4-7 10-10 22z" fill={hair} /><path d="M358 312c0-30 18-38 42-38s42 8 42 38z" fill="#fffdf5" stroke="#d6cfba" strokeWidth="2" /><path d="M358 304h84" stroke="#d6cfba" strokeWidth="3" strokeDasharray="3 4" /></>}
+      {(style === "long" || style === "bun") && <path d="M354 356c-9-52 16-76 46-76s55 24 46 76c-4-24-18-42-46-54-28 12-42 30-46 54z" fill={hair} />}
+      {bindi && <circle cx="400" cy="334" r="3.6" fill="#b3261a" />}
       {mark && <path d="M392 326h16M392 331h16" stroke="#f4efe2" strokeWidth="2.500" strokeLinecap="round" />}
       {!live && <><path d="M373 341q9-6 18 0M409 341q9-6 18 0" fill="none" stroke={brow} strokeWidth="4" strokeLinecap="round" />
       <circle cx="382" cy="353" r="4.200" fill="#1d1816" /><circle cx="418" cy="353" r="4.200" fill="#1d1816" /></>}

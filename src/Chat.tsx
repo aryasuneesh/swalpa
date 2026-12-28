@@ -43,14 +43,14 @@ function Round({ profile, talk, all, who, setMood, last, next }: { profile: Prof
   const [replies] = useState(() => mix([yes, no]));
   const alive = useRef(true);
   const listen = () => say(file(city, `${talk.audio}-${heard}`));
-  useEffect(() => { alive.current = true; setMood("calm"); if (them) listen(); return () => { alive.current = false; hush(); }; }, []);
   const mine = (i: number) => () => clip(city, `${talk.audio}-${i}`);
+  useEffect(() => { alive.current = true; setMood("calm"); if (them) listen(); else mine(0)(); return () => { alive.current = false; hush(); }; }, []);
   const right = (then: "reply" | "both") => { setWrong(null); setMood("pleased"); setStep(then); };
 
   if (step === "ask") return (
     <>
       <h1 tabIndex={-1}>Ask the {who} this.</h1>
-      <p className="lead">Listen, then say it aloud yourself.</p>
+      <p className="do">Listen, then say it aloud yourself.</p>
       <Phrase line={first} profile={profile} play={mine(0)} />
       <button className="main" onClick={() => { setStep("listen"); listen(); }}>Hear the answer</button>
     </>

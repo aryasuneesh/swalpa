@@ -134,7 +134,7 @@ export function ReadSign({ profile, visit, next }: Omit<Props, "setStage">) {
     <>
       <Progress step="read" visit={visit} />
       <h1 tabIndex={-1}>Read the sign aloud.</h1>
-      <p className="lead">Stuck? Break it into pieces.</p>
+      <p className="do">Stuck? Break it into pieces.</p>
       <SayIt text={p.sign[0]} audio={`${visit.place}/sign`} word="sign" profile={profile} visit={visit} label="Start reading" onRight={next} skip={next} />
       <p className="small">Your recording is sent to Sarvam AI to be understood. We don't keep it.</p>
     </>
@@ -184,7 +184,7 @@ export function Look({ profile, visit, next, setStage, onSlip }: Props & { onSli
     <>
       <Progress step="look" visit={visit} />
       <h1 tabIndex={-1}>{w ? <>Find “{meant(w, profile)}”.</> : "You found all three."}</h1>
-      <p className="lead">{sounding ? HOW : w ? `${visit.past?.missed.includes(want!) ? "You missed this one last time. " : ""}Read ${meta.shelf} and tap the right one.` : "Tap any other label to see what it says."}</p>
+      <p className="do">{sounding ? HOW : w ? `${visit.past?.missed.includes(want!) ? "You missed this one last time. " : ""}Read ${meta.shelf} and tap the right one.` : "Tap any other label to see what it says."}</p>
       <p className="note" role="status">{note}</p>
       {w ? (
         <div className="row"><span className="quiet still">{round + 1} of 3</span><button className="quiet" onClick={() => clip(city, `${visit.place}/w${want}`)}>Hear the word</button><SoundOut on={sounding} set={setSounding} back="Back to choosing" /></div>
@@ -223,7 +223,7 @@ export function Aloud({ profile, visit, next, setStage }: Props) {
         </>
       ) : (
         <>
-          <p className="lead">Label {at + 1} of 2. Take it slowly.</p>
+          <p className="do">Label {at + 1} of 2. Take it slowly.</p>
           <SayIt key={i} text={w[0]} audio={`${visit.place}/w${i}`} word={`w${i}`} profile={profile} visit={visit} label="Start reading" onRight={() => { clip(city, `${visit.place}/w${i}`); setRight(true); }} skip={() => setRight(true)} />
         </>
       )}
@@ -266,7 +266,7 @@ export function Board({ profile, visit, next, setStage, known, learn }: Props & 
     <>
       <Progress step="board" visit={visit} />
       <h1 tabIndex={-1} lang={q ? profile.hint : "en"}>{q ? (profile.hint === "hi" ? q[2] : q[1]) : "You can use this board."}</h1>
-      <p className="lead">{sounding ? HOW : q ? "Which line on the board helps you? Tap it." : "Tap any line you haven't read yet, or carry on."}</p>
+      <p className="do">{sounding ? HOW : q ? "Which line on the board helps you? Tap it." : "Tap any line you haven't read yet, or carry on."}</p>
       <p className="note" role="status">{note}</p>
       {!q && <button className="main" onClick={next}>Practise what people say here</button>}
       <MenuOffer profile={profile} visit={visit} known={known} learn={learn} label="Learn to read these first" />

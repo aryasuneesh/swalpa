@@ -154,16 +154,16 @@ function BuildWord({ city, hint, card: { item }, setSign, last, onMiss, next }: 
   useLayoutEffect(() => setSign(grown(item.text, used.length)), [used]);
   if (!want) return (
     <>
-      <h1 tabIndex={-1}>You can read this now.</h1>
-      <p className="lead">{list.length > 9 ? <><strong lang={city}>{item.text}</strong> says</> : "It says"} <strong lang={hint}>{list.map(sound).join(" ")}</strong>, which means <strong lang={hint}>{item.meaning}</strong>.</p>
+      <h1 tabIndex={-1}>You read “<span lang={hint}>{item.meaning}</span>”.</h1>
+      <p className="do">{list.length > 9 && <><strong lang={city}>{item.text}</strong> </>}It sounds like <strong lang={hint}>{list.map(sound).join(" ")}</strong>.</p>
       <button className="main" onClick={next}>{last ? "Continue" : "Next word"}</button>
       <div className="row"><button className="quiet" onClick={() => clip(city, item.audio)}>Hear it again</button></div>
     </>
   );
   return (
     <>
-      <h1 tabIndex={-1}>Now put the word together.</h1>
-      <p className="lead" aria-live="polite">{wrong >= 0 && <>That one is <strong lang={hint}>{sound(list[wrong]!)}</strong>. </>}Find <strong lang={hint}>{sound(want)}</strong>.</p>
+      <h1 tabIndex={-1} aria-live="polite">Find <span className="target" lang={hint}>{sound(want)}</span></h1>
+      <p className="do" role="status">{wrong >= 0 ? <>That one is <strong lang={hint}>{sound(list[wrong]!)}</strong>. Try another.</> : used.length ? `${list.length - used.length} left to finish the word.` : "Tap the syllables in order to write the word on the sign."}</p>
       <div className="tiles bits">
         {tiles.map((i) => (
           <button key={i} lang={city} disabled={used.includes(i)} className={wrong === i ? "wrong" : ""}

@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
+import { PASSERS, someoneStops } from "../content/passers.ts";
 import { STREET, placeIn, type City, type PlaceId } from "../content/places.ts";
 import { scriptOf } from "../worker/roman.ts";
 import type { Mood } from "./face.ts";
 import { Hunt } from "./Hunt";
 import { Alphabet, Practice } from "./Learn";
+import { Meet } from "./Meet";
 import { allBeats, allUnits, shown as shownUnit, unitsOf } from "./letters.ts";
 import { Street, type StreetHandle } from "./Street";
 import { Aloud, Board, Lesson, Look, Menu, Practise, ReadSign, Talk, Warm, Won, helloOf, metaOf, nameOf, newVisit, type Past, type TripStep, type Visit } from "./Trip";
@@ -12,7 +14,7 @@ import { clip, file, finished, hush, mayListen, record, say } from "./voice";
 import type { Spot, Writing } from "./world";
 
 type Hint = "en" | "hi";
-type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | "hunt" | TripStep;
+type Step = "home" | "city" | "level" | "hint" | "letters" | "build" | "order" | "save" | "street" | "alphabet" | "practice" | "hunt" | "meet" | TripStep;
 export type Profile = { city: City; hint: Hint; speaks: boolean; name: string; done?: string[]; known?: string[]; weak?: Record<string, number>; past?: Record<string, Past>; found?: Found[]; manual?: boolean }; // weak: right answers still needed
 /** A real sign you photographed. Only its words are kept, never the photo. */
 export type Found = { city: City; lines: string[]; meaning: string };
@@ -36,6 +38,7 @@ export default function App() {
   const [mood, setMood] = useState<Mood>("calm");
   const [visit, setVisit] = useState<Visit>(() => newVisit(STREET[profile.city][0]!, profile.city, new Set()));
   const [here, setHere] = useState<PlaceId>(STREET[profile.city][0]!); // where you are standing on the street
+  const [met, setMet] = useState(false); // the person who stopped you has reached you
   const [redraw, setRedraw] = useState(0);
   const [plain, setPlain] = useState(false); // this device can't draw the street
   const stageBox = useRef<HTMLDivElement>(null);
@@ -65,7 +68,7 @@ export default function App() {
   // Each step is a history entry, so the phone's back gesture works.
   const show = (s: Step, v?: Visit) => {
     if (v) setVisit(v);
-    setStage(null); setWriting(null); setMood(s === "won" ? "pleased" : "calm"); hush();
+    setStage(null); setWriting(null); setMet(false); setMood(s === "won" ? "pleased" : "calm"); hush();
     if (s === "letters" || s === "build") setBuilt(0);
     if (s !== "save" && s !== "won") setServed(false);
     setStep(s);
@@ -89,10 +92,10 @@ export default function App() {
   const done = built === c.letters.length;
   const partial = c.letters.slice(0, built).map((l) => l.glyph).join("");
   const questions = questionsFor(profile.city), q = questions.indexOf(step);
-  const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "menu", "chat", "talk", "won"].includes(step);
+  const away = ["warm", "learn", "read", "more", "look", "aloud", "board", "menu", "chat", "talk", "won", "meet"].includes(step);
   const closeUp = ["look", "aloud", "board"].includes(step) || (step === "hunt" && !!stage);
   const lesson = ["warm", "practice", "learn", "more", "menu"].includes(step); // letters are painted on the shop's own board
-  const spot: Spot = lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
+  const spot: Spot = step === "meet" ? "meet" : lesson ? "board" : making || step === "read" ? "sign" : away || step === "order" || step === "save" ? "counter" : "street";
   const place = away ? visit.place : spot === "street" || step === "practice" ? here : STREET[profile.city][0]!; // the opening demo is the first place on the street
   const board = placeIn(profile.city, place).sign;
   const sign = lesson ? { en: "", ...writing } : making ? { text: partial, en: done ? undefined : "", lit: done } : spot === "sign" ? { en: "" } : {}; // no English while you are reading
@@ -100,6 +103,8 @@ export default function App() {
     const box = strip.current, card = box?.children[STREET[profile.city].indexOf(here)] as HTMLElement | undefined;
     if (box && card && !box.matches(":hover")) box.scrollTo({ left: card.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [here, step]);
+  const visits = Object.entries(profile.past ?? {}).reduce((n, [id, p]) => n + (id.startsWith(profile.city + ":") ? p.visits : 0), 0); // in this city
+  const turn = Math.floor(visits / 2), who = PASSERS[turn % PASSERS.length]!;
   const finish = (said: number[]) => {
     const id = `${profile.city}:${visit.place}`;
     keep((old) => ({ done: [...new Set([...(old.done ?? []), id])], past: { ...old.past, [id]: { visits: (old.past?.[id]?.visits ?? 0) + 1, said, missed: slips } } }));
@@ -110,7 +115,7 @@ export default function App() {
   return (
     <Hands value={{ auto: !profile.manual, setAuto: (yes) => keep(() => ({ manual: !yes })) }}>
     <div className={`app s-${step}`}>
-      <Street key={profile.city + redraw} ref={street} city={profile.city} spot={spot} place={place} mood={mood} served={served} walking={step === "street"} ambling={step === "home"} sign={sign} room={stageBox}
+      <Street key={profile.city + redraw} ref={street} city={profile.city} spot={spot} place={place} mood={mood} served={served} walking={step === "street"} ambling={step === "home"} guest={step === "meet" ? who : null} decked={(profile.done ?? []).filter((d) => d.startsWith(profile.city + ":")).map((d) => d.split(":")[1] as PlaceId)} onMet={() => setMet(true)} sign={sign} room={stageBox}
         label={spot === "street" ? `A street in ${c.city}` : `${nameOf(profile.city, place)} in ${c.city}`} onMove={setHere} onEnter={enter} onFail={() => setPlain(true)} onLost={() => setRedraw((n) => n + 1)} />
       <header>
         <button className="brand" onClick={() => go("home")} aria-label="Swalpa, go to start">Swalpa</button>
@@ -204,7 +209,8 @@ export default function App() {
           {step === "menu" && <Menu {...trip} setSign={setWriting} known={known} onKnown={learned} onMiss={miss} next={() => history.back()} />}
           {step === "chat" && <Practise {...trip} setMood={setMood} next={() => { go("talk"); speak(`${visit.place}/${helloOf(visit)}`); }} />}
           {step === "talk" && <Talk profile={profile} visit={visit} serve={() => setServed(true)} setMood={setMood} leave={finish} />}
-          {step === "won" && <Won profile={profile} visit={visit} weak={weakIn} slips={slips} known={known} learn={() => go("menu")} again={() => enter(visit.place)} leave={() => go("street")} />}
+          {step === "won" && <Won profile={profile} visit={visit} weak={weakIn} slips={slips} known={known} learn={() => go("menu")} again={() => enter(visit.place)} leave={() => go(someoneStops(visits) ? "meet" : "street")} />}
+          {step === "meet" && <Meet profile={profile} who={who} turn={Math.floor(turn / PASSERS.length)} here={met || plain} setMood={setMood} next={() => go("street")} />}
         </section>
       </main>
     </div>
@@ -236,7 +242,7 @@ function Letters({ city, hint, next }: { city: City; hint: Hint; next: () => voi
   return (
     <>
       <h1 tabIndex={-1}>This sign has {c.letters.length} syllables.</h1>
-      <p className="lead">Tap each one to hear it.</p>
+      <p className="do">Tap each one to hear it.</p>
       <div className="letters" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
         {c.letters.map((l) => (
           <button key={l.id} className={heard.includes(l.id) ? "heard" : ""} onClick={() => { clip(city, "l-" + l.id); setHeard((h) => (h.includes(l.id) ? h : [...h, l.id])); }}>
@@ -259,9 +265,9 @@ function Build({ city, hint, built, setBuilt, next }: { city: City; hint: Hint; 
   const want = c.letters[built];
   return (
     <>
-      <h1 tabIndex={-1}>{want ? "Now paint the sign." : `You just read “${c.sign.en.toLowerCase()}”.`}</h1>
-      <p className="lead" aria-live="polite">
-        {want ? <>{missed && <>That one is {name(missed)}. </>}Find {name(want)}.</> : <><span lang={city}>{c.sign.text}</span> is <strong lang={hint}>{hint === "hi" ? c.sign.hi : c.sign.roman}</strong>. The shop is open.</>}
+      <h1 tabIndex={-1} aria-live="polite">{want ? <>Find <span className="target" lang={hint}>{hint === "hi" ? want.hi : want.roman}</span></> : `You just read “${c.sign.en.toLowerCase()}”.`}</h1>
+      <p className="do" role="status">
+        {want ? (missed ? <>That one is {name(missed)}. Try another.</> : "Tap it to paint it on the sign.") : <><span lang={city}>{c.sign.text}</span> is <strong lang={hint}>{hint === "hi" ? c.sign.hi : c.sign.roman}</strong>. The shop is open.</>}
       </p>
       {want ? (
         <div className="tiles" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>

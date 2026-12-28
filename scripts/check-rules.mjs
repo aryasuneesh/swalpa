@@ -6,6 +6,7 @@ import { echoes, reads } from "../worker/match.ts";
 import { kannada, spoken } from "../worker/speak.ts";
 import { signLines } from "../worker/sign.ts";
 import { charges, pricesOf, totalOf, says } from "../worker/prices.ts";
+import { VOICES, passerClips, someoneStops, storiesIn, wordsFrom } from "../content/passers.ts";
 import { PLACES, STREET } from "../content/places.ts";
 import { CITIES, CITY_IDS } from "../content/cities.ts";
 import { LIVE, talksIn } from "../content/talks.ts";
@@ -98,6 +99,14 @@ assert.deepEqual(beatsOf("മെഡിക്കൽ സ്റ്റോർ").map((
 for (let n = 0; n < 9; n++) for (const [chunk, b] of allBeats("hi")) assert(nearMisses(b.text, b.i, "hi").every((x) => /^[^aeiou]{0,4}[aeiou]/.test(x.sound) && !/^(rm|sn|kn)/.test(x.sound)), `${chunk}: a wrong answer nobody could say`);
 assert(family("െ", "ml", "മ", () => false).length > 1);
 assert.deepEqual(partsOf("സ്റ്റ"), ["സ", "റ്റ"]);
+
+// Everyone who stops you has their lines and voices in every city, and only one of three answers is what they said.
+for (const lang of CITY_IDS) {
+  for (const { id, text, who } of passerClips(lang)) assert(text?.trim() && VOICES[lang][who] && existsSync(`public/audio/${lang}/${id}.mp3`), `${lang} ${id} is missing`);
+  for (const { line, not } of storiesIn(lang)) assert(new Set([line, ...not].map((l) => l[1])).size === 3 && new Set([line, ...not].map((l) => l[2])).size === 3);
+  for (const id of STREET[lang]) { const w = wordsFrom(lang, [id]); assert(w.length >= 5 && new Set(w.map((k) => k.word[2])).size === w.length, `${lang} ${id} needs five different words after one visit`); }
+}
+assert.deepEqual([1, 2, 3, 4].map(someoneStops), [true, false, true, false]);
 
 // The other scripts the app can already read: each piece has a sound, the pieces rebuild the word, and nothing is asked that cannot be said.
 const scripts = {

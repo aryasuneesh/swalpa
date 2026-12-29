@@ -73,18 +73,18 @@ There are also errands that join several shops, a sign of the day, practice for 
 flowchart LR
   subgraph Browser
     UI["React app"]
-    Street["WebGL2 street"]
-    Clips["Saved lesson audio"]
-    Mic["Microphone and photos"]
+    Street["Street"]
+    Clips["Saved audio"]
+    Mic["Voice, photos"]
   end
   subgraph Worker["Cloudflare Worker"]
     Cap["Daily limit"]
-    Logic["Matching, prices, prompts"]
+    Logic["App logic"]
   end
   subgraph Sarvam["Sarvam AI"]
     STT["Saaras v4"]
     LLM["Sarvam 105B"]
-    TTS["Bulbul v4 Flash"]
+    TTS["Bulbul v4"]
     OCR["Document AI"]
   end
   UI --> Street

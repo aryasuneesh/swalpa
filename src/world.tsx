@@ -541,9 +541,10 @@ export async function createWorld(canvas: HTMLCanvasElement, city: City, first: 
     return m;
   }
   function traffic() {
-    STROLLERS.forEach((look, i) => { if (Q === 1 || i < 4) movers.push(walker(look, at[first] - 900 + i * 940, (i % 2 ? -1 : 1) * (74 + (i * 13) % 34), -108 - (i % 3) * 17)); });
+    STROLLERS.forEach((look, i) => { if (Q === 1 || i < 4) movers.push(walker(look, at[first] - 900 + i * 940, (i % 2 ? -1 : 1) * (74 + (i * 13) % 34), -108 - (i % 3) * 17 - i * 4)); });
     if (calm) return; // nothing speeds past when less movement is wanted
-    const z = -232, ride = (w: number, h: number, draw: (g: Pen) => void, x: number, v: number) => { const m = rider(x, v, false); m.block.quads.push({ ...flat(T.shadow, -w / 2 - 20, w + 40, ROAD - 2, z - 42, z + 42), ride: m }, { ...face(sprite(w, h, 1.7, draw), -w / 2, ROAD - h, w, h, z), ride: m }); movers.push(m); };
+    let z = -227; // each in its own lane, or two that overlap flicker through each other
+    const ride = (w: number, h: number, draw: (g: Pen) => void, x: number, v: number) => { z -= 5; const m = rider(x, v, false); m.block.quads.push({ ...flat(T.shadow, -w / 2 - 20, w + 40, ROAD - 2, z - 42, z + 42), ride: m }, { ...face(sprite(w, h, 1.7, draw), -w / 2, ROAD - h, w, h, z), ride: m }); movers.push(m); };
     const x = at[first];
     ride(300, 250, (g) => scooter(g, "#2f7f8f", "#e9e4d8", "#c4281c"), x - 2600, 640);
     ride(300, 250, (g) => bicycle(g, "#c9b36a"), x - 900, 270);
